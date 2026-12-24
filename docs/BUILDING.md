@@ -85,5 +85,7 @@ The reference was signed using the existing privately held Android debug
 certificate. Do not use the Google-enabled Cloud APK as a reference binary.
 `Binaries` and `AllowedAPKSigningKeys` in the proposed metadata retain this
 certificate and prohibit a fallback to an incompatible signing key.
-Official GitLab CI and official build-server reproduction have not yet been
-performed. See the release's `validation.json` for the precise local results.
+GitLab CI results and maintainer review are tracked in
+[merge request 64027](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/64027).
+Official build-server reproduction and catalog inclusion remain pending. See the
+release's `validation.json` for the precise local results.

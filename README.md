@@ -4,8 +4,9 @@ Maintainer and contact: René Röderstein, admin@roederstein.de.
 
 Android downloads: [release folder](https://cloud.roederstein.de/index.php/s/HCCHpyrrJRDHKYN).
 The existing [own F-Droid repository](https://bni.crosschapp.de/fdroid/repo/) is
-separate from the official F-Droid catalog. Official catalog inclusion is still
-being prepared; it has not been completed.
+separate from the official F-Droid catalog. Inclusion has been requested in
+[merge request 64027](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/64027).
+Review and catalog publication remain pending.
 
 CrossChAPP displays BNI chapter meetings on an OpenStreetMap map and lets
 authorized members find and exchange released contact profiles with nearby
