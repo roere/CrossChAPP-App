@@ -263,4 +263,5 @@ const translationParameters = {
   "crosschapp.discovery.found_notifications_blocked": [],
   "crosschapp.discovery.found_notification.title": [],
   "crosschapp.discovery.found_notification.text": [],
+  "crosschapp.discovery.notifications_title": [],
 };

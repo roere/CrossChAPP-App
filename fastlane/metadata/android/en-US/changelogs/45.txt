@@ -1,0 +1,1 @@
+Admin menu: separate Notifications section below Connection strategy. Three helper texts removed.

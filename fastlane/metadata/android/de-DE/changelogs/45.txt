@@ -1,0 +1,1 @@
+Admin-Menü: eigener Block „Benachrichtigungen“ unter der Verbindungsstrategie. Drei Hilfetexte entfernt.

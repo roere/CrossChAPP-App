@@ -230,49 +230,6 @@ class _AdminPageState extends State<AdminPage> {
         (v) => _draft.copyWith(wifi: v),
         selectable: supported('wifi') && !_draft.aware,
       ),
-      if (search.runtime['foundNotificationsSupported'] == true) ...[
-        choice(
-          'memberSearchNotifications',
-          s.memberSearchNotifications,
-          _draft.notifications,
-          (v) => _draft.copyWith(notifications: v),
-        ),
-        Text(
-          s.memberSearchNotificationPause(
-            ((search.runtime['foundNotificationMinimumSeconds'] as num? ??
-                        600) /
-                    60)
-                .ceil(),
-          ),
-          key: const ValueKey('memberSearchNotificationPause'),
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-        if (_draft.notifications &&
-            search.runtime['foundNotificationsPermitted'] == false)
-          if (_isIos)
-            TextButton.icon(
-              key: const ValueKey('memberSearchNotificationSettings'),
-              label: Text(s.locationSettings),
-              icon: const Icon(Icons.open_in_new),
-              onPressed: () async {
-                try {
-                  await AndroidMemberSearch.channel.invokeMethod<bool>(
-                    'openAppSettings',
-                  );
-                } catch (_) {
-                  if (mounted) {
-                    ScaffoldMessenger.of(context)
-                        .showSnackBar(SnackBar(content: Text(s.mapOpenFailed)));
-                  }
-                }
-              },
-            )
-          else
-            Text(
-              s.memberSearchNotificationsBlocked,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-      ],
       const Divider(height: 24),
       label(s.memberSearchStrategy),
       RadioGroup<String>(
@@ -307,6 +264,41 @@ class _AdminPageState extends State<AdminPage> {
           ],
         ),
       ),
+      if (search.runtime['foundNotificationsSupported'] == true) ...[
+        const Divider(height: 24),
+        label(s.memberSearchNotificationsTitle),
+        choice(
+          'memberSearchNotifications',
+          s.memberSearchNotifications,
+          _draft.notifications,
+          (v) => _draft.copyWith(notifications: v),
+        ),
+        if (_draft.notifications &&
+            search.runtime['foundNotificationsPermitted'] == false)
+          if (_isIos)
+            TextButton.icon(
+              key: const ValueKey('memberSearchNotificationSettings'),
+              label: Text(s.locationSettings),
+              icon: const Icon(Icons.open_in_new),
+              onPressed: () async {
+                try {
+                  await AndroidMemberSearch.channel.invokeMethod<bool>(
+                    'openAppSettings',
+                  );
+                } catch (_) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(SnackBar(content: Text(s.mapOpenFailed)));
+                  }
+                }
+              },
+            )
+          else
+            Text(
+              s.memberSearchNotificationsBlocked,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+      ],
       const SizedBox(height: 12),
       FilledButton.icon(
         key: const ValueKey('saveMemberSearch'),
@@ -491,8 +483,6 @@ class _AdminPageState extends State<AdminPage> {
                               maxLines: 4,
                               decoration: InputDecoration(
                                 labelText: strings.downloadAddress,
-                                helperText: strings.downloadAddressHelp,
-                                helperMaxLines: 5,
                                 errorMaxLines: 4,
                                 border: const OutlineInputBorder(),
                               ),
@@ -556,13 +546,13 @@ class _AdminPageState extends State<AdminPage> {
                                     : strings.checkForUpdates,
                               ),
                             ),
-                            const SizedBox(height: 8),
-                            Text(
-                              _addressChanged
-                                  ? strings.updateSaveAddressFirst
-                                  : strings.updateCheckSavedSource,
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
+                            if (_addressChanged) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                strings.updateSaveAddressFirst,
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ],
                             if (_checkFailed ||
                                 _checked && _update == null) ...[
                               const SizedBox(height: 16),

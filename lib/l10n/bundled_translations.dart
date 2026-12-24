@@ -351,6 +351,7 @@ const bundledTranslations = {
             "Personen in der Nähe gefunden",
         "crosschapp.discovery.found_notification.text":
             "Öffne CrossChAPP, um die gefundenen Personen zu sehen.",
+        "crosschapp.discovery.notifications_title": "Benachrichtigungen",
         "crosschapp.updates.update_download": "Herunterladen",
         "crosschapp.common.save": "Speichern",
         "crosschapp.common.close": "Schließen",
@@ -707,6 +708,7 @@ const bundledTranslations = {
         "crosschapp.discovery.found_notification.title": "People found nearby",
         "crosschapp.discovery.found_notification.text":
             "Open CrossChAPP to see the people found nearby.",
+        "crosschapp.discovery.notifications_title": "Notifications",
         "crosschapp.updates.update_download": "Download",
         "crosschapp.common.save": "Save",
         "crosschapp.common.close": "Close",

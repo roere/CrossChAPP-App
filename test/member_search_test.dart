@@ -359,9 +359,9 @@ void main() {
         'memberSearchGoogle',
         'memberSearchServer',
         'memberSearchWifi',
-        'memberSearchNotifications',
         'memberSearchAutomatic',
         'memberSearchParallel',
+        'memberSearchNotifications',
         'saveMemberSearch',
         'installedVersion',
       ];

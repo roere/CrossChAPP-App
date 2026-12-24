@@ -1,6 +1,6 @@
 # Android build, local official F-Droid candidate
 
-Version comes from pubspec.yaml: currently 0.1.43+44, package
+Version comes from pubspec.yaml: currently 0.1.44+45, package
 de.koenigsforst.bni_app. This unsigned candidate is not the published Cloud APK.
 Do not distribute an unsigned candidate as an installable update. The regular
 signed release and the official F-Droid candidate are separate build variants.
@@ -67,6 +67,9 @@ These software tests do not replace real device radio tests.
 Preserving the current developer signature in official F-Droid requires a
 reproducible, Google-free signed reference APK and matching unsigned rebuild.
 This has not yet been established. Do not insert the current Google-enabled
-Cloud APK as the reproducible reference. The existing certificate is currently
-a privately held Android debug certificate; its long-term distribution strategy
-must be decided before public submission. Never export its private key.
+Cloud APK as the reproducible reference. The existing certificate is a privately
+held Android debug certificate. Its private key must never be published.
+Catalog inclusion itself does not require reproducible builds, but changing the
+signing certificate would prevent updates of existing installations. The
+requested submission therefore asks to retain the developer signature and
+discloses the outstanding reproduction checks.

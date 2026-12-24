@@ -39,8 +39,9 @@ There is no analytics or advertising SDK intentionally included.
 The member service is currently tied to this AppBase instance. The server and
 BNI Connector remain private, as explicitly requested by the project owner;
 they are not part of this app source release. Proposed TetheredNet / NonFreeNet
-labels describe this service dependency for F-Droid review. Artwork licensing may also require NonFreeAssets once
-redistribution permission is established. These labels do not grant rights.
+labels describe this service dependency for F-Droid review. The original app
+artwork is included under Apache-2.0; see BRANDING.md. Trademark rights remain
+separate from copyright licensing.
 
 Publisher and person responsible for data protection: René Röderstein.
 Public contact: admin@roederstein.de. The retained server-side data and final

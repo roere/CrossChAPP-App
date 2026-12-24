@@ -418,6 +418,8 @@ class AppLocalizations {
       _text("crosschapp.discovery.found_notification.title");
   String get foundNotificationText =>
       _text("crosschapp.discovery.found_notification.text");
+  String get memberSearchNotificationsTitle =>
+      _text("crosschapp.discovery.notifications_title");
   String weekdayShort(int day) => [
     weekdayMondayShort,
     weekdayTuesdayShort,

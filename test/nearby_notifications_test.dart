@@ -47,7 +47,7 @@ void main() {
         find.text(
           'Eine gemeinsame Benachrichtigung, höchstens alle 10 Minuten.',
         ),
-        findsOneWidget,
+        findsNothing,
       );
       await tester.ensureVisible(box);
       await tester.tap(box);
