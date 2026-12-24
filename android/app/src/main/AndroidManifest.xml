@@ -67,6 +67,10 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Keep the existing renderer independent of the Flutter checkout channel. -->
+        <meta-data
+            android:name="io.flutter.embedding.android.EnableHcpp"
+            android:value="false" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

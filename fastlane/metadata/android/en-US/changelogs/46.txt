@@ -1,0 +1,1 @@
+New production signing key. Build 45 and earlier: uninstall once, reinstall and sign in; local app data is deleted. Pin the existing Android rendering mode for reproducible builds.

@@ -1,0 +1,1 @@
+Neuer Veröffentlichungsschlüssel. Bis Build 45: einmal deinstallieren, neu installieren und anmelden; lokale App-Daten werden gelöscht. Bisherigen Android-Darstellungsmodus für reproduzierbare Bauten festgelegt.

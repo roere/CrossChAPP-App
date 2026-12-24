@@ -43,10 +43,9 @@ android {
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            // F-Droid must build unsigned; the existing distribution keeps its identity.
-            if (!crosschappFdroid) signingConfig = signingConfigs.getByName("debug")
+            // Sign distribution APKs externally with the private release key.
+            // Both variants build unsigned; never fall back to a debug identity.
+            signingConfig = null
         }
     }
 }

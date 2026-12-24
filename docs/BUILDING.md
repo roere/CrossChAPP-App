@@ -1,6 +1,6 @@
 # Android and F-Droid reference builds
 
-Version comes from pubspec.yaml: currently 0.1.44+45, package
+Version comes from pubspec.yaml: currently 0.1.45+46, package
 de.koenigsforst.bni_app. The regular Cloud release and Google-free F-Droid
 reference are separate build variants with the same developer certificate.
 The signed reference and exact recipe are attached to the GitHub release;
@@ -25,10 +25,24 @@ flutter pub get --enforce-lockfile
 flutter build apk --release
 ```
 
-The current regular Gradle signing configuration uses the local debug keystore.
-The maintainer's existing key is private and is not included in this repository;
-a build on another computer cannot replace an installed maintainer-signed APK.
-Choose your own signing/distribution configuration for independent forks.
+Both variants produce unsigned release APKs. Sign externally using your private
+release keystore; Gradle never falls back to a debug key. For example, with
+CROSSCHAPP_STOREPASS set privately in the environment (do not commit it):
+
+```sh
+apksigner sign --ks /private/path/release.p12 --ks-key-alias crosschapp-release \
+  --ks-pass env:CROSSCHAPP_STOREPASS --key-pass env:CROSSCHAPP_STOREPASS \
+  --out CrossChAPP-signed.apk build/app/outputs/flutter-apk/app-release.apk
+apksigner verify --verbose --print-certs CrossChAPP-signed.apk
+```
+
+Starting with 0.1.45+46, the official maintainer release certificate SHA-256 is
+725070398f1ec9688dafb2cd777dd2a6fce70084fbab0940711627d067cdf8b4.
+Earlier releases used a privately held debug certificate. Existing installations
+must be uninstalled once before installing build 46: local data is deleted,
+server accounts remain and require signing in again. All future maintainer
+releases use the new release identity. Private keys are never in this repository.
+Independent forks must use their own signing identity.
 
 Google-free edition (no Google Nearby or Cloud updater, unsigned output):
 
@@ -39,10 +53,10 @@ export ORG_GRADLE_PROJECT_crosschappGoogleNearby=false
 flutter build apk --release --dart-define=CROSSCHAPP_FDROID=true
 ```
 
-The native F-Droid flag forces Google Nearby off and prevents release signing.
+The native F-Droid flag forces Google Nearby off. Release signing is always external.
 It also disables Cloud update requests and old persisted update workers. The
 Dart flag removes the Google option and Cloud update controls from this edition.
-Keep both flags together. No package ID or key migration is performed here.
+Keep both flags together. Both editions use the same release certificate and package ID.
 Flutter writes the candidate under build/app/outputs/flutter-apk/.
 Do not add --no-pub: Flutter 3.50.3 must regenerate release plugin registration
 to exclude development-only integration_test. The enforced lockfile is checked
@@ -55,7 +69,7 @@ All BLE, LAN, Aware, Direct and mesh sources remain in the recipe.
 
 For byte-for-byte reproduction of the published reference, use the complete
 `de.koenigsforst.bni_app.yml` and `fdroid-build.patch` attached to release
-0.1.44. The patch also disables JNI build-ID generation before compilation.
+0.1.45. The patch also disables JNI build-ID generation before compilation.
 The recipe builds at `/tmp/crosschapp-fdroid-build` with its Pub cache inside
 that fixed directory. It removes unused package example projects and scans
 the remaining dependency sources. It does not patch compiled native binaries.
@@ -78,14 +92,15 @@ can be run with gradlew :app:testDebugUnitTest in android/ after configuring
 Flutter/SDK paths; the submission report records the actual command/results.
 These software tests do not replace real device radio tests.
 
-Two fresh local release builds are byte-identical, including a rebuild using
-the exact recipe commands with the system OpenJDK 21 and build caching disabled.
-F-Droid's signature-copy verification passes against that independent rebuild.
-The reference was signed using the existing privately held Android debug
-certificate. Do not use the Google-enabled Cloud APK as a reference binary.
-`Binaries` and `AllowedAPKSigningKeys` in the proposed metadata retain this
-certificate and prohibit a fallback to an incompatible signing key.
-GitLab CI results and maintainer review are tracked in
+The Android manifest explicitly sets EnableHcpp=false, preserving the previously
+used rendering mode independently of Flutter's checkout channel. An SDK cloned
+by CI can otherwise have a different default from the same commit tagged stable.
+This affected the previous reference's manifest and is fixed in the source.
+Do not override this setting on the command line when reproducing the release.
+
+The new release identity and manifest fix are being checked in
 [merge request 64027](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/64027).
-Official build-server reproduction and catalog inclusion remain pending. See the
-release's `validation.json` for the precise local results.
+The release's validation.json records the actual completed checks. Official
+catalog inclusion still requires F-Droid maintainer review. Do not use the
+Google-enabled Cloud APK as a reference binary. Binaries and
+AllowedAPKSigningKeys retain the new production certificate for future builds.
