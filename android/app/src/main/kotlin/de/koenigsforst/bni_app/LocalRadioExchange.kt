@@ -1,0 +1,307 @@
+package de.koenigsforst.bni_app
+
+import android.content.Context
+import android.location.Location
+import android.os.SystemClock
+import org.json.JSONObject
+import java.security.cert.X509Certificate
+import java.util.concurrent.*
+
+/** Local traffic never uses the server presence service. Only certificate renewal needs HTTPS. */
+internal class LocalRadioExchange(private val context:Context,
+    private val photoSource:(SearchSession,RadioCredentials)->LocalProfilePhoto={session,material->LocalProfilePhotoSource(context).read(session,material.identity)},
+    private val sourceFor:(SearchSession)->RadioCredentialSource={LocalRadioCredentials(context,it)}) : AutoCloseable {
+    @Volatile var credentials:RadioCredentials?=null;private set
+    @Volatile var location:Location?=null
+    private var fingerprint:String?=null
+    private var refreshAfter=0L
+    private var refreshing=false
+    private var generation=0
+    private var closed=false
+    private val issuer=Executors.newSingleThreadExecutor()
+    private val links=ConcurrentHashMap<String,Link>()
+    private data class MeshStream(val origin:String,val link:Link,val window:MeshReceiveWindow)
+    private val meshStreams=ConcurrentHashMap<String,MeshStream>()
+    private val preferenceLock=Any()
+    private val health=RadioLinkHealth(SystemClock::elapsedRealtimeNanos)
+    @Volatile private var nodeId:String?=null
+    @Volatile private var relay:MeshRelay?=null
+    private val meshHandler=android.os.Handler(android.os.Looper.getMainLooper())
+    private val meshTick=object:Runnable {
+        override fun run(){if(!closed && choices.available && choices.local && choices.mesh && meshSupported){relay?.tick();meshHandler.postDelayed(this,1000)}}
+    }
+    private val meshSupported get()=credentials?.tls?.supportedSSLParameters?.protocols?.contains("TLSv1.3")==true
+    @Volatile private var choices=SearchChoices()
+    @Synchronized fun reconcile(session:SearchSession,settings:SearchChoices) {
+        if(closed)return
+        if(choices.mesh!=settings.mesh)links.values.toList().forEach {it.close()}
+        choices=settings
+        meshHandler.removeCallbacks(meshTick)
+        if(settings.available && settings.local && settings.mesh)meshHandler.postDelayed(meshTick,1000)
+        if(fingerprint!=session.fingerprint){generation++;links.values.forEach { it.close() };links.clear();health.clear();relay?.clear();meshStreams.clear();credentials=null;fingerprint=session.fingerprint;refreshAfter=0;refreshing=false}
+        links.values.filter { !settings.enabled(it.channel) }.forEach {it.close()}
+        if(!settings.available || !settings.local){links.values.forEach { it.close() };links.clear();relay?.clear();meshStreams.clear();MemberSearchRuntime.meshStatus="off";return}
+        links.values.forEach { it.tick() }
+        if(settings.mesh){if(meshSupported)relay?.tick();MemberSearchRuntime.meshStatus=if(credentials==null)"starting" else if(meshSupported)"running" else "unsupported"}
+        else {relay?.clear();meshStreams.values.toList().forEach{it.link.close()};meshStreams.clear();MemberSearchRuntime.meshStatus="off"}
+        val now=SystemClock.elapsedRealtime()
+        if(refreshing||now<refreshAfter)return
+        refreshing=true;refreshAfter=now+60000
+        val run=generation
+        issuer.execute {
+            try {
+                synchronized(this){if(run!=generation || closed)return@execute}
+                val source=sourceFor(session)
+                val cached=credentials ?: source.load()
+                synchronized(this){
+                    if(run!=generation || closed)return@execute
+                    credentials=cached
+                    RadioDiagnostics.event("identity",if(hasValidCredentials())"cache_ready" else "cache_missing")
+                }
+                // A failed refresh must not stall discovered peers that can use a valid offline certificate.
+                if(hasValidCredentials())MemberSearchService.reconcileIfRunning()
+                val value=source.refresh()
+                synchronized(this){if(run==generation && !closed){
+                    credentials=value;refreshAfter=SystemClock.elapsedRealtime()+3600000
+                    RadioDiagnostics.event("identity","certificate_ready")
+                }}
+                MemberSearchService.reconcileIfRunning()
+            }catch(error:Exception){synchronized(this){if(run==generation && !closed){
+                RadioDiagnostics.event("identity",if(hasValidCredentials())"certificate_refresh_failed" else "certificate_unavailable",
+                    reason=RadioCredentialFailure.reason(error))
+            }}}
+            finally{synchronized(this){if(run==generation)refreshing=false}}
+        }
+    }
+    fun hasValidCredentials():Boolean=credentials?.certificate?.let {
+        val now=System.currentTimeMillis();now>=it.notBefore.time && now<it.notAfter.time
+    }?:false
+    fun diagnosticState():Map<String,Any> = mapOf("credentialReady" to hasValidCredentials(),
+        "credentialRemainingMinutes" to ((credentials?.certificate?.notAfter?.time?:0)-System.currentTimeMillis()).coerceAtLeast(0)/60000,
+        "credentialRefreshing" to refreshing)
+
+    fun open(channel:String,ownId:String,expectedId:String?,client:Boolean,send:(ByteArray)->Unit,disconnect:()->Unit,keyOverride:String?=null):Link? {
+        val material=credentials ?: return null
+        if(material.certificate.notAfter.time<=System.currentTimeMillis())return null
+        val key=keyOverride?:"$channel:${expectedId?:java.util.UUID.randomUUID()}"
+        if(links.size>=16||links.containsKey(key))return null
+        val link=Link(key,channel,ownId,expectedId,material,client,send,disconnect)
+        links[key]=link;return link
+    }
+    fun connected(channel:String,id:String)=links.values.any {it.channel==channel && it.remoteId==id && it.hello}
+    fun responsiveChannels()=links.values.filter{it.responsive()}.map{it.channel}.toSet()
+    fun disconnect(channel:String,id:String){links.values.filter{it.channel==channel && it.remoteId==id}.forEach{it.close()}}
+    fun transportLost(channel:String,id:String){links.values.filter{it.channel==channel && it.remoteId==id}.forEach{it.transportEnded()}}
+    fun wants(channel:String,id:String):Boolean {
+        if(connected(channel,id))return false
+        if(choices.strategy!="automatic")return true
+        if(!health.canAttempt(channel,id))return false
+        return links.values.none {it.responsive() && it.remoteId==id && RadioTransportPolicy.rank(it.channel)<RadioTransportPolicy.rank(channel)}
+    }
+    @Synchronized fun node(id:String) {
+        if(nodeId==id)return
+        meshStreams.values.toList().forEach {it.link.close()};meshStreams.clear();relay?.clear();nodeId=id
+        relay=MeshRelay(id,
+            {links.filterValues {it.hello && it.meshCapable && it.channel!="mesh"}.keys},
+            {key,packet->links[key]?.emit(packet)},
+            {destination->if(id<destination && links.values.none{it.hello && it.remoteId==destination})openMesh(destination)},
+            {origin,stream,sequence,bytes->
+                val active=meshStreams[stream]?:if(origin<id)openMesh(origin,stream,false) else null
+                if(active!=null && active.origin==origin)runCatching{active.window.receive(sequence,bytes)}.onFailure{active.link.close()}
+            },now={SystemClock.elapsedRealtimeNanos()},failed={stream->meshStreams[stream]?.link?.close()})
+    }
+    private fun openMesh(destination:String,stream:String=java.util.UUID.randomUUID().toString().replace("-",""),client:Boolean=true):MeshStream? {
+        if(!choices.mesh || !choices.available || !meshSupported || meshStreams.size>=8)return null
+        val own=nodeId?:return null
+        val sequence=java.util.concurrent.atomic.AtomicInteger()
+        val link=open("mesh",own,destination,client,{bytes->
+            bytes.asList().chunked(4096).forEach {relay?.transmit(destination,stream,sequence.getAndIncrement(),it.toByteArray())}
+        },{meshStreams.remove(stream)},"mesh:$stream")?:return null
+        val value=MeshStream(destination,link,MeshReceiveWindow{link.pipe.receive(it)})
+        meshStreams[stream]=value;MemberSearchRuntime.seen(destination,"mesh");link.start();return value
+    }
+    private fun preferred(active:Link):Boolean = synchronized(preferenceLock) {
+        if(choices.strategy!="automatic")return@synchronized true
+        val peer=active.identity?.optString("peer_id")?:return@synchronized true
+        val others=links.values.filter {it!==active && it.hello && it.identity?.optString("peer_id")==peer}
+        val ready=(others+active).filter{it.responsive()}
+        val best=ready.minWithOrNull(compareBy<Link>{RadioTransportPolicy.rank(it.channel)}.thenBy{it.key})?:return@synchronized true
+        // Keep the working link until the replacement answers an application request.
+        if(!active.responsive())return@synchronized RadioTransportPolicy.rank(active.channel)<RadioTransportPolicy.rank(best.channel)
+        if(best!==active)return@synchronized false
+        others.filter {it.responsive() || RadioTransportPolicy.rank(it.channel)>=RadioTransportPolicy.rank(best.channel)}
+            .forEach {it.close()};return@synchronized true
+    }
+    fun profile(peerId:String):String {
+        require(peerId.matches(Regex("[a-f0-9]{64}")))
+        val link=links.values.filter { it.identity?.optString("peer_id")==peerId && it.hello }
+            .minWithOrNull(compareBy<Link>{if(it.responsive())0 else 1}.thenBy{RadioTransportPolicy.rank(it.channel)}) ?: error("peer_unavailable")
+        return link.profile()
+    }
+    fun photo(peerId:String):LocalProfilePhoto {
+        require(peerId.matches(Regex("[a-f0-9]{64}")))
+        val link=links.values.filter{it.identity?.optString("peer_id")==peerId && it.hello}
+            .minWithOrNull(compareBy<Link>{if(it.responsive())0 else 1}.thenBy{RadioTransportPolicy.rank(it.channel)})
+            ?:return LocalProfilePhoto()
+        return link.photo()
+    }
+    override fun close(){synchronized(this){closed=true;generation++;credentials=null;meshHandler.removeCallbacks(meshTick);links.values.toList().forEach { it.close() };links.clear();meshStreams.clear();relay?.clear();relay=null;MemberSearchRuntime.meshStatus="off"};issuer.shutdownNow()}
+
+    inner class Link(val key:String,val channel:String,private val ownId:String,private val expectedId:String?,
+        private val material:RadioCredentials,client:Boolean,send:(ByteArray)->Unit,private val disconnect:()->Unit):AutoCloseable {
+        private val connectionId=java.util.UUID.randomUUID().toString()
+        private val terminated=java.util.concurrent.atomic.AtomicBoolean()
+        private val linkFingerprint=fingerprint
+        @Volatile var identity:JSONObject?=null;private set
+        @Volatile var hello=false;private set
+        @Volatile var meshCapable=false;private set
+        @Volatile var remoteId:String?=null;private set
+        @Volatile private var photoCapable=false
+        private var photoRequest:String?=null
+        private var photoResult:CompletableFuture<LocalProfilePhoto>?=null
+        private var queryId=0
+        private val queries=ConcurrentHashMap<Int,Long>()
+        private var nextQuery=0L
+        @Volatile private var lastResponse=0L
+        @Volatile private var answered=false
+        fun responsive()=hello && answered && SystemClock.elapsedRealtimeNanos()-lastResponse<30000000000L
+        @Volatile private var profileResult:CompletableFuture<String>?=null
+        private val engine=material.tls.createSSLEngine().also {
+            it.useClientMode=client;if(!client)it.needClientAuth=true
+            it.enabledProtocols=it.supportedProtocols.filter { p->p in (if(channel=="mesh")setOf("TLSv1.3") else setOf("TLSv1.3","TLSv1.2")) }.toTypedArray()
+        }
+        val pipe=RadioTlsPipe(engine,send,::authenticated,::message,::ended,
+            failure={RadioDiagnostics.event(channel,"stream_failed",remoteId?:expectedId?:"",it)})
+        fun start(){expectedId?.let {MemberSearchRuntime.stage(it,channel,"connecting")};RadioDiagnostics.event(channel,"connecting",expectedId?:"");Thread({pipe.run()},"crosschapp-$channel-tls").start()}
+        fun emit(json:JSONObject)=pipe.send(json.toString().toByteArray(Charsets.UTF_8))
+        private fun authenticated(cert:X509Certificate) {
+            material.certificate.checkValidity()
+            val person=LocalRadioCredentials.identity(cert)
+            require(person.getString("peer_id")!=material.identity.getString("peer_id"))
+            identity=person
+            emit(JSONObject().put("type","hello").put("id",ownId).put("photo_version",1).put("mesh_version",if(channel!="mesh" && choices.mesh && meshSupported)1 else 0))
+        }
+        @Synchronized fun tick() {
+            if(!hello)return
+            try {
+                material.certificate.checkValidity();(engine.session.peerCertificates.first() as X509Certificate).checkValidity()
+                val now=SystemClock.elapsedRealtimeNanos()
+                if(now-lastResponse>=30000000000L){finish("response_timeout",false);return}
+                if(now>=nextQuery) {
+                    nextQuery=now+15000000000L;queries.clear();val id=++queryId;queries[id]=now
+                    emit(JSONObject().put("type","query").put("request",id))
+                }
+            }catch(_:Exception){close()}
+        }
+        private fun message(bytes:ByteArray) {
+            val session=SearchSession.read(context)
+            require(session?.fingerprint==linkFingerprint && linkFingerprint==fingerprint && session!=null && !MemberSearchPrefs(context).blocked(session))
+            val choices=MemberSearchPrefs(context).choices(session.account)
+            require(choices.enabled(channel))
+            val json=JSONObject(String(bytes,Charsets.UTF_8))
+            val person=requireNotNull(identity)
+            when(json.getString("type")) {
+                "hello"->{
+                    require(!hello);val other=json.getString("id");require(other.matches(Regex("[a-f0-9]{16}")) && other!=ownId && (expectedId==null||other==expectedId))
+                    if(choices.strategy=="automatic" && !health.canAttempt(channel,other)){close();return}
+                    remoteId=other;hello=true;lastResponse=SystemClock.elapsedRealtimeNanos()
+                    photoCapable=json.optInt("photo_version")==1
+                    meshCapable=json.optInt("mesh_version")==1
+                    if(!preferred(this)){close();return}
+                    MemberSearchRuntime.verified(other,channel,person,connectionId)
+                    RadioDiagnostics.event(channel,"authenticated",other);tick()
+                }
+                "query"->{
+                    require(hello);MemberSearchRuntime.seen(requireNotNull(remoteId),channel)
+                    val reply=JSONObject().put("type","fix").put("request",json.getInt("request"))
+                    val fix=location?.let(::Location);val now=SystemClock.elapsedRealtimeNanos()
+                    if(fix!=null && PresenceWire.freshFix(fix.latitude,fix.longitude,fix.accuracy.toDouble(),now-fix.elapsedRealtimeNanos)) {
+                        reply.put("age_ms",(now-fix.elapsedRealtimeNanos+999999)/1000000).put("latitude",fix.latitude).put("longitude",fix.longitude)
+                            .put("accuracy",fix.accuracy.toDouble()).put("observed_at",PresenceWire.wireTime(fix.time))
+                    }
+                    emit(reply)
+                }
+                "fix"->{
+                    require(hello);val started=queries.remove(json.getInt("request"))?:return
+                    val now=SystemClock.elapsedRealtimeNanos();require(now>=started && now-started<=10000000000L)
+                    MemberSearchRuntime.seen(requireNotNull(remoteId),channel)
+                    if(!json.has("age_ms")){responded();RadioDiagnostics.event(channel,"gps_unavailable",remoteId?:"");return}
+                    val age=json.getLong("age_ms");require(age in 0..60000)
+                    val latitude=json.getDouble("latitude");val longitude=json.getDouble("longitude");val accuracy=json.getDouble("accuracy")
+                    require(PresenceWire.freshFix(latitude,longitude,accuracy,age*1000000L+now-started))
+                    val expiry=LocalRadioFreshness.deadline(started,now,age)
+                    require(expiry>now)
+                    MemberSearchRuntime.position(requireNotNull(remoteId),channel,latitude,longitude,accuracy,json.getString("observed_at"),expiry,connectionId)
+                    responded()
+                    RadioDiagnostics.event(channel,"gps_received",remoteId?:"")
+                }
+                "photo_request"->{
+                    require(hello && photoCapable)
+                    val request=json.getString("request");require(request.matches(Regex("[a-f0-9]{32}")))
+                    val photo=runCatching{photoSource(session,material)}.getOrDefault(LocalProfilePhoto())
+                    emit(ProfilePhotoWire.response(request,photo))
+                }
+                "photo"->{
+                    require(hello && photoCapable)
+                    synchronized(this){
+                        if(photoRequest!=json.optString("request") || photoResult==null)return
+                        val photo=ProfilePhotoWire.read(json,LocalProfilePhotoSource.Companion::validImage)
+                        photoResult?.complete(photo)
+                        RadioDiagnostics.event(channel,if(photo.bytes!=null)"photo_received" else "photo_unavailable",remoteId?:"")
+                    }
+                }
+                "profile_request"->{require(hello);emit(JSONObject().put("type","profile").put("card",material.card))}
+                "profile"->{
+                    require(hello);val card=json.getString("card")
+                    require(card.toByteArray(Charsets.UTF_8).size<=4096 && LocalRadioCredentials.sha256(card)==person.getString("card_sha256"))
+                    val pending=synchronized(this){profileResult.also { profileResult=null }}
+                    pending?.complete(card)
+                }
+                "mesh"->{
+                    require(hello && channel!="mesh" && meshCapable && choices.mesh)
+                    val ingress=IngressLinkPolicy.resolve(key,remoteId,
+                        mapOf(key to IngressLinkPolicy.Link(requireNotNull(remoteId),this)),{links[key]})
+                    if(ingress!=null)relay?.receive(key,json)
+                }
+                else->error("protocol")
+            }
+        }
+        fun photo():LocalProfilePhoto {
+            val pending=synchronized(this){
+                if(!hello || !photoCapable || photoResult!=null)return LocalProfilePhoto()
+                photoRequest=java.util.UUID.randomUUID().toString().replace("-","")
+                CompletableFuture<LocalProfilePhoto>().also{photoResult=it}
+            }
+            try {
+                emit(JSONObject().put("type","photo_request").put("request",photoRequest))
+                return pending.get(10,TimeUnit.SECONDS)
+            }catch(_:Exception){return LocalProfilePhoto()}
+            finally{synchronized(this){if(photoResult===pending){photoResult=null;photoRequest=null}}}
+        }
+        fun profile():String {
+            val result=synchronized(this) {
+                check(hello && profileResult==null)
+                CompletableFuture<String>().also { profileResult=it }
+            }
+            try {emit(JSONObject().put("type","profile_request"));return result.get(10,TimeUnit.SECONDS)}
+            finally {synchronized(this){if(profileResult===result)profileResult=null}}
+        }
+        private fun responded() {
+            lastResponse=SystemClock.elapsedRealtimeNanos();answered=true
+            remoteId?.let{health.responsive(channel,it)}
+            if(!preferred(this))close()
+        }
+        private fun finish(reason:String,intentional:Boolean) {
+            if(!terminated.compareAndSet(false,true))return
+            hello=false;queries.clear();photoResult?.complete(LocalProfilePhoto());photoResult=null;photoRequest=null;profileResult?.completeExceptionally(IllegalStateException("peer_unavailable"))
+            links.remove(key,this);(remoteId?:expectedId)?.let { MemberSearchRuntime.disconnected(it,channel,reason,connectionId) }
+            if(!intentional)(remoteId?:expectedId)?.let{health.failed(channel,it)}
+            RadioDiagnostics.event(channel,reason,remoteId?:expectedId?:"")
+            pipe.close()
+            disconnect()
+        }
+        private fun ended(reason:String)=finish(reason,false)
+        fun transportEnded()=finish("transport_disconnected",false)
+        override fun close()=finish("disconnected",true)
+    }
+}

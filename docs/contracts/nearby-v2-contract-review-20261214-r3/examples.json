@@ -1,0 +1,2504 @@
+{
+  "status": "V2_CONTRACT_PROPOSAL_NOT_IMPLEMENTED",
+  "synthetic": true,
+  "authentication": "Nearby and session status/logout require the active bound personal App session. Login uses credentials; replacement confirmation uses its once-authorized attempt and client_nonce.",
+  "identifier_note": "All example-*, synthetic-* and angle-bracket identifiers/nonces/tokens are synthetic documentation placeholders, not actual credentials. Entropy is not demonstrated by placeholder strings.",
+  "response_headers": "All responses use Cache-Control: private, no-store; no strong representation ETag is derived from control_version.",
+  "scenarios": [
+    {
+      "name": "initially_off",
+      "request": {
+        "method": "GET",
+        "path": "/api/bni-app/v2/nearby/presence",
+        "headers": {
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "schema_version": 2,
+          "generated_at": "2026-12-14T12:00:00.000000Z",
+          "visible": false,
+          "owns_lease": false,
+          "control_version": "example-control-0",
+          "lease_id": null,
+          "expires_at": null,
+          "capabilities": {
+            "can_search": true,
+            "can_publish": true,
+            "publication_block_reason": null,
+            "radius_values_m": [
+              500,
+              1000,
+              5000
+            ],
+            "default_radius_m": 1000,
+            "minimum_publish_interval_s": 30,
+            "presence_ttl_s": 120,
+            "maximum_fix_age_s": 60,
+            "maximum_future_skew_s": 10,
+            "maximum_accuracy_m": 100,
+            "maximum_members": 500,
+            "maximum_search_response_bytes": 1048576,
+            "search_context_ttl_s": 60,
+            "maximum_radius_m": 5000,
+            "maximum_request_body_bytes": 4096,
+            "client_timeout_s": 10,
+            "search_interval_s": 30
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      }
+    },
+    {
+      "name": "explicit_activation",
+      "request": {
+        "method": "PUT",
+        "path": "/api/bni-app/v2/nearby/presence",
+        "body": {
+          "operation": "activate",
+          "lease_id": null,
+          "latitude": 50.95,
+          "longitude": 7.12,
+          "accuracy_m": 20,
+          "observed_at": "2026-12-14T11:59:55Z"
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "X-BNI-Nearby-Control": "example-control-0",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "schema_version": 2,
+          "generated_at": "2026-12-14T12:00:00.000000Z",
+          "visible": true,
+          "owns_lease": true,
+          "control_version": "example-control-1",
+          "lease_id": "example-own-lease",
+          "expires_at": "2026-12-14T12:01:55.000000Z",
+          "capabilities": {
+            "can_search": true,
+            "can_publish": true,
+            "publication_block_reason": null,
+            "radius_values_m": [
+              500,
+              1000,
+              5000
+            ],
+            "default_radius_m": 1000,
+            "minimum_publish_interval_s": 30,
+            "presence_ttl_s": 120,
+            "maximum_fix_age_s": 60,
+            "maximum_future_skew_s": 10,
+            "maximum_accuracy_m": 100,
+            "maximum_members": 500,
+            "maximum_search_response_bytes": 1048576,
+            "search_context_ttl_s": 60,
+            "maximum_radius_m": 5000,
+            "maximum_request_body_bytes": 4096,
+            "client_timeout_s": 10,
+            "search_interval_s": 30
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      }
+    },
+    {
+      "name": "renew_with_a_new_fix",
+      "request": {
+        "method": "PUT",
+        "path": "/api/bni-app/v2/nearby/presence",
+        "body": {
+          "operation": "renew",
+          "lease_id": "example-own-lease",
+          "latitude": 50.95,
+          "longitude": 7.12,
+          "accuracy_m": 20,
+          "observed_at": "2026-12-14T12:00:25Z"
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "X-BNI-Nearby-Control": "example-control-1",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "schema_version": 2,
+          "generated_at": "2026-12-14T12:00:30.000000Z",
+          "visible": true,
+          "owns_lease": true,
+          "control_version": "example-control-2",
+          "lease_id": "example-own-lease",
+          "expires_at": "2026-12-14T12:02:25.000000Z",
+          "capabilities": {
+            "can_search": true,
+            "can_publish": true,
+            "publication_block_reason": null,
+            "radius_values_m": [
+              500,
+              1000,
+              5000
+            ],
+            "default_radius_m": 1000,
+            "minimum_publish_interval_s": 30,
+            "presence_ttl_s": 120,
+            "maximum_fix_age_s": 60,
+            "maximum_future_skew_s": 10,
+            "maximum_accuracy_m": 100,
+            "maximum_members": 500,
+            "maximum_search_response_bytes": 1048576,
+            "search_context_ttl_s": 60,
+            "maximum_radius_m": 5000,
+            "maximum_request_body_bytes": 4096,
+            "client_timeout_s": 10,
+            "search_interval_s": 30
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      },
+      "precondition": "The previous accepted fix had the same latitude, longitude and accuracy; this is a genuinely later observation, after 30 seconds.",
+      "expected_after": {
+        "control_version_changed": true,
+        "lease_id_changed": false,
+        "marker_id_changed": false,
+        "target_position_revision_changed": false,
+        "previous_search_context_extended": false,
+        "previous_unexpired_target_context_remains_valid": true
+      }
+    },
+    {
+      "name": "switch_off_globally",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/bni-app/v2/nearby/presence",
+        "headers": {
+          "X-BNI-Nearby-Control": "example-control-2",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "schema_version": 2,
+          "generated_at": "2026-12-14T12:00:35.000000Z",
+          "visible": false,
+          "owns_lease": false,
+          "control_version": "example-control-3",
+          "lease_id": null,
+          "expires_at": null,
+          "capabilities": {
+            "can_search": true,
+            "can_publish": true,
+            "publication_block_reason": null,
+            "radius_values_m": [
+              500,
+              1000,
+              5000
+            ],
+            "default_radius_m": 1000,
+            "minimum_publish_interval_s": 30,
+            "presence_ttl_s": 120,
+            "maximum_fix_age_s": 60,
+            "maximum_future_skew_s": 10,
+            "maximum_accuracy_m": 100,
+            "maximum_members": 500,
+            "maximum_search_response_bytes": 1048576,
+            "search_context_ttl_s": 60,
+            "maximum_radius_m": 5000,
+            "maximum_request_body_bytes": 4096,
+            "client_timeout_s": 10,
+            "search_interval_s": 30
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      }
+    },
+    {
+      "name": "late_put_cannot_restore_visibility",
+      "precondition": "The switch_off_globally example has completed.",
+      "request": {
+        "method": "PUT",
+        "path": "/api/bni-app/v2/nearby/presence",
+        "body": {
+          "operation": "renew",
+          "lease_id": "example-own-lease",
+          "latitude": 50.95,
+          "longitude": 7.12,
+          "accuracy_m": 20,
+          "observed_at": "2026-12-14T12:00:26Z"
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "X-BNI-Nearby-Control": "example-control-2",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 412,
+        "body": {
+          "ok": false,
+          "error": "nearby_control_conflict",
+          "message": "Die Standortfreigabe wurde inzwischen geändert. Bitte den aktuellen Zustand erneut abrufen."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      }
+    },
+    {
+      "name": "invisible_searcher_empty_result",
+      "expected_visibility_after": "off; this search does not create or renew a presence",
+      "request": {
+        "method": "POST",
+        "path": "/api/bni-app/v2/nearby/search",
+        "body": {
+          "latitude": 50.95,
+          "longitude": 7.12,
+          "accuracy_m": 20,
+          "observed_at": "2026-12-14T12:00:15Z",
+          "radius_m": 1000
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "schema_version": 2,
+          "generated_at": "2026-12-14T12:00:20.000000Z",
+          "radius_m": 1000,
+          "search_id": "example-empty-search",
+          "search_expires_at": "2026-12-14T12:01:20.000000Z",
+          "count": 0,
+          "members": []
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      }
+    },
+    {
+      "name": "invisible_searcher_one_visible_person",
+      "precondition": "A different, consented active member has an unchanged valid presence.",
+      "expected_visibility_after": "off",
+      "request": {
+        "method": "POST",
+        "path": "/api/bni-app/v2/nearby/search",
+        "body": {
+          "latitude": 50.95,
+          "longitude": 7.12,
+          "accuracy_m": 20,
+          "observed_at": "2026-12-14T12:00:15Z",
+          "radius_m": 1000
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "schema_version": 2,
+          "generated_at": "2026-12-14T12:00:20.000000Z",
+          "radius_m": 1000,
+          "search_id": "example-one-person-search",
+          "search_expires_at": "2026-12-14T12:01:20.000000Z",
+          "count": 1,
+          "members": [
+            {
+              "id": "example-marker-b",
+              "full_name": "Beispielperson Beta",
+              "chapter": {
+                "id": "12345",
+                "name": "Beispielchapter Beta"
+              },
+              "latitude": 50.951,
+              "longitude": 7.121,
+              "accuracy_m": 25,
+              "observed_at": "2026-12-14T12:00:15.000000Z",
+              "expires_at": "2026-12-14T12:02:15.000000Z"
+            }
+          ]
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      }
+    },
+    {
+      "name": "selected_person_profile",
+      "precondition": "Only after tapping example-marker-b; the search context, session and target position are still valid.",
+      "request": {
+        "method": "GET",
+        "path": "/api/bni-app/v2/nearby/members/example-marker-b/profile",
+        "headers": {
+          "X-BNI-Nearby-Search": "example-one-person-search",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "schema_version": 2,
+          "generated_at": "2026-12-14T12:00:22.000000Z",
+          "nearby_id": "example-marker-b",
+          "chapter": {
+            "id": "12345",
+            "name": "Beispielchapter Beta"
+          },
+          "valid_until": "2026-12-14T12:01:20.000000Z",
+          "member": {
+            "id": "synthetic-profile-beta",
+            "updated_at": null,
+            "full_name": "Beispielperson Beta",
+            "first_name": "Beispielperson",
+            "last_name": "Beta",
+            "company": null,
+            "category": null,
+            "business_description": null,
+            "phone": null,
+            "website_url": null,
+            "profile_url": null,
+            "photo_url": "https://images.example.org/portraits/example-beta.jpg",
+            "company_logo_url": null,
+            "street": null,
+            "postal_code": null,
+            "city": null,
+            "country_code": null,
+            "latitude": null,
+            "longitude": null
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      }
+    },
+    {
+      "name": "profile_without_search_context",
+      "request": {
+        "method": "GET",
+        "path": "/api/bni-app/v2/nearby/members/example-marker-b/profile",
+        "headers": {
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "ok": false,
+          "error": "nearby_search_expired",
+          "message": "Die Umkreissuche muss erneut ausgeführt werden."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      }
+    },
+    {
+      "name": "expired_presence_cannot_be_renewed",
+      "precondition": "Separate scenario: no DELETE; the previously renewed presence has expired.",
+      "request": {
+        "method": "PUT",
+        "path": "/api/bni-app/v2/nearby/presence",
+        "body": {
+          "operation": "renew",
+          "lease_id": "example-own-lease",
+          "latitude": 50.95,
+          "longitude": 7.12,
+          "accuracy_m": 20,
+          "observed_at": "2026-12-14T12:03:00Z"
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "X-BNI-Nearby-Control": "example-control-2",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "ok": false,
+          "error": "nearby_lease_expired",
+          "message": "Die Standortfreigabe ist abgelaufen. Bitte bei Bedarf erneut aktivieren."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      }
+    },
+    {
+      "name": "app_login_without_existing_session",
+      "request": {
+        "method": "POST",
+        "path": "/api/bni-app/v1/session/login",
+        "body": {
+          "identifier": "<synthetische Kennung>",
+          "password": "<erst zur Testlaufzeit bereitgestellt; hier kein Passwort>",
+          "client_nonce": "example-client-nonce"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "precondition": "No active BNI-App session exists for the synthetic account.",
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "token": "<Platzhalter einer persönlichen App-Sitzung; kein Token>",
+          "user": {
+            "id": "900001",
+            "firstName": "Beispiel",
+            "lastName": "Alpha",
+            "active": true,
+            "emailVerified": true
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      },
+      "expected_after": {
+        "active_app_session_count": 1,
+        "nearby_visible": false
+      }
+    },
+    {
+      "name": "app_replacement_requires_confirmation",
+      "request": {
+        "method": "POST",
+        "path": "/api/bni-app/v1/session/login",
+        "body": {
+          "identifier": "<synthetische Kennung>",
+          "password": "<erst zur Testlaufzeit bereitgestellt; hier kein Passwort>",
+          "client_nonce": "example-client-nonce"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "precondition": "Another device has the active BNI-App session.",
+      "response": {
+        "status": 409,
+        "body": {
+          "ok": false,
+          "error": "app_session_conflict",
+          "message": "Es besteht bereits eine App-Anmeldung. Das bisherige Gerät abmelden und hier anmelden?",
+          "replacement_required": true,
+          "login_attempt_id": "example-login-attempt",
+          "expires_at": "2026-12-14T12:01:00.000000Z"
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      },
+      "expected_after": {
+        "previous_session_valid": true,
+        "previous_presence_unchanged": true,
+        "new_session_created": false
+      }
+    },
+    {
+      "name": "app_replacement_cancelled",
+      "request": {
+        "method": "POST",
+        "path": "/api/bni-app/v1/session/login",
+        "body": {
+          "identifier": "<synthetische Kennung>",
+          "password": "<erst zur Testlaufzeit bereitgestellt; hier kein Passwort>",
+          "client_nonce": "example-client-nonce"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "precondition": "Another device has the active BNI-App session.",
+      "response": {
+        "status": 409,
+        "body": {
+          "ok": false,
+          "error": "app_session_conflict",
+          "message": "Es besteht bereits eine App-Anmeldung. Das bisherige Gerät abmelden und hier anmelden?",
+          "replacement_required": true,
+          "login_attempt_id": "example-login-attempt",
+          "expires_at": "2026-12-14T12:01:00.000000Z"
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      },
+      "client_choice": "cancel",
+      "follow_up_requests": [],
+      "expected_after": {
+        "previous_session_valid": true,
+        "previous_presence_unchanged": true,
+        "new_session_created": false
+      }
+    },
+    {
+      "name": "app_replacement_confirmed",
+      "request": {
+        "method": "POST",
+        "path": "/api/bni-app/v1/session/confirm-replacement",
+        "body": {
+          "login_attempt_id": "example-login-attempt",
+          "confirm_replacement": true,
+          "client_nonce": "example-client-nonce"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "precondition": "The login attempt and previously observed app-session generation are still current.",
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "token": "<Platzhalter der neuen persönlichen App-Sitzung; kein Token>",
+          "user": {
+            "id": "900001",
+            "firstName": "Beispiel",
+            "lastName": "Alpha",
+            "active": true,
+            "emailVerified": true
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      },
+      "expected_after": {
+        "active_app_session_count": 1,
+        "previous_session_valid": false,
+        "previous_presence_valid": false,
+        "previous_search_contexts_valid": false,
+        "new_nearby_visible": false,
+        "browser_sessions_unchanged": true
+      }
+    },
+    {
+      "name": "replaced_device_cannot_publish_or_delete",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/bni-app/v2/nearby/presence",
+        "headers": {
+          "Authorization": "Bearer <Platzhalter der widerrufenen Sitzung; kein Token>",
+          "X-BNI-Nearby-Control": "example-old-control"
+        }
+      },
+      "precondition": "The app-session replacement has completed.",
+      "response": {
+        "status": 401,
+        "body": {
+          "ok": false,
+          "error": "unauthenticated",
+          "message": "Bitte erneut anmelden."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      },
+      "expected_client_behavior": "Discard session, profiles/photos and nearby data; never automatically sign in again using saved credentials."
+    },
+    {
+      "name": "stale_parallel_confirmation_cannot_replace_new_session",
+      "request": {
+        "method": "POST",
+        "path": "/api/bni-app/v1/session/confirm-replacement",
+        "body": {
+          "login_attempt_id": "example-stale-login-attempt",
+          "confirm_replacement": true,
+          "client_nonce": "example-client-nonce"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "precondition": "Another explicit confirmation already changed the active app-session generation.",
+      "response": {
+        "status": 409,
+        "body": {
+          "ok": false,
+          "error": "app_session_conflict_changed",
+          "message": "Die App-Anmeldung wurde inzwischen geändert. Bitte erneut anmelden."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      },
+      "expected_after": {
+        "current_app_session_unchanged": true,
+        "current_presence_unchanged": true
+      }
+    },
+    {
+      "name": "search_rejects_accuracy_above_100m",
+      "request": {
+        "method": "POST",
+        "path": "/api/bni-app/v2/nearby/search",
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        },
+        "body": {
+          "latitude": 50.95,
+          "longitude": 7.12,
+          "accuracy_m": 100.01,
+          "observed_at": "2026-12-14T12:00:15Z",
+          "radius_m": 1000
+        }
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "ok": false,
+          "error": "nearby_position_inaccurate",
+          "message": "Der Standort ist für diese Funktion zu ungenau. Es sind höchstens 100 m zulässig."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      },
+      "expected_after": {
+        "own_visibility_unchanged": true,
+        "presence_lease_extended": false,
+        "search_context_created": false
+      }
+    },
+    {
+      "name": "presence_accepts_accuracy_exactly_100m",
+      "request": {
+        "method": "PUT",
+        "path": "/api/bni-app/v2/nearby/presence",
+        "headers": {
+          "Content-Type": "application/json",
+          "X-BNI-Nearby-Control": "example-control-0",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        },
+        "body": {
+          "operation": "activate",
+          "lease_id": null,
+          "latitude": 50.95,
+          "longitude": 7.12,
+          "accuracy_m": 100,
+          "observed_at": "2026-12-14T11:59:55Z"
+        }
+      },
+      "precondition": "Separate scenario: an eligible active App session explicitly activates visibility from the initial off state.",
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "schema_version": 2,
+          "generated_at": "2026-12-14T12:00:00.000000Z",
+          "visible": true,
+          "owns_lease": true,
+          "control_version": "example-accuracy-control-1",
+          "lease_id": "example-accuracy-lease",
+          "expires_at": "2026-12-14T12:01:55.000000Z",
+          "capabilities": {
+            "can_search": true,
+            "can_publish": true,
+            "publication_block_reason": null,
+            "radius_values_m": [
+              500,
+              1000,
+              5000
+            ],
+            "default_radius_m": 1000,
+            "minimum_publish_interval_s": 30,
+            "presence_ttl_s": 120,
+            "maximum_fix_age_s": 60,
+            "maximum_future_skew_s": 10,
+            "maximum_accuracy_m": 100,
+            "maximum_members": 500,
+            "maximum_search_response_bytes": 1048576,
+            "search_context_ttl_s": 60,
+            "maximum_radius_m": 5000,
+            "maximum_request_body_bytes": 4096,
+            "client_timeout_s": 10,
+            "search_interval_s": 30
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      }
+    },
+    {
+      "name": "missing_control_precondition",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/bni-app/v2/nearby/presence",
+        "headers": {
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 428,
+        "body": {
+          "ok": false,
+          "error": "nearby_control_required",
+          "message": "Der aktuelle Kontrollwert fehlt."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      }
+    },
+    {
+      "name": "search_rejects_radius_above_5000m",
+      "request": {
+        "method": "POST",
+        "path": "/api/bni-app/v2/nearby/search",
+        "body": {
+          "latitude": 50.95,
+          "longitude": 7.12,
+          "accuracy_m": 25,
+          "observed_at": "2026-12-14T12:00:00Z",
+          "radius_m": 10000
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "ok": false,
+          "error": "nearby_invalid_parameters",
+          "message": "Dieser Suchradius ist nicht zulässig."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      }
+    },
+    {
+      "name": "search_rejects_zero_accuracy",
+      "request": {
+        "method": "POST",
+        "path": "/api/bni-app/v2/nearby/search",
+        "body": {
+          "latitude": 50.95,
+          "longitude": 7.12,
+          "accuracy_m": 0,
+          "observed_at": "2026-12-14T12:00:00Z",
+          "radius_m": 1000
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "ok": false,
+          "error": "nearby_position_inaccurate",
+          "message": "Der Standort ist für diese Funktion nicht ausreichend bestimmt."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      }
+    },
+    {
+      "name": "search_rejects_fix_older_than_60s",
+      "server_received_at": "2026-12-14T12:00:00.000000Z",
+      "request": {
+        "method": "POST",
+        "path": "/api/bni-app/v2/nearby/search",
+        "body": {
+          "latitude": 50.95,
+          "longitude": 7.12,
+          "accuracy_m": 25,
+          "observed_at": "2026-12-14T11:58:59.999999Z",
+          "radius_m": 1000
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "ok": false,
+          "error": "nearby_position_stale",
+          "message": "Der Standort ist nicht mehr aktuell."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      }
+    },
+    {
+      "name": "search_rejects_fix_over_10s_in_future",
+      "server_received_at": "2026-12-14T12:00:00.000000Z",
+      "request": {
+        "method": "POST",
+        "path": "/api/bni-app/v2/nearby/search",
+        "body": {
+          "latitude": 50.95,
+          "longitude": 7.12,
+          "accuracy_m": 25,
+          "observed_at": "2026-12-14T12:00:10.000001Z",
+          "radius_m": 1000
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "ok": false,
+          "error": "nearby_position_stale",
+          "message": "Der Aufnahmezeitpunkt ist ungültig."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      }
+    },
+    {
+      "name": "duplicate_json_key_rejected_before_decode",
+      "request": {
+        "method": "POST",
+        "path": "/api/bni-app/v2/nearby/search",
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        },
+        "raw_body": "{\"latitude\":50.95,\"longitude\":7.12,\"accuracy_m\":25,\"accuracy_m\":100.01,\"observed_at\":\"2026-12-14T12:00:00Z\",\"radius_m\":1000}"
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "nearby_invalid_json",
+          "message": "Die Anfrage enthält mehrdeutige JSON-Felder."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      }
+    },
+    {
+      "name": "older_fix_cannot_overwrite_a_newer_fix",
+      "precondition": "The same lease has already accepted observed_at 12:00:25Z; control precondition is current.",
+      "request": {
+        "method": "PUT",
+        "path": "/api/bni-app/v2/nearby/presence",
+        "body": {
+          "operation": "renew",
+          "lease_id": "example-own-lease",
+          "latitude": 50.95,
+          "longitude": 7.12,
+          "accuracy_m": 25,
+          "observed_at": "2026-12-14T12:00:20Z"
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "X-BNI-Nearby-Control": "example-current-control",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "ok": false,
+          "error": "nearby_position_stale",
+          "message": "Eine ältere Messung kann die aktuelle Position nicht ersetzen."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      }
+    },
+    {
+      "name": "new_empty_search_revokes_previous_detail_context",
+      "precondition": "A later successful empty search atomically replaced example-one-person-search.",
+      "request": {
+        "method": "GET",
+        "path": "/api/bni-app/v2/nearby/members/example-marker-b/profile",
+        "headers": {
+          "X-BNI-Nearby-Search": "example-one-person-search",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "ok": false,
+          "error": "nearby_search_expired",
+          "message": "Die Umkreissuche muss erneut ausgeführt werden."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      }
+    },
+    {
+      "name": "target_position_change_invalidates_old_detail_context",
+      "precondition": "The selected target still participates but its coordinates or accuracy changed.",
+      "request": {
+        "method": "GET",
+        "path": "/api/bni-app/v2/nearby/members/example-marker-b/profile",
+        "headers": {
+          "X-BNI-Nearby-Search": "example-one-person-search",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "ok": false,
+          "error": "nearby_search_expired",
+          "message": "Für diese Person ist eine neue Umkreissuche erforderlich."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      }
+    },
+    {
+      "name": "fix_exactly_60s_old_accepted",
+      "server_received_at": "2026-12-14T12:00:00.000000Z",
+      "request": {
+        "method": "POST",
+        "path": "/api/bni-app/v2/nearby/search",
+        "body": {
+          "latitude": 50.95,
+          "longitude": 7.12,
+          "accuracy_m": 100,
+          "observed_at": "2026-12-14T11:59:00.000000Z",
+          "radius_m": 1000
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "schema_version": 2,
+          "generated_at": "2026-12-14T12:00:00.000000Z",
+          "radius_m": 1000,
+          "search_id": "example-boundary-search",
+          "search_expires_at": "2026-12-14T12:01:00.000000Z",
+          "count": 0,
+          "members": []
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      }
+    },
+    {
+      "name": "fix_exactly_10s_future_accepted",
+      "server_received_at": "2026-12-14T12:00:00.000000Z",
+      "request": {
+        "method": "POST",
+        "path": "/api/bni-app/v2/nearby/search",
+        "body": {
+          "latitude": 50.95,
+          "longitude": 7.12,
+          "accuracy_m": 100,
+          "observed_at": "2026-12-14T12:00:10.000000Z",
+          "radius_m": 1000
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "schema_version": 2,
+          "generated_at": "2026-12-14T12:00:00.000000Z",
+          "radius_m": 1000,
+          "search_id": "example-boundary-search",
+          "search_expires_at": "2026-12-14T12:01:00.000000Z",
+          "count": 0,
+          "members": []
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      }
+    },
+    {
+      "name": "error_nearby_body_not_allowed",
+      "server_received_at": "2026-12-14T12:00:00.000000Z",
+      "precondition": "GET bodies are forbidden.",
+      "request": {
+        "method": "GET",
+        "path": "/api/bni-app/v2/nearby/presence",
+        "raw_body": "{}",
+        "headers": {
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "nearby_body_not_allowed",
+          "message": "Synthetische Übersetzungsausgabe für nearby_body_not_allowed."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      },
+      "expected_after": {
+        "rejected_presence_or_session_mutation_executed": false
+      }
+    },
+    {
+      "name": "error_nearby_forbidden",
+      "server_received_at": "2026-12-14T12:00:00.000000Z",
+      "precondition": "The account has no current permission to publish; control precondition is current.",
+      "request": {
+        "method": "PUT",
+        "path": "/api/bni-app/v2/nearby/presence",
+        "headers": {
+          "X-BNI-Nearby-Control": "example-current-control",
+          "Content-Type": "application/json",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        },
+        "body": {
+          "operation": "renew",
+          "lease_id": "example-own-lease",
+          "latitude": 50.95,
+          "longitude": 7.12,
+          "accuracy_m": 25,
+          "observed_at": "2026-12-14T12:00:00.000000Z"
+        }
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "ok": false,
+          "error": "nearby_forbidden",
+          "message": "Synthetische Übersetzungsausgabe für nearby_forbidden."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      },
+      "expected_after": {
+        "rejected_presence_or_session_mutation_executed": false
+      }
+    },
+    {
+      "name": "error_nearby_personal_identity_required",
+      "server_received_at": "2026-12-14T12:00:00.000000Z",
+      "precondition": "A bound personal App session has active account masking.",
+      "request": {
+        "method": "POST",
+        "path": "/api/bni-app/v2/nearby/search",
+        "body": {
+          "latitude": 50.95,
+          "longitude": 7.12,
+          "accuracy_m": 25,
+          "observed_at": "2026-12-14T12:00:00.000000Z",
+          "radius_m": 1000
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "ok": false,
+          "error": "nearby_personal_identity_required",
+          "message": "Synthetische Übersetzungsausgabe für nearby_personal_identity_required."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      },
+      "expected_after": {
+        "rejected_presence_or_session_mutation_executed": false
+      }
+    },
+    {
+      "name": "error_nearby_member_unavailable",
+      "server_received_at": "2026-12-14T12:00:00.000000Z",
+      "precondition": "The valid current search context does not contain this target ID.",
+      "request": {
+        "method": "GET",
+        "path": "/api/bni-app/v2/nearby/members/example-marker-b/profile",
+        "headers": {
+          "X-BNI-Nearby-Search": "example-one-person-search",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 404,
+        "body": {
+          "ok": false,
+          "error": "nearby_member_unavailable",
+          "message": "Synthetische Übersetzungsausgabe für nearby_member_unavailable."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      },
+      "expected_after": {
+        "rejected_presence_or_session_mutation_executed": false
+      }
+    },
+    {
+      "name": "error_nearby_method_not_allowed",
+      "server_received_at": "2026-12-14T12:00:00.000000Z",
+      "precondition": "The route supports GET, PUT, DELETE only.",
+      "request": {
+        "method": "PATCH",
+        "path": "/api/bni-app/v2/nearby/presence",
+        "headers": {
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 405,
+        "body": {
+          "ok": false,
+          "error": "nearby_method_not_allowed",
+          "message": "Synthetische Übersetzungsausgabe für nearby_method_not_allowed."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store",
+          "Allow": "GET, PUT, DELETE"
+        }
+      },
+      "expected_after": {
+        "rejected_presence_or_session_mutation_executed": false
+      }
+    },
+    {
+      "name": "error_nearby_lease_conflict",
+      "server_received_at": "2026-12-14T12:00:00.000000Z",
+      "precondition": "The same account already has an active lease; the control precondition is current.",
+      "request": {
+        "method": "PUT",
+        "path": "/api/bni-app/v2/nearby/presence",
+        "headers": {
+          "X-BNI-Nearby-Control": "example-current-control",
+          "Content-Type": "application/json",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        },
+        "body": {
+          "operation": "activate",
+          "lease_id": null,
+          "latitude": 50.95,
+          "longitude": 7.12,
+          "accuracy_m": 25,
+          "observed_at": "2026-12-14T12:00:00.000000Z"
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "ok": false,
+          "error": "nearby_lease_conflict",
+          "message": "Synthetische Übersetzungsausgabe für nearby_lease_conflict."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      },
+      "expected_after": {
+        "rejected_presence_or_session_mutation_executed": false
+      }
+    },
+    {
+      "name": "error_chapter_selection_required",
+      "server_received_at": "2026-12-14T12:00:00.000000Z",
+      "precondition": "Two eligible canonical chapters need explicit selection; no choice is guessed.",
+      "request": {
+        "method": "POST",
+        "path": "/api/bni-app/v2/nearby/search",
+        "body": {
+          "latitude": 50.95,
+          "longitude": 7.12,
+          "accuracy_m": 25,
+          "observed_at": "2026-12-14T12:00:00.000000Z",
+          "radius_m": 1000
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "ok": false,
+          "error": "chapter_selection_required",
+          "message": "Synthetische Übersetzungsausgabe für chapter_selection_required."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      },
+      "expected_after": {
+        "rejected_presence_or_session_mutation_executed": false
+      }
+    },
+    {
+      "name": "error_nearby_request_too_large",
+      "server_received_at": "2026-12-14T12:00:00.000000Z",
+      "precondition": "Body exceeds 4096 bytes; enforce the byte limit before field validation.",
+      "request": {
+        "method": "POST",
+        "path": "/api/bni-app/v2/nearby/search",
+        "raw_body": "{\"padding\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 413,
+        "body": {
+          "ok": false,
+          "error": "nearby_request_too_large",
+          "message": "Synthetische Übersetzungsausgabe für nearby_request_too_large."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      },
+      "expected_after": {
+        "rejected_presence_or_session_mutation_executed": false
+      }
+    },
+    {
+      "name": "error_nearby_content_type_required",
+      "server_received_at": "2026-12-14T12:00:00.000000Z",
+      "precondition": "An otherwise valid JSON request has an unsupported media type.",
+      "request": {
+        "method": "POST",
+        "path": "/api/bni-app/v2/nearby/search",
+        "body": {
+          "latitude": 50.95,
+          "longitude": 7.12,
+          "accuracy_m": 25,
+          "observed_at": "2026-12-14T12:00:00.000000Z",
+          "radius_m": 1000
+        },
+        "headers": {
+          "Content-Type": "text/plain",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 415,
+        "body": {
+          "ok": false,
+          "error": "nearby_content_type_required",
+          "message": "Synthetische Übersetzungsausgabe für nearby_content_type_required."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      },
+      "expected_after": {
+        "rejected_presence_or_session_mutation_executed": false
+      }
+    },
+    {
+      "name": "error_nearby_search_too_large",
+      "server_received_at": "2026-12-14T12:00:00.000000Z",
+      "precondition": "501 otherwise eligible final matches would exceed the confirmed result limit.",
+      "request": {
+        "method": "POST",
+        "path": "/api/bni-app/v2/nearby/search",
+        "body": {
+          "latitude": 50.95,
+          "longitude": 7.12,
+          "accuracy_m": 25,
+          "observed_at": "2026-12-14T12:00:00.000000Z",
+          "radius_m": 1000
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "ok": false,
+          "error": "nearby_search_too_large",
+          "message": "Synthetische Übersetzungsausgabe für nearby_search_too_large."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      },
+      "expected_after": {
+        "rejected_presence_or_session_mutation_executed": false
+      }
+    },
+    {
+      "name": "error_nearby_rate_limited",
+      "server_received_at": "2026-12-14T12:00:00.000000Z",
+      "precondition": "The previous successful publication was fewer than 30 seconds ago.",
+      "request": {
+        "method": "PUT",
+        "path": "/api/bni-app/v2/nearby/presence",
+        "headers": {
+          "X-BNI-Nearby-Control": "example-current-control",
+          "Content-Type": "application/json",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        },
+        "body": {
+          "operation": "renew",
+          "lease_id": "example-own-lease",
+          "latitude": 50.95,
+          "longitude": 7.12,
+          "accuracy_m": 25,
+          "observed_at": "2026-12-14T12:00:00.000000Z"
+        }
+      },
+      "response": {
+        "status": 429,
+        "body": {
+          "ok": false,
+          "error": "nearby_rate_limited",
+          "message": "Synthetische Übersetzungsausgabe für nearby_rate_limited."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store",
+          "Retry-After": "30"
+        }
+      },
+      "expected_after": {
+        "rejected_presence_or_session_mutation_executed": false
+      }
+    },
+    {
+      "name": "error_nearby_unavailable",
+      "server_received_at": "2026-12-14T12:00:00.000000Z",
+      "precondition": "The volatile store is unavailable; no SQL/V1 fallback.",
+      "request": {
+        "method": "GET",
+        "path": "/api/bni-app/v2/nearby/presence",
+        "headers": {
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 503,
+        "body": {
+          "ok": false,
+          "error": "nearby_unavailable",
+          "message": "Synthetische Übersetzungsausgabe für nearby_unavailable."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      },
+      "expected_after": {
+        "success_not_reported": true,
+        "automatic_session_replacement_retry_allowed": false
+      }
+    },
+    {
+      "name": "error_nearby_search_unavailable",
+      "server_received_at": "2026-12-14T12:00:00.000000Z",
+      "precondition": "The proposed bounded candidate or work limit is exceeded.",
+      "request": {
+        "method": "POST",
+        "path": "/api/bni-app/v2/nearby/search",
+        "body": {
+          "latitude": 50.95,
+          "longitude": 7.12,
+          "accuracy_m": 25,
+          "observed_at": "2026-12-14T12:00:00.000000Z",
+          "radius_m": 1000
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 503,
+        "body": {
+          "ok": false,
+          "error": "nearby_search_unavailable",
+          "message": "Synthetische Übersetzungsausgabe für nearby_search_unavailable."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      },
+      "expected_after": {
+        "success_not_reported": true,
+        "automatic_session_replacement_retry_allowed": false
+      }
+    },
+    {
+      "name": "error_app_invalid_json",
+      "server_received_at": "2026-12-14T12:00:00.000000Z",
+      "precondition": "The JSON document is incomplete.",
+      "request": {
+        "method": "POST",
+        "path": "/api/bni-app/v1/session/login",
+        "raw_body": "{",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "app_invalid_json",
+          "message": "Synthetische Übersetzungsausgabe für app_invalid_json."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      },
+      "expected_after": {
+        "rejected_presence_or_session_mutation_executed": false
+      }
+    },
+    {
+      "name": "error_app_body_not_allowed",
+      "server_received_at": "2026-12-14T12:00:00.000000Z",
+      "precondition": "Session GET has no body.",
+      "request": {
+        "method": "GET",
+        "path": "/api/bni-app/v1/session",
+        "raw_body": "{}",
+        "headers": {
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "app_body_not_allowed",
+          "message": "Synthetische Übersetzungsausgabe für app_body_not_allowed."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      },
+      "expected_after": {
+        "rejected_presence_or_session_mutation_executed": false
+      }
+    },
+    {
+      "name": "error_app_session_forbidden",
+      "server_received_at": "2026-12-14T12:00:00.000000Z",
+      "precondition": "Credentials proved the account identity, but the account is not eligible for App login.",
+      "request": {
+        "method": "POST",
+        "path": "/api/bni-app/v1/session/login",
+        "body": {
+          "identifier": "<synthetische Kennung>",
+          "password": "<erst zur Testlaufzeit bereitgestellt; hier kein Passwort>",
+          "client_nonce": "example-client-nonce"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "ok": false,
+          "error": "app_session_forbidden",
+          "message": "Synthetische Übersetzungsausgabe für app_session_forbidden."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      },
+      "expected_after": {
+        "rejected_presence_or_session_mutation_executed": false
+      }
+    },
+    {
+      "name": "error_app_method_not_allowed",
+      "server_received_at": "2026-12-14T12:00:00.000000Z",
+      "precondition": "The session status/logout path supports GET and DELETE only.",
+      "request": {
+        "method": "PUT",
+        "path": "/api/bni-app/v1/session",
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 405,
+        "body": {
+          "ok": false,
+          "error": "app_method_not_allowed",
+          "message": "Synthetische Übersetzungsausgabe für app_method_not_allowed."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store",
+          "Allow": "GET, DELETE"
+        }
+      },
+      "expected_after": {
+        "rejected_presence_or_session_mutation_executed": false
+      }
+    },
+    {
+      "name": "error_app_login_attempt_expired",
+      "server_received_at": "2026-12-14T12:01:00.000000Z",
+      "precondition": "The synthetic attempt expired at exactly server_received_at; no replacement occurs.",
+      "request": {
+        "method": "POST",
+        "path": "/api/bni-app/v1/session/confirm-replacement",
+        "body": {
+          "login_attempt_id": "example-login-attempt",
+          "confirm_replacement": true,
+          "client_nonce": "example-client-nonce"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "ok": false,
+          "error": "app_login_attempt_expired",
+          "message": "Synthetische Übersetzungsausgabe für app_login_attempt_expired."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      },
+      "expected_after": {
+        "rejected_presence_or_session_mutation_executed": false
+      }
+    },
+    {
+      "name": "error_app_request_too_large",
+      "server_received_at": "2026-12-14T12:00:00.000000Z",
+      "precondition": "The complete request body is greater than 4096 bytes.",
+      "request": {
+        "method": "POST",
+        "path": "/api/bni-app/v1/session/login",
+        "raw_body": "{\"padding\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "response": {
+        "status": 413,
+        "body": {
+          "ok": false,
+          "error": "app_request_too_large",
+          "message": "Synthetische Übersetzungsausgabe für app_request_too_large."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      },
+      "expected_after": {
+        "rejected_presence_or_session_mutation_executed": false
+      }
+    },
+    {
+      "name": "error_app_content_type_required",
+      "server_received_at": "2026-12-14T12:00:00.000000Z",
+      "precondition": "Session POST has an unsupported media type.",
+      "request": {
+        "method": "POST",
+        "path": "/api/bni-app/v1/session/login",
+        "body": {
+          "identifier": "<synthetische Kennung>",
+          "password": "<erst zur Testlaufzeit bereitgestellt; hier kein Passwort>",
+          "client_nonce": "example-client-nonce"
+        },
+        "headers": {
+          "Content-Type": "text/plain"
+        }
+      },
+      "response": {
+        "status": 415,
+        "body": {
+          "ok": false,
+          "error": "app_content_type_required",
+          "message": "Synthetische Übersetzungsausgabe für app_content_type_required."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      },
+      "expected_after": {
+        "rejected_presence_or_session_mutation_executed": false
+      }
+    },
+    {
+      "name": "error_app_invalid_parameters",
+      "server_received_at": "2026-12-14T12:00:00.000000Z",
+      "precondition": "False is not explicit confirmation; no old session is revoked.",
+      "request": {
+        "method": "POST",
+        "path": "/api/bni-app/v1/session/confirm-replacement",
+        "body": {
+          "login_attempt_id": "example-login-attempt",
+          "confirm_replacement": false,
+          "client_nonce": "example-client-nonce"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "ok": false,
+          "error": "app_invalid_parameters",
+          "message": "Synthetische Übersetzungsausgabe für app_invalid_parameters."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      },
+      "expected_after": {
+        "rejected_presence_or_session_mutation_executed": false
+      }
+    },
+    {
+      "name": "error_app_rate_limited",
+      "server_received_at": "2026-12-14T12:00:00.000000Z",
+      "precondition": "A not-yet-approved authentication budget has been exhausted; this does not approve any numeric budget.",
+      "request": {
+        "method": "POST",
+        "path": "/api/bni-app/v1/session/login",
+        "body": {
+          "identifier": "<synthetische Kennung>",
+          "password": "<erst zur Testlaufzeit bereitgestellt; hier kein Passwort>",
+          "client_nonce": "example-client-nonce"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "response": {
+        "status": 429,
+        "body": {
+          "ok": false,
+          "error": "app_rate_limited",
+          "message": "Synthetische Übersetzungsausgabe für app_rate_limited."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store",
+          "Retry-After": "30"
+        }
+      },
+      "expected_after": {
+        "rejected_presence_or_session_mutation_executed": false
+      }
+    },
+    {
+      "name": "error_app_session_unavailable",
+      "server_received_at": "2026-12-14T12:00:00.000000Z",
+      "precondition": "A safe atomic session replacement cannot be established; fail closed.",
+      "request": {
+        "method": "POST",
+        "path": "/api/bni-app/v1/session/confirm-replacement",
+        "body": {
+          "login_attempt_id": "example-login-attempt",
+          "confirm_replacement": true,
+          "client_nonce": "example-client-nonce"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "response": {
+        "status": 503,
+        "body": {
+          "ok": false,
+          "error": "app_session_unavailable",
+          "message": "Synthetische Übersetzungsausgabe für app_session_unavailable."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      },
+      "expected_after": {
+        "success_not_reported": true,
+        "automatic_session_replacement_retry_allowed": false
+      }
+    },
+    {
+      "name": "app_session_status",
+      "request": {
+        "method": "GET",
+        "path": "/api/bni-app/v1/session",
+        "headers": {
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "user": {
+            "id": "900001",
+            "firstName": "Beispiel",
+            "lastName": "Alpha",
+            "active": true,
+            "emailVerified": true
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      }
+    },
+    {
+      "name": "app_session_logout",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/bni-app/v1/session",
+        "headers": {
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      },
+      "expected_after": {
+        "previous_session_valid": false,
+        "own_presence_valid": false,
+        "own_search_contexts_valid": false,
+        "browser_sessions_unchanged": true
+      }
+    },
+    {
+      "name": "renew_with_changed_position_or_accuracy",
+      "request": {
+        "method": "PUT",
+        "path": "/api/bni-app/v2/nearby/presence",
+        "body": {
+          "operation": "renew",
+          "lease_id": "example-own-lease",
+          "latitude": 50.9501,
+          "longitude": 7.12,
+          "accuracy_m": 20,
+          "observed_at": "2026-12-14T12:00:25Z"
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "X-BNI-Nearby-Control": "example-control-1",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "schema_version": 2,
+          "generated_at": "2026-12-14T12:00:30.000000Z",
+          "visible": true,
+          "owns_lease": true,
+          "control_version": "example-movement-control",
+          "lease_id": "example-own-lease",
+          "expires_at": "2026-12-14T12:02:25.000000Z",
+          "capabilities": {
+            "can_search": true,
+            "can_publish": true,
+            "publication_block_reason": null,
+            "radius_values_m": [
+              500,
+              1000,
+              5000
+            ],
+            "default_radius_m": 1000,
+            "minimum_publish_interval_s": 30,
+            "presence_ttl_s": 120,
+            "maximum_fix_age_s": 60,
+            "maximum_future_skew_s": 10,
+            "maximum_accuracy_m": 100,
+            "maximum_members": 500,
+            "maximum_search_response_bytes": 1048576,
+            "search_context_ttl_s": 60,
+            "maximum_radius_m": 5000,
+            "maximum_request_body_bytes": 4096,
+            "client_timeout_s": 10,
+            "search_interval_s": 30
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      },
+      "precondition": "The prior accepted fix is older, the control is current and the 30-second publish interval passed.",
+      "expected_after": {
+        "control_version_changed": true,
+        "lease_id_changed": false,
+        "marker_id_changed": false,
+        "target_position_revision_changed": true,
+        "previous_search_context_extended": false,
+        "previous_unexpired_target_context_remains_valid": false
+      }
+    },
+    {
+      "name": "unchanged_heartbeat_preserves_original_detail_deadline",
+      "precondition": "The target accepted a genuinely later fix with identical coordinates and accuracy; target position revision is unchanged.",
+      "request": {
+        "method": "GET",
+        "path": "/api/bni-app/v2/nearby/members/example-marker-b/profile",
+        "headers": {
+          "X-BNI-Nearby-Search": "example-one-person-search",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "schema_version": 2,
+          "generated_at": "2026-12-14T12:00:55.000000Z",
+          "nearby_id": "example-marker-b",
+          "chapter": {
+            "id": "12345",
+            "name": "Beispielchapter Beta"
+          },
+          "valid_until": "2026-12-14T12:01:20.000000Z",
+          "member": {
+            "id": "synthetic-profile-beta",
+            "updated_at": null,
+            "full_name": "Beispielperson Beta",
+            "first_name": "Beispielperson",
+            "last_name": "Beta",
+            "company": null,
+            "category": null,
+            "business_description": null,
+            "phone": null,
+            "website_url": null,
+            "profile_url": null,
+            "photo_url": "https://images.example.org/portraits/example-beta.jpg",
+            "company_logo_url": null,
+            "street": null,
+            "postal_code": null,
+            "city": null,
+            "country_code": null,
+            "latitude": null,
+            "longitude": null
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      },
+      "expected_after": {
+        "search_context_extended": false,
+        "valid_until_is_original_search_deadline": true
+      }
+    },
+    {
+      "name": "search_context_expires_at_exact_deadline",
+      "server_received_at": "2026-12-14T12:01:20.000000Z",
+      "precondition": "example-one-person-search expires at exactly server_received_at; the target presence itself is still valid.",
+      "request": {
+        "method": "GET",
+        "path": "/api/bni-app/v2/nearby/members/example-marker-b/profile",
+        "headers": {
+          "X-BNI-Nearby-Search": "example-one-person-search",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "ok": false,
+          "error": "nearby_search_expired",
+          "message": "Synthetische Übersetzungsausgabe für nearby_search_expired."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      },
+      "expected_after": {
+        "rejected_presence_or_session_mutation_executed": false
+      }
+    },
+    {
+      "name": "target_presence_expires_at_exact_deadline",
+      "server_received_at": "2026-12-14T12:02:15.000000Z",
+      "precondition": "Separate scenario: a successful search at 12:02:00Z created example-fresh-target-context, ending at 12:03:00Z; the returned target expires exactly at server_received_at.",
+      "request": {
+        "method": "GET",
+        "path": "/api/bni-app/v2/nearby/members/example-marker-b/profile",
+        "headers": {
+          "X-BNI-Nearby-Search": "example-fresh-target-context",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": {
+        "status": 404,
+        "body": {
+          "ok": false,
+          "error": "nearby_member_unavailable",
+          "message": "Synthetische Übersetzungsausgabe für nearby_member_unavailable."
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store"
+        }
+      },
+      "expected_after": {
+        "rejected_presence_or_session_mutation_executed": false
+      }
+    },
+    {
+      "name": "replacement_client_timeout_has_unknown_server_outcome",
+      "request": {
+        "method": "POST",
+        "path": "/api/bni-app/v1/session/confirm-replacement",
+        "body": {
+          "login_attempt_id": "example-login-attempt",
+          "confirm_replacement": true,
+          "client_nonce": "example-client-nonce"
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "response": null,
+      "client_timeout_s": 10,
+      "transport_outcome": "client_timeout",
+      "possible_server_outcomes": [
+        "replacement committed once; old session revoked; success response lost",
+        "replacement not committed; previous session remains current"
+      ],
+      "expected_client_behavior": "Ein Clienttimeout lässt den Ausgang einer Servermutation offen. Er rechtfertigt keine automatische Wiederholung eines Gerätewechsels."
+    },
+    {
+      "name": "delete_client_timeout_has_unknown_server_outcome",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/bni-app/v2/nearby/presence",
+        "headers": {
+          "X-BNI-Nearby-Control": "example-current-control",
+          "Authorization": "Bearer <synthetische persönliche App-Sitzung; kein Token>"
+        }
+      },
+      "response": null,
+      "client_timeout_s": 10,
+      "transport_outcome": "client_timeout",
+      "possible_server_outcomes": [
+        "DELETE committed; own presence is off; response lost",
+        "DELETE did not commit; previous presence remains until its deadline or later valid deletion"
+      ],
+      "expected_client_behavior": "Ein Clienttimeout lässt den Ausgang einer Servermutation offen. Er rechtfertigt keine automatische Wiederholung eines Gerätewechsels."
+    }
+  ],
+  "confirmed_product_decisions": {
+    "recipient_scope": "active_verified_members_across_chapters_on_this_server",
+    "radius_values_m": [
+      500,
+      1000,
+      5000
+    ],
+    "default_radius_m": 1000,
+    "minimum_publish_interval_s": 30,
+    "maximum_presence_ttl_s": 120,
+    "one_active_app_session_per_account": true,
+    "session_replacement_requires_explicit_confirmation": true,
+    "maximum_accuracy_m": 100
+  },
+  "app_session_contract_status": "Exclusive App login and confirmation before replacement are confirmed requirements; proposed paths add explicit client_nonce binding.",
+  "nearby_base_path": "/api/bni-app/v2/nearby/",
+  "technical_defaults_status": "The listed confirmed technical start values and V2 with a mandatory compatible App update were approved on 2026-12-14. Other proposed protocol details, authentication/rate/work budgets and store configuration remain unapproved.",
+  "confirmed_technical_start_values": {
+    "maximum_fix_age_s": 60,
+    "maximum_future_skew_s": 10,
+    "maximum_results": 500,
+    "maximum_response_bytes": 1048576,
+    "maximum_request_body_bytes": 4096,
+    "client_timeout_s": 10,
+    "search_context_ttl_s": 60,
+    "replacement_attempt_ttl_s": 60
+  },
+  "confirmed_version_and_rollout": {
+    "nearby_schema_version": 2,
+    "compatible_app_update_mandatory_at_cutover": true,
+    "legacy_general_app_session_parallel_operation": false,
+    "implementation_or_rollout_authorized": false
+  },
+  "contract_revision": "2026-12-14-r2",
+  "request_standard": {
+    "post_and_put_content_type": "application/json",
+    "maximum_body_bytes": 4096,
+    "get_and_delete_body": "absent",
+    "query_parameters": "forbidden",
+    "protected_routes_authentication": "Authorization: Bearer <personal bound App session>",
+    "session_login_authentication": "identifier/password/client_nonce in JSON body; no existing Bearer required",
+    "session_confirmation_authentication": "login_attempt_id/client_nonce/explicit true in JSON body; no existing Bearer required",
+    "field_policy": "Exact route-specific keys; unknown/missing keys rejected; null only where declared."
+  },
+  "response_standard": {
+    "Content-Type": "application/json",
+    "Cache-Control": "private, no-store",
+    "note": "Explicit response headers are included per scenario; metadata is not part of any HTTP body."
+  },
+  "timeout_rule": "Ein Clienttimeout lässt den Ausgang einer Servermutation offen. Er rechtfertigt keine automatische Wiederholung eines Gerätewechsels.",
+  "protocol_status": "All wire field names, session paths, binding details, error codes, revision rules, Haversine tolerance and operating details remain technical proposals. Confirmed values are listed separately.",
+  "wire_field_sets": {
+    "session_login_request": [
+      "identifier",
+      "password",
+      "client_nonce"
+    ],
+    "session_confirmation_request": [
+      "login_attempt_id",
+      "client_nonce",
+      "confirm_replacement"
+    ],
+    "session_login_success": [
+      "ok",
+      "token",
+      "user"
+    ],
+    "session_status_success": [
+      "ok",
+      "user"
+    ],
+    "session_logout_success": [
+      "ok"
+    ],
+    "session_user": [
+      "id",
+      "firstName",
+      "lastName",
+      "active",
+      "emailVerified"
+    ],
+    "presence_put_request": [
+      "operation",
+      "lease_id",
+      "latitude",
+      "longitude",
+      "accuracy_m",
+      "observed_at"
+    ],
+    "presence_success": [
+      "ok",
+      "schema_version",
+      "generated_at",
+      "visible",
+      "owns_lease",
+      "control_version",
+      "lease_id",
+      "expires_at",
+      "capabilities"
+    ],
+    "capabilities": [
+      "can_search",
+      "can_publish",
+      "publication_block_reason",
+      "radius_values_m",
+      "default_radius_m",
+      "minimum_publish_interval_s",
+      "presence_ttl_s",
+      "maximum_fix_age_s",
+      "maximum_future_skew_s",
+      "maximum_accuracy_m",
+      "maximum_members",
+      "maximum_search_response_bytes",
+      "search_context_ttl_s",
+      "maximum_radius_m",
+      "maximum_request_body_bytes",
+      "client_timeout_s",
+      "search_interval_s"
+    ],
+    "search_request": [
+      "latitude",
+      "longitude",
+      "accuracy_m",
+      "observed_at",
+      "radius_m"
+    ],
+    "search_success": [
+      "ok",
+      "schema_version",
+      "generated_at",
+      "radius_m",
+      "search_id",
+      "search_expires_at",
+      "count",
+      "members"
+    ],
+    "marker": [
+      "id",
+      "full_name",
+      "chapter",
+      "latitude",
+      "longitude",
+      "accuracy_m",
+      "observed_at",
+      "expires_at"
+    ],
+    "chapter": [
+      "id",
+      "name"
+    ],
+    "profile_success": [
+      "ok",
+      "schema_version",
+      "generated_at",
+      "nearby_id",
+      "chapter",
+      "valid_until",
+      "member"
+    ],
+    "member": [
+      "id",
+      "updated_at",
+      "full_name",
+      "first_name",
+      "last_name",
+      "company",
+      "category",
+      "business_description",
+      "phone",
+      "website_url",
+      "profile_url",
+      "photo_url",
+      "company_logo_url",
+      "street",
+      "postal_code",
+      "city",
+      "country_code",
+      "latitude",
+      "longitude"
+    ],
+    "error": [
+      "ok",
+      "error",
+      "message"
+    ],
+    "replacement_conflict": [
+      "ok",
+      "error",
+      "message",
+      "replacement_required",
+      "login_attempt_id",
+      "expires_at"
+    ]
+  },
+  "proposed_error_catalog": [
+    {
+      "http_status": 400,
+      "code": "nearby_invalid_json",
+      "meaning": "Nearby: ungültiges UTF-8/JSON, kein Objekt oder doppelte Schlüssel.",
+      "status": "technical_proposal"
+    },
+    {
+      "http_status": 400,
+      "code": "nearby_body_not_allowed",
+      "meaning": "Nearby-GET/-DELETE mit Body.",
+      "status": "technical_proposal"
+    },
+    {
+      "http_status": 401,
+      "code": "unauthenticated",
+      "meaning": "Alle geschützten Routen: fehlende, abgelaufene, widerrufene oder nicht exklusiv gebundene App-Sitzung; bei Login ungültige Zugangsdaten. Ein fehlgeschlagener Login verändert die bisherige Sitzung nicht.",
+      "status": "technical_proposal"
+    },
+    {
+      "http_status": 403,
+      "code": "nearby_forbidden",
+      "meaning": "Nearby-Suche/PUT/Detail ohne fachliches Recht oder notwendige eigene Veröffentlichungsfreigabe. Eigener Kontrollabruf und DELETE bleiben für gültige App-Sitzungen möglich.",
+      "status": "technical_proposal"
+    },
+    {
+      "http_status": 403,
+      "code": "nearby_personal_identity_required",
+      "meaning": "Nearby unter aktiver Kontomaskierung; tatsächlichen Kontoinhaber verwenden, keine fremde Freigabe.",
+      "status": "technical_proposal"
+    },
+    {
+      "http_status": 404,
+      "code": "nearby_member_unavailable",
+      "meaning": "Detailziel fehlt im gültigen Suchergebnis, ist unbekannt, abgelaufen, verborgen oder nicht mehr freigegeben; einheitliche Antwort.",
+      "status": "technical_proposal"
+    },
+    {
+      "http_status": 405,
+      "code": "nearby_method_not_allowed",
+      "meaning": "Nearby: falsche Methode; Header `Allow` enthält ausschließlich die Methoden der Route.",
+      "status": "technical_proposal"
+    },
+    {
+      "http_status": 409,
+      "code": "nearby_lease_expired",
+      "meaning": "`renew` mit passender Kontrolle, aber fehlender, abgelaufener oder nicht passender eigener Lease; keine Aktivierung.",
+      "status": "technical_proposal"
+    },
+    {
+      "http_status": 409,
+      "code": "nearby_lease_conflict",
+      "meaning": "Vorgeschlagener zusätzlicher V2-Fall: `activate`, obwohl die eigene Lease noch aktiv ist.",
+      "status": "technical_proposal"
+    },
+    {
+      "http_status": 409,
+      "code": "nearby_search_expired",
+      "meaning": "Detail: fehlender, ersetzter, abgelaufener/fremd gebundener Suchkontext oder geänderte Positionsrevision eines weiterhin sichtbaren Ziels.",
+      "status": "technical_proposal"
+    },
+    {
+      "http_status": 409,
+      "code": "chapter_selection_required",
+      "meaning": "Kanonische Mitgliedschaft ergibt mehrere mögliche Chapter; kein stilles Raten.",
+      "status": "technical_proposal"
+    },
+    {
+      "http_status": 412,
+      "code": "nearby_control_conflict",
+      "meaning": "Gültige Sitzung, aber veralteter Kontrollwert. GET nachlesen, Mutation nicht automatisch wiederholen.",
+      "status": "technical_proposal"
+    },
+    {
+      "http_status": 413,
+      "code": "nearby_request_too_large",
+      "meaning": "Nearby-POST/PUT über 4096 Body-Bytes vor dem Parsen.",
+      "status": "technical_proposal"
+    },
+    {
+      "http_status": 415,
+      "code": "nearby_content_type_required",
+      "meaning": "Nearby-POST/PUT ohne `application/json`.",
+      "status": "technical_proposal"
+    },
+    {
+      "http_status": 422,
+      "code": "nearby_invalid_parameters",
+      "meaning": "Falsche/fehlende/zusätzliche Felder oder Typen, unzulässige Koordinaten, Radius, Queryparameter oder unzulässiges Kennungsformat.",
+      "status": "technical_proposal"
+    },
+    {
+      "http_status": 422,
+      "code": "nearby_position_stale",
+      "meaning": "Fix älter als 60 s oder mehr als 10 s voraus; bei `renew` außerdem gleicher/älterer Fix als zuletzt angenommen.",
+      "status": "technical_proposal"
+    },
+    {
+      "http_status": 422,
+      "code": "nearby_position_inaccurate",
+      "meaning": "Numerische Genauigkeit kleiner/gleich 0 oder größer als 100 m.",
+      "status": "technical_proposal"
+    },
+    {
+      "http_status": 422,
+      "code": "nearby_search_too_large",
+      "meaning": "Mehr als 500 finale Treffer oder mehr als 1048576 Bytes vollständige Suchantwort; keine Teilliste.",
+      "status": "technical_proposal"
+    },
+    {
+      "http_status": 428,
+      "code": "nearby_control_required",
+      "meaning": "`X-BNI-Nearby-Control` bei PUT/DELETE fehlt.",
+      "status": "technical_proposal"
+    },
+    {
+      "http_status": 429,
+      "code": "nearby_rate_limited",
+      "meaning": "Getrennte Nearby-Abrufbudgets oder 30-s-Veröffentlichungsabstand; Header `Retry-After` mit Integer-Sekunden.",
+      "status": "technical_proposal"
+    },
+    {
+      "http_status": 503,
+      "code": "nearby_unavailable",
+      "meaning": "Store, Identität, konsistenter Profilbestand oder sichere Versionsbindung nicht verfügbar; keine Ersatzdaten.",
+      "status": "technical_proposal"
+    },
+    {
+      "http_status": 503,
+      "code": "nearby_search_unavailable",
+      "meaning": "Begrenzte Sucharbeit/Kandidatengrenze überschritten oder vollständiges konsistentes Ergebnis nicht herstellbar.",
+      "status": "technical_proposal"
+    },
+    {
+      "http_status": 400,
+      "code": "app_invalid_json",
+      "meaning": "Ungültiges UTF-8/JSON, kein Objekt oder doppelte Schlüssel.",
+      "status": "technical_proposal"
+    },
+    {
+      "http_status": 400,
+      "code": "app_body_not_allowed",
+      "meaning": "Session-GET/-DELETE mit Body.",
+      "status": "technical_proposal"
+    },
+    {
+      "http_status": 403,
+      "code": "app_session_forbidden",
+      "meaning": "Nach gültigem Identitätsnachweis ist das Konto für eine persönliche App-Anmeldung gesperrt oder unzulässig.",
+      "status": "technical_proposal"
+    },
+    {
+      "http_status": 405,
+      "code": "app_method_not_allowed",
+      "meaning": "Falsche Methode; passendes `Allow`.",
+      "status": "technical_proposal"
+    },
+    {
+      "http_status": 409,
+      "code": "app_session_conflict",
+      "meaning": "Zugangsdaten gültig, aktive App-Sitzung vorhanden: begrenzten Wechselversuch vorbereiten, bisherige Sitzung/Präsenz erhalten.",
+      "status": "technical_proposal"
+    },
+    {
+      "http_status": 409,
+      "code": "app_session_conflict_changed",
+      "meaning": "Passend gebundener Versuch, aber App-Sitzungsstand oder Konto-Sicherheitsrevision inzwischen geändert. Kein Widerruf einer neueren Sitzung.",
+      "status": "technical_proposal"
+    },
+    {
+      "http_status": 409,
+      "code": "app_login_attempt_expired",
+      "meaning": "Versuch fehlt, ist abgelaufen/verbraucht oder passt nicht zum Nonce. Keine Aussage über andere Versuche.",
+      "status": "technical_proposal"
+    },
+    {
+      "http_status": 413,
+      "code": "app_request_too_large",
+      "meaning": "Über 4096 Body-Bytes.",
+      "status": "technical_proposal"
+    },
+    {
+      "http_status": 415,
+      "code": "app_content_type_required",
+      "meaning": "Session-POST ohne `application/json`.",
+      "status": "technical_proposal"
+    },
+    {
+      "http_status": 422,
+      "code": "app_invalid_parameters",
+      "meaning": "Falsche/fehlende/zusätzliche Felder oder Typen, Queryparameter, unzulässige Versuchskennung oder `confirm_replacement` ungleich true.",
+      "status": "technical_proposal"
+    },
+    {
+      "http_status": 429,
+      "code": "app_rate_limited",
+      "meaning": "Login-/Bestätigungsbudget oder vorgeschlagene Höchstzahl offener Versuche erreicht; `Retry-After` in Sekunden. Endgültige Budgets offen.",
+      "status": "technical_proposal"
+    },
+    {
+      "http_status": 503,
+      "code": "app_session_unavailable",
+      "meaning": "Sichere App-Sitzungs-/Versuchsbindung oder benötigter Store nicht verfügbar.",
+      "status": "technical_proposal"
+    }
+  ]
+}

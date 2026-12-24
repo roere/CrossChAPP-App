@@ -1,0 +1,46 @@
+# CrossChAPP
+
+Maintainer and contact: René Röderstein, admin@roederstein.de.
+
+Android downloads: [release folder](https://cloud.roederstein.de/index.php/s/HCCHpyrrJRDHKYN).
+The existing [own F-Droid repository](https://bni.crosschapp.de/fdroid/repo/) is
+separate from the official F-Droid catalog. Official catalog inclusion is still
+being prepared; it has not been completed.
+
+CrossChAPP displays BNI chapter meetings on an OpenStreetMap map and lets
+authorized members find and exchange released contact profiles with nearby
+members. Meeting filters combine weekday, early/late time and online format.
+Translations are bundled for offline startup and synchronized with AppBase.
+
+Nearby discovery supports BLE, Wi-Fi Aware, local WLAN/mDNS and Wi-Fi Direct
+subject to device support and permissions. Optional mesh forwarding carries
+encrypted end-to-end traffic. Contact import opens the system contact handler;
+calling opens the telephone app. Real radio behavior depends on actual devices.
+
+The F-Droid build omits Google Nearby and the external Cloud update mechanism.
+It uses the same package ID and shared version source as the regular build.
+It is currently an unsigned LOCAL CANDIDATE, not an available official release.
+
+## Build and privacy
+
+[Build instructions](docs/BUILDING.md), [data flows](docs/PRIVACY.md),
+[third-party notices](THIRD_PARTY_NOTICES.md).
+Public chapter viewing needs Internet access for new map tiles and data.
+Member features need an authorized AppBase account; there is no public demo
+account. Accounts, connector memberships and personal contact data are not
+part of this source distribution. No new test accounts are created by the build.
+
+The Android application is maintained. The iPhone port is work in progress,
+has not been compiled or tested with Xcode, and has no distributable IPA.
+If the source checkout contains ios/, read ios/IMPLEMENTATION_STATUS.md and
+docs/ios-build.md before attempting a native build. Local-radio support on
+iOS is not implemented. Both platforms use pubspec.yaml for their version.
+
+## Licensing status
+
+The original application code uses [Apache-2.0](LICENSE); see
+[LICENSING.md](LICENSING.md) and [NOTICE](NOTICE). Third-party
+components keep their existing licenses. The original CrossChAPP communication
+mark replaces all previous tree/crown/chapter logo images. See
+[branding provenance and usage](docs/BRANDING.md). References to BNI identify
+the intended network; no trademark ownership or official endorsement is claimed.

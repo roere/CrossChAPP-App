@@ -1,0 +1,7 @@
+CrossChAPP displays BNI chapters and meetings on an OpenStreetMap map. Filters combine weekday, early/late meeting time and online format.
+
+An authorized AppBase account gives access to your chapter and shared member profiles. Nearby discovery connects devices over Bluetooth, Wi-Fi Aware, shared WLAN or Wi-Fi Direct, subject to hardware and permissions. Optional mesh forwarding and grouped discovery notifications complement discovery. Selected profiles can be passed to the contacts app or opened in the telephone app.
+
+Sending location to the server is a separate setting. Member services are currently tied to the operator's AppBase instance. Personal member features require an authorized account. New map areas and server data need Internet access. German and English are bundled and complete translation catalogs are stored locally.
+
+This F-Droid edition contains no Google Nearby SDK. App updates are handled by F-Droid.

@@ -1,0 +1,413 @@
+{
+  "method": "heuristic detection from exact installed package LICENSE files; review results, not a legal clearance",
+  "runtimeDependencyCount": 58,
+  "packages": [
+    {
+      "name": "archive",
+      "version": "4.7.1",
+      "licenseDetected": "MIT",
+      "licenseFileSha256": "32f97d332eae7453ec4079858e6f1d74be85beeb6d3881068b47d02a379cccea",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "args",
+      "version": "2.7.0",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "dfb09c74e29386cd3e2719f32d4995d59526179753931d31840757c77fbf2791",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "async",
+      "version": "2.13.1",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "ff15faa32a2e638107b7789592b14426162a75ba620044ee2340a20ec6ce5e73",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "characters",
+      "version": "1.4.1",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "0371d1da6a57fb791db29d29b95333429205f51f3cb2eb3a0c12d91838a38744",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "clock",
+      "version": "1.1.3",
+      "licenseDetected": "Apache-2.0",
+      "licenseFileSha256": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "code_assets",
+      "version": "2.2.0",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "21ae23b0b9ff67a2dc75ab085d1e8db8ac548c5faf370af17f28dd2ef3b52b7b",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "collection",
+      "version": "1.19.1",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "ff15faa32a2e638107b7789592b14426162a75ba620044ee2340a20ec6ce5e73",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "crypto",
+      "version": "3.0.8",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "ad6a71997da90924b2cfb1fb47ec46537f70faf469efe016168794ae45ed6888",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "cupertino_ui",
+      "version": "1.1.8",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "420f7739f169097f0aad1242045169cd643c8f1d94e62866fad265ae4c369b7d",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "dart_earcut",
+      "version": "1.2.0",
+      "licenseDetected": "MIT",
+      "licenseFileSha256": "d35e19b2acb17cf18613e0e2b7dbaf311ac2e22898d192996ff8be7114230864",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "dart_polylabel2",
+      "version": "1.0.0",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "ca96bfaf8837b86f5b96b0e7eb3373162f54cca7a7b63c122c004af220c9f07f",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "ffi",
+      "version": "2.2.0",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "0371d1da6a57fb791db29d29b95333429205f51f3cb2eb3a0c12d91838a38744",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "fixnum",
+      "version": "1.1.1",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "ff0b91d4f3c32b25cb6ec84985e8da89b0ba2a2b2f7eef353cda5e5423a20390",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "flutter",
+      "version": "0.0.0",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "a598db94b6290ffbe10b5ecf911057b6a943351c727fdda9e5f2891d68700a20",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "flutter_localizations",
+      "version": "0.0.0",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "a598db94b6290ffbe10b5ecf911057b6a943351c727fdda9e5f2891d68700a20",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android",
+      "licenseSource": "Flutter SDK root LICENSE, package has no separate LICENSE"
+    },
+    {
+      "name": "flutter_map",
+      "version": "8.4.0",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "8e6621803a57d0b429929e380cf367cc037ef5fffaf21b6ca124b2fb8b6875b5",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "hooks",
+      "version": "2.2.0",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "21ae23b0b9ff67a2dc75ab085d1e8db8ac548c5faf370af17f28dd2ef3b52b7b",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "http",
+      "version": "1.7.0",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "3c32b53167c7dae9190c38dab5dd9fe1789c53623ebc7d1babcb29914c5b3f16",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "http_parser",
+      "version": "4.1.3",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "3c32b53167c7dae9190c38dab5dd9fe1789c53623ebc7d1babcb29914c5b3f16",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "intl",
+      "version": "0.20.3",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "7e124af6a556f045cb3a20cafbdaa31602ac2c82cbcb3c3b15faaaf514b06028",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "jni",
+      "version": "1.2.1",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "08a004aa8956c3cf3b24f7f69c966247233953e18e6afaa61191ea47b7eb70f6",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "jni_flutter",
+      "version": "1.1.0",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "b1fcb475d67817411f335ac92872507011e574c4cb29cfdaaf7707b75641932c",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "jni_util",
+      "version": "1.0.0",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "b1fcb475d67817411f335ac92872507011e574c4cb29cfdaaf7707b75641932c",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "latlong2",
+      "version": "0.9.1",
+      "licenseDetected": "Apache-2.0",
+      "licenseFileSha256": "c2b50389479ffb8aa257d67f8bfcd2beb38097ac697a4241c040433bf86ea275",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "listen",
+      "version": "1.0.1",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "420f7739f169097f0aad1242045169cd643c8f1d94e62866fad265ae4c369b7d",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "logging",
+      "version": "1.3.0",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "dfb09c74e29386cd3e2719f32d4995d59526179753931d31840757c77fbf2791",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "material_color_utilities",
+      "version": "0.13.0",
+      "licenseDetected": "Apache-2.0",
+      "licenseFileSha256": "d103f246ef4c18dab8af0c1dcf6a8af884e5cff554da7261a48ac43c17d98f2e",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "material_ui",
+      "version": "1.13.0",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "420f7739f169097f0aad1242045169cd643c8f1d94e62866fad265ae4c369b7d",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "meta",
+      "version": "1.19.0",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "b71519245009a3b8f126196a5408ec031e216e8e0d985085958c6543f82a8a2a",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "mgrs_dart",
+      "version": "3.0.0",
+      "licenseDetected": "MIT",
+      "licenseFileSha256": "038000859fdcdabc1f459ddd014b7caddbff9b2326a2e57d5cedc29a309f0896",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "objective_c",
+      "version": "9.6.4",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "1cda25a8de6880c5338de0b4a06ee89e8537c213eb1379c16a4c035bfd198b5c",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "package_config",
+      "version": "3.0.0",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "0371d1da6a57fb791db29d29b95333429205f51f3cb2eb3a0c12d91838a38744",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "path",
+      "version": "1.9.1",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "3c32b53167c7dae9190c38dab5dd9fe1789c53623ebc7d1babcb29914c5b3f16",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "path_provider",
+      "version": "2.1.6",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "420f7739f169097f0aad1242045169cd643c8f1d94e62866fad265ae4c369b7d",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "path_provider_android",
+      "version": "2.3.1",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "420f7739f169097f0aad1242045169cd643c8f1d94e62866fad265ae4c369b7d",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "path_provider_foundation",
+      "version": "2.6.0",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "420f7739f169097f0aad1242045169cd643c8f1d94e62866fad265ae4c369b7d",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "path_provider_linux",
+      "version": "2.2.2",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "420f7739f169097f0aad1242045169cd643c8f1d94e62866fad265ae4c369b7d",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "path_provider_platform_interface",
+      "version": "2.1.3",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "420f7739f169097f0aad1242045169cd643c8f1d94e62866fad265ae4c369b7d",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "path_provider_windows",
+      "version": "2.3.0",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "89519eca6f7b9529b35bdddd623a58c3af06a88c458dbd6531ddb4675acf75a9",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "platform",
+      "version": "3.2.0",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "143839f62c9b7f88143ea9f688361c27050888acde7696b34e04414bd254fafc",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "plugin_platform_interface",
+      "version": "2.1.8",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "89519eca6f7b9529b35bdddd623a58c3af06a88c458dbd6531ddb4675acf75a9",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "posix",
+      "version": "6.5.4",
+      "licenseDetected": "MIT",
+      "licenseFileSha256": "aaf6271abd048deb3125828613f1797b7556472de6c7acd7103bd43e9cb6a84b",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "proj4dart",
+      "version": "3.0.1",
+      "licenseDetected": "MIT",
+      "licenseFileSha256": "d220adb506fdb006233313bdf391d091e116946c8d177ed982e79f96581a32b5",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "pub_semver",
+      "version": "2.2.1",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "3c32b53167c7dae9190c38dab5dd9fe1789c53623ebc7d1babcb29914c5b3f16",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "record_use",
+      "version": "1.1.1",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "1cda25a8de6880c5338de0b4a06ee89e8537c213eb1379c16a4c035bfd198b5c",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "simple_sparse_list",
+      "version": "0.1.4",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "308653902e00a73a49f2b9356ed24e736952d2b9d61ed5960b8abcc2d779e6fc",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "sky_engine",
+      "version": "0.0.0",
+      "licenseDetected": "SDK aggregate notices (multiple licenses; not classified as MIT)",
+      "licenseFileSha256": "0d5050142d6b4605704d8844fcd5656ac23e718cf8f7d1e41149950da5edb4ef",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "source_span",
+      "version": "1.10.2",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "3c32b53167c7dae9190c38dab5dd9fe1789c53623ebc7d1babcb29914c5b3f16",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "string_scanner",
+      "version": "1.4.1",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "3c32b53167c7dae9190c38dab5dd9fe1789c53623ebc7d1babcb29914c5b3f16",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "term_glyph",
+      "version": "1.2.2",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "ea97a7558a7bd7cee4e2355f7529e3cbebb0dcbb546ddb9a90f10c9eb6b08da5",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "typed_data",
+      "version": "1.4.0",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "ff15faa32a2e638107b7789592b14426162a75ba620044ee2340a20ec6ce5e73",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "unicode",
+      "version": "1.1.9",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "d449f7017176ab183441747e1f72a5451580bc7a943cc9adfe4ffd8be7578dcf",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "uuid",
+      "version": "4.7.0",
+      "licenseDetected": "MIT",
+      "licenseFileSha256": "ad3e5523e51004e94ba9ce728805b1b4242dbccdb65e62b523800e35a8a7cfdc",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "vector_math",
+      "version": "2.4.3",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "420f7739f169097f0aad1242045169cd643c8f1d94e62866fad265ae4c369b7d",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "web",
+      "version": "1.1.2",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "aa913ff50d7542eb8cc35b9f48a80928ac6819ba9057f85d424655e3e8dc271c",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "wkt_parser",
+      "version": "2.0.0",
+      "licenseDetected": "MIT",
+      "licenseFileSha256": "9398bfd7c8d915bb66a3f04f0f2621fea1ed3c1c45728154001596854bd7dc84",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "xdg_directories",
+      "version": "1.1.0",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "89519eca6f7b9529b35bdddd623a58c3af06a88c458dbd6531ddb4675acf75a9",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "yaml",
+      "version": "3.1.4",
+      "licenseDetected": "MIT",
+      "licenseFileSha256": "d47b93335401b052d79a2f5a3710e4cf7b5aed782faedf84d40fbdd6eb934ec7",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    }
+  ]
+}

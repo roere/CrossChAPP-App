@@ -1,0 +1,7 @@
+CrossChAPP zeigt BNI-Chapter und ihre Treffen auf einer OpenStreetMap-Karte. Filter verbinden Wochentag, frühe/späte Treffenszeit und Online-Treffen.
+
+Mit einem freigeschalteten AppBase-Konto kannst du dein Chapter und freigegebene Mitgliederprofile aufrufen. Die Mitgliedersuche verbindet Geräte über Bluetooth, Wi-Fi Aware, gemeinsames WLAN oder Wi-Fi Direct, soweit Gerät und Berechtigungen dies unterstützen. Optionale Mesh-Weiterleitung und gebündelte Fundbenachrichtigungen ergänzen die Suche. Aus einem ausgewählten Profil lassen sich Kontakte an das Adressbuch übergeben und Telefonnummern öffnen.
+
+Standortfreigabe an den Server ist separat einstellbar. Der Mitgliederdienst ist aktuell an die AppBase-Instanz des Betreibers gebunden. Ohne freigeschaltetes Konto sind die persönlichen Mitgliederfunktionen nicht verfügbar. Für neue Kartenausschnitte und Serverdaten wird Internet benötigt. Deutsch und Englisch sind enthalten; vollständige Übersetzungen werden lokal gespeichert.
+
+Diese F-Droid-Ausgabe enthält kein Google-Nearby-SDK. App-Updates erfolgen über F-Droid.

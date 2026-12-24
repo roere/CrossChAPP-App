@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">CrossChAPP</string>
+    <string name="member_search_notification_title">Member discovery</string>
+    <string name="member_search_notification_text">Maintaining selected search channels. Open the app to change settings.</string>
+    <string name="nearby_found_notification_title">People found nearby</string>
+    <string name="nearby_found_notification_text">Open CrossChAPP to see the people found nearby.</string>
+</resources>

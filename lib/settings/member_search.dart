@@ -1,0 +1,446 @@
+import 'dart:async';
+import 'dart:convert';
+
+import '../local_connect/local_card.dart';
+import '../nearby/nearby_clock.dart';
+import '../members/member_profiles.dart';
+
+import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
+
+import '../members/appbase_api.dart';
+import '../members/members_controller.dart';
+import '../nearby/nearby_controller.dart';
+
+class SearchChoices {
+  const SearchChoices({
+    this.server = false,
+    this.wifi = false,
+    this.bluetooth = false,
+    this.lan = false,
+    this.aware = false,
+    this.mesh = false,
+    this.google = false,
+    this.notifications = false,
+    this.available = true,
+    this.strategy = 'parallel',
+  });
+  final bool server,
+      wifi,
+      bluetooth,
+      lan,
+      aware,
+      mesh,
+      google,
+      available,
+      notifications;
+  final String strategy;
+
+  /// NAN and P2P can compete for the same radio. Existing conflicts keep Aware.
+  SearchChoices withoutWifiConflict() =>
+      wifi && aware ? copyWith(wifi: false) : this;
+  bool get local => wifi || bluetooth || lan || aware || google;
+  bool get any => available && (server || local);
+  bool enabled(String channel) =>
+      available &&
+      switch (channel) {
+        'server' => server,
+        'wifi' => wifi,
+        'bluetooth' => bluetooth,
+        'lan' => lan,
+        'aware' => aware,
+        'google' => google,
+        'mesh' => mesh && local,
+        _ => false,
+      };
+  Map<String, Object> toMap() => {
+    'server': server,
+    'wifi': wifi,
+    'bluetooth': bluetooth,
+    'lan': lan,
+    'aware': aware,
+    'mesh': mesh,
+    'google': google,
+    'notifications': notifications,
+    'available': available,
+    'strategy': strategy,
+  };
+  factory SearchChoices.fromMap(Map<Object?, Object?> value) => SearchChoices(
+    server: value['server'] == true,
+    wifi: value['wifi'] == true,
+    bluetooth: value['bluetooth'] == true,
+    lan: value['lan'] == true,
+    aware: value['aware'] == true,
+    mesh: value['mesh'] == true,
+    google: value['google'] == true,
+    notifications: value['notifications'] == true,
+    available: !value.containsKey('available') || value['available'] == true,
+    strategy: value['strategy'] == 'automatic' ? 'automatic' : 'parallel',
+  ).withoutWifiConflict();
+
+  SearchChoices copyWith({
+    bool? server,
+    bool? wifi,
+    bool? bluetooth,
+    bool? lan,
+    bool? aware,
+    bool? mesh,
+    bool? google,
+    bool? notifications,
+    bool? available,
+    String? strategy,
+  }) => SearchChoices(
+    server: server ?? this.server,
+    wifi: wifi ?? this.wifi,
+    bluetooth: bluetooth ?? this.bluetooth,
+    lan: lan ?? this.lan,
+    aware: aware ?? this.aware,
+    mesh: mesh ?? this.mesh,
+    google: google ?? this.google,
+    notifications: notifications ?? this.notifications,
+    available: available ?? this.available,
+    strategy: strategy ?? this.strategy,
+  );
+}
+
+abstract interface class MemberSearchService {
+  Future<SearchChoices> load(String accountId);
+  Future<void> save(String accountId, SearchChoices choices);
+  Future<Map<Object?, Object?>> reconcile();
+  Future<void> suspend();
+  Future<void> radius(int value);
+}
+
+abstract interface class NearbyAlertService {
+  Future<void> foundPeople(String accountId, List<String> people);
+}
+
+class AndroidMemberSearch implements MemberSearchService, NearbyAlertService {
+  static const channel = MethodChannel('de.koenigsforst.bni_app/member_search');
+  @override
+  Future<SearchChoices> load(String accountId) async => SearchChoices.fromMap(
+    await channel.invokeMapMethod<Object?, Object?>('load', {
+          'accountId': accountId,
+        }) ??
+        const {},
+  );
+  @override
+  Future<void> save(String accountId, SearchChoices choices) => channel
+      .invokeMethod('save', {'accountId': accountId, ...choices.toMap()});
+  @override
+  Future<Map<Object?, Object?>> reconcile() async =>
+      await channel.invokeMapMethod<Object?, Object?>('reconcile') ?? const {};
+  @override
+  Future<void> suspend() => channel.invokeMethod('suspend');
+  @override
+  Future<void> radius(int value) =>
+      channel.invokeMethod('radius', {'value': value});
+  @override
+  Future<void> foundPeople(String accountId, List<String> people) => channel
+      .invokeMethod('foundPeople', {'accountId': accountId, 'people': people});
+}
+
+/// Saved account choices are intent; interrupted radio/GPS state never edits them.
+class MemberSearchController extends ChangeNotifier {
+  MemberSearchController(this.service, this.members, this.nearby) {
+    members.addListener(_accountChanged);
+    nearby.addListener(_radiusChanged);
+    _timer = Timer.periodic(
+      const Duration(seconds: 5),
+      (_) => unawaited(resume()),
+    );
+    if (service is AndroidMemberSearch) {
+      nearby.localProfileLoader = loadPeerProfile;
+    }
+    _accountChanged();
+  }
+  final MemberSearchService service;
+  final MembersController members;
+  final NearbyController nearby;
+  Timer? _timer;
+  String? accountId, _token;
+  bool loaded = false, saving = false, failed = false;
+  bool _disposed = false, _reconciling = false;
+  int _generation = 0, _radius = 1000;
+  Set<String> _alertPeople = const {};
+  String? _alertAccount;
+  DateTime? _alertReportAt;
+  SearchChoices choices = const SearchChoices();
+  Map<Object?, Object?> runtime = const {};
+  bool get authenticated => members.authenticated;
+  List<Map<Object?, Object?>> get peers =>
+      (runtime['peers'] as List? ?? const [])
+          .whereType<Map>()
+          .map((e) => Map<Object?, Object?>.from(e))
+          .toList();
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  void _accountChanged() {
+    if (_disposed || members.busy) return;
+    final id = members.session?.accountId, token = members.session?.token;
+    if (token == _token && id == accountId) {
+      if ({
+        ProfileFailure.forbidden,
+        ProfileFailure.chapterSelection,
+        ProfileFailure.resetRequired,
+      }.contains(members.error)) {
+        nearby.configureAutomatic(false, accountId: id);
+        unawaited(service.suspend().catchError((Object _) {}));
+      }
+      return;
+    }
+    accountId = id;
+    _token = token;
+    _generation++;
+    loaded = false;
+    failed = false;
+    choices = const SearchChoices();
+    runtime = const {};
+    nearby.updateLocalPeers(const [], enabled: false);
+    nearby.configureAutomatic(false, accountId: id);
+    _notify();
+    unawaited(_load(_generation, id));
+  }
+
+  Future<void> _load(int generation, String? id) async {
+    try {
+      final result = id == null
+          ? const SearchChoices()
+          : await service.load(id);
+      if (_disposed || generation != _generation) return;
+      choices = result.withoutWifiConflict();
+      loaded = true;
+      await service.radius(nearby.radius);
+      await resume();
+    } on MissingPluginException {
+      if (!_disposed && generation == _generation) loaded = true;
+    } catch (_) {
+      if (!_disposed && generation == _generation) failed = true;
+    }
+    _notify();
+  }
+
+  Future<void> save(SearchChoices value) async {
+    final id = accountId, token = _token, generation = _generation;
+    if (id == null || token == null || saving || !authenticated) return;
+    saving = true;
+    _notify();
+    try {
+      final saved = value.withoutWifiConflict();
+      await service.save(id, saved);
+      if (_disposed || generation != _generation) return;
+      choices = saved;
+      loaded = true;
+      failed = false;
+      await resume();
+    } finally {
+      saving = false;
+      _notify();
+    }
+  }
+
+  Future<void> resume() async {
+    if (_disposed || _reconciling) return;
+    _reconciling = true;
+    final generation = _generation;
+    try {
+      final state = await service.reconcile();
+      if (_disposed || generation != _generation) return;
+      runtime = state;
+      if (authenticated && state['authFailure'] == 'expired') {
+        await members.rejectSession(ProfileFailure.expired);
+        return;
+      }
+      if (authenticated &&
+          state['authFailure'] == 'forbidden' &&
+          members.error != ProfileFailure.forbidden) {
+        await members.rejectSession(ProfileFailure.forbidden);
+        return;
+      }
+      final blocked = {
+        ProfileFailure.forbidden,
+        ProfileFailure.chapterSelection,
+        ProfileFailure.resetRequired,
+      }.contains(members.error);
+      nearby.deferAutomaticRequests(
+        publishNanos: state['lastPublishNanos'] as int?,
+        searchNanos: state['lastSearchNanos'] as int?,
+      );
+      nearby.configureAutomatic(
+        loaded &&
+            authenticated &&
+            choices.available &&
+            choices.server &&
+            !blocked,
+        accountId: accountId,
+      );
+      nearby.updateLocalPeers(
+        peers,
+        enabled:
+            loaded &&
+            authenticated &&
+            choices.available &&
+            choices.local &&
+            !blocked,
+      );
+      failed = false;
+      _notify();
+    } on MissingPluginException {
+      // Widget/non-Android hosts have no native services; no invented activation.
+    } catch (_) {
+      if (!_disposed && generation == _generation) {
+        failed = true;
+        _notify();
+      }
+    } finally {
+      _reconciling = false;
+    }
+  }
+
+  Future<MemberProfile> loadPeerProfile(String peerId) async {
+    final token = _token;
+    if (!authenticated || token == null) throw StateError('peer_unavailable');
+    final raw = await AndroidMemberSearch.channel.invokeMethod<String>(
+      'profile',
+      {'peerId': peerId},
+    );
+    if (!authenticated ||
+        token != _token ||
+        !peers.any(
+          (p) =>
+              p['peerId'] == peerId &&
+              p['status'] is Map &&
+              (p['status'] as Map).values.contains('authenticated'),
+        )) {
+      throw StateError('peer_unavailable');
+    }
+    final card = LocalCard.decode(utf8.encode(raw!));
+    String? photoUrl;
+    Uint8List? photoBytes;
+    try {
+      final photo = await AndroidMemberSearch.channel
+          .invokeMapMethod<Object?, Object?>('photo', {'peerId': peerId});
+      photoUrl = safeProfilePhotoAddress(photo?['url']);
+      final bytes = photo?['bytes'];
+      if (bytes is Uint8List && bytes.isNotEmpty && bytes.length <= 8192) {
+        photoBytes = bytes;
+      }
+    } on PlatformException {
+      // Older native bridges and unavailable photos retain the contact card.
+    } on MissingPluginException {
+      // Existing contact-only clients remain usable.
+    }
+    if (!authenticated ||
+        token != _token ||
+        !nearbyLocalIdentityAllowed(peerId)) {
+      throw StateError('peer_unavailable');
+    }
+    return MemberProfile(
+      id: 'local-$peerId',
+      photoUrl: photoUrl,
+      photoBytes: photoBytes,
+      name: card.name,
+      company: card.company,
+      phone: card.phone,
+      email: card.email,
+      website: card.website,
+    );
+  }
+
+  bool nearbyLocalIdentityAllowed(String peerId) =>
+      choices.available &&
+      choices.local &&
+      peers.any(
+        (p) =>
+            p['peerId'] == peerId &&
+            p['channels'] is List &&
+            p['status'] is Map &&
+            (p['channels'] as List).any(
+              (c) =>
+                  c is String &&
+                  choices.enabled(c) &&
+                  (p['status'] as Map)[c] == 'authenticated',
+            ),
+      );
+
+  Future<void> exportDiagnostics() async {
+    final now = NearbyClock.system.nowNanos;
+    await AndroidMemberSearch.channel.invokeMethod('diagnostics', {
+      'markers': nearby.members.map((m) {
+        final id = m.peerId ?? m.id;
+        return <String, Object?>{
+          'peer': id.substring(id.length > 8 ? id.length - 8 : 0),
+          'channels': m.channels.toList(),
+          'measurementAgeMs': DateTime.now()
+              .difference(m.observedAt)
+              .inMilliseconds,
+          'expiresInMs': now == null ? null : (m.expiry.nanos - now) ~/ 1000000,
+          'accuracy': m.accuracy,
+        };
+      }).toList(),
+      'foreground': {
+        'fresh': nearby.fresh,
+        'error': nearby.error?.name,
+        'count': nearby.members.length,
+        'radius': nearby.radius,
+      },
+    });
+  }
+
+  void _radiusChanged() {
+    if (_radius != nearby.radius) {
+      _radius = nearby.radius;
+      unawaited(service.radius(_radius).catchError((Object _) {}));
+    }
+    final alerts = service;
+    final id = accountId;
+    if (alerts is NearbyAlertService &&
+        id != null &&
+        loaded &&
+        authenticated &&
+        choices.notifications &&
+        choices.enabled('server')) {
+      final people = nearby.members
+          .where((m) => !m.local)
+          .map((m) => m.peerId ?? 'server:${m.id}')
+          .toList();
+      final now = DateTime.now();
+      final elapsed = _alertReportAt == null
+          ? null
+          : now.difference(_alertReportAt!);
+      if (_alertAccount != id ||
+          !setEquals(_alertPeople, people.toSet()) ||
+          elapsed == null ||
+          elapsed.isNegative ||
+          elapsed >= const Duration(seconds: 30)) {
+        _alertAccount = id;
+        _alertPeople = people.toSet();
+        _alertReportAt = now;
+        unawaited(
+          (alerts as NearbyAlertService).foundPeople(id, people).catchError((
+            Object _,
+          ) {
+            _alertReportAt = null;
+          }),
+        );
+      }
+    } else {
+      _alertPeople = const {};
+      _alertAccount = null;
+      _alertReportAt = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _generation++;
+    _timer?.cancel();
+    members.removeListener(_accountChanged);
+    nearby.removeListener(_radiusChanged);
+    // Closing a view must not stop saved background services.
+    super.dispose();
+  }
+}

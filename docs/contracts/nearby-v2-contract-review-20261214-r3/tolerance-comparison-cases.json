@@ -1,0 +1,111 @@
+{
+  "contract_revision": "2026-12-14-r3",
+  "status": "SUPPLEMENTAL_REVIEW_RECOMMENDATION",
+  "metric_and_tolerance_status": "TECHNICAL_PROPOSAL_NOT_NEW_USER_APPROVAL",
+  "numeric_type": "IEEE 754 binary64",
+  "threshold_rule": "binary64(radius_m) + binary64(0.001)",
+  "comparison_rule": "distance_m <= threshold_m",
+  "reference_distance_check_tolerance_added_to_threshold": false,
+  "scope": "Pure comparator reference inputs; no coordinate construction, PHP/Dart comparator or Android test was executed.",
+  "cases": [
+    {
+      "id": "radius-500-immediately_below",
+      "radius_m": 500,
+      "comparison_tolerance_m": 0.001,
+      "threshold_m": 500.001,
+      "threshold_binary64_hex": "0x1.f4004189374bcp+8",
+      "distance_m": 500.0009999999999,
+      "distance_binary64_hex": "0x1.f4004189374bbp+8",
+      "relation": "immediately_below",
+      "expected_in_radius": true
+    },
+    {
+      "id": "radius-500-exact_binary64_threshold",
+      "radius_m": 500,
+      "comparison_tolerance_m": 0.001,
+      "threshold_m": 500.001,
+      "threshold_binary64_hex": "0x1.f4004189374bcp+8",
+      "distance_m": 500.001,
+      "distance_binary64_hex": "0x1.f4004189374bcp+8",
+      "relation": "exact_binary64_threshold",
+      "expected_in_radius": true
+    },
+    {
+      "id": "radius-500-immediately_above",
+      "radius_m": 500,
+      "comparison_tolerance_m": 0.001,
+      "threshold_m": 500.001,
+      "threshold_binary64_hex": "0x1.f4004189374bcp+8",
+      "distance_m": 500.00100000000003,
+      "distance_binary64_hex": "0x1.f4004189374bdp+8",
+      "relation": "immediately_above",
+      "expected_in_radius": false
+    },
+    {
+      "id": "radius-1000-immediately_below",
+      "radius_m": 1000,
+      "comparison_tolerance_m": 0.001,
+      "threshold_m": 1000.001,
+      "threshold_binary64_hex": "0x1.f40020c49ba5ep+9",
+      "distance_m": 1000.0009999999999,
+      "distance_binary64_hex": "0x1.f40020c49ba5dp+9",
+      "relation": "immediately_below",
+      "expected_in_radius": true
+    },
+    {
+      "id": "radius-1000-exact_binary64_threshold",
+      "radius_m": 1000,
+      "comparison_tolerance_m": 0.001,
+      "threshold_m": 1000.001,
+      "threshold_binary64_hex": "0x1.f40020c49ba5ep+9",
+      "distance_m": 1000.001,
+      "distance_binary64_hex": "0x1.f40020c49ba5ep+9",
+      "relation": "exact_binary64_threshold",
+      "expected_in_radius": true
+    },
+    {
+      "id": "radius-1000-immediately_above",
+      "radius_m": 1000,
+      "comparison_tolerance_m": 0.001,
+      "threshold_m": 1000.001,
+      "threshold_binary64_hex": "0x1.f40020c49ba5ep+9",
+      "distance_m": 1000.0010000000001,
+      "distance_binary64_hex": "0x1.f40020c49ba5fp+9",
+      "relation": "immediately_above",
+      "expected_in_radius": false
+    },
+    {
+      "id": "radius-5000-immediately_below",
+      "radius_m": 5000,
+      "comparison_tolerance_m": 0.001,
+      "threshold_m": 5000.001,
+      "threshold_binary64_hex": "0x1.388004189374cp+12",
+      "distance_m": 5000.000999999999,
+      "distance_binary64_hex": "0x1.388004189374bp+12",
+      "relation": "immediately_below",
+      "expected_in_radius": true
+    },
+    {
+      "id": "radius-5000-exact_binary64_threshold",
+      "radius_m": 5000,
+      "comparison_tolerance_m": 0.001,
+      "threshold_m": 5000.001,
+      "threshold_binary64_hex": "0x1.388004189374cp+12",
+      "distance_m": 5000.001,
+      "distance_binary64_hex": "0x1.388004189374cp+12",
+      "relation": "exact_binary64_threshold",
+      "expected_in_radius": true
+    },
+    {
+      "id": "radius-5000-immediately_above",
+      "radius_m": 5000,
+      "comparison_tolerance_m": 0.001,
+      "threshold_m": 5000.001,
+      "threshold_binary64_hex": "0x1.388004189374cp+12",
+      "distance_m": 5000.001000000001,
+      "distance_binary64_hex": "0x1.388004189374dp+12",
+      "relation": "immediately_above",
+      "expected_in_radius": false
+    }
+  ]
+}

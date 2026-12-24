@@ -1,0 +1,718 @@
+// Generated from the complete resolved AppBase export; do not edit.
+const bundledTranslations = {
+  "ok": true,
+  "schema_version": 1,
+  "scope": "crosschapp",
+  "fallback": "de",
+  "languages": {
+    "de": {
+      "name": "German",
+      "native_name": "Deutsch",
+      "messages": {
+        "crosschapp.discovery.member_search_diagnostics_failed":
+            "Die Suchdiagnose konnte nicht geteilt werden.",
+        "crosschapp.discovery.member_search_diagnostics": "Suchdiagnose teilen",
+        "crosschapp.common.app_title": "CrossChAPP",
+        "crosschapp.common.logo_description":
+            "Vollständiges Logo von BNI Königsforst",
+        "crosschapp.common.language_selection": "Sprache auswählen",
+        "crosschapp.common.german_language": "Deutsch",
+        "crosschapp.common.english_language": "Englisch",
+        "crosschapp.common.german_code": "DE",
+        "crosschapp.common.english_code": "EN",
+        "crosschapp.updates.update_available":
+            "Version {version} ist verfügbar.",
+        "crosschapp.updates.update_later": "Später",
+        "crosschapp.updates.update_open_failed":
+            "Der Download konnte nicht geöffnet werden.",
+        "crosschapp.settings.admin_menu": "Admin-Menü",
+        "crosschapp.updates.download_address": "APK-Downloadadresse",
+        "crosschapp.updates.download_address_help": "Freigabelink zum APK-Ordner oder direkter APK-Link in der Röderstein-Cloud.",
+        "crosschapp.updates.download_address_invalid":
+            "Bitte einen gültigen HTTPS-Link der Röderstein-Cloud angeben.",
+        "crosschapp.common.settings_saved": "Downloadadresse gespeichert.",
+        "crosschapp.common.settings_save_failed": "Die Adresse konnte nicht gespeichert werden. Bitte erneut versuchen.",
+        "crosschapp.common.settings_load_failed":
+            "Die Einstellungen konnten nicht geladen werden.",
+        "crosschapp.common.retry": "Erneut versuchen",
+        "crosschapp.common.map_title": "Karte",
+        "crosschapp.common.locate_me": "Mein Standort",
+        "crosschapp.common.current_position": "Aktuelle Position",
+        "crosschapp.common.map_zoom_in": "Vergrößern",
+        "crosschapp.common.map_zoom_out": "Verkleinern",
+        "crosschapp.location.location_checking":
+            "Standortberechtigung wird geprüft …",
+        "crosschapp.location.location_permission": "Zeige deine aktuelle Position. Erlaube dafür den Standortzugriff während der Nutzung.",
+        "crosschapp.location.location_permission_blocked": "Der Standortzugriff ist gesperrt. Du kannst ihn in den App-Einstellungen erlauben.",
+        "crosschapp.location.location_disabled": "Der Gerätestandort ist ausgeschaltet. Schalte ihn für die Positionsanzeige ein.",
+        "crosschapp.location.location_unavailable":
+            "Der Standort ist gerade nicht verfügbar. Bitte erneut versuchen.",
+        "crosschapp.location.location_waiting":
+            "GPS-Position wird gesucht. Das erste Signal kann etwas dauern.",
+        "crosschapp.location.location_panel_show": "Standortbereich einblenden",
+        "crosschapp.location.location_panel_hide": "Standortbereich einklappen",
+        "crosschapp.location.location_panel_resize_hint": "Zum Verkleinern nach unten, zum Vergrößern nach oben ziehen. Antippen klappt den Bereich ein oder aus.",
+        "crosschapp.location.location_live": "Dein aktueller Standort",
+        "crosschapp.location.location_stale":
+            "Letzter bekannter Standort. Ein neues GPS-Signal wird gesucht.",
+        "crosschapp.location.location_enable": "Standort einschalten",
+        "crosschapp.location.location_settings": "App-Einstellungen",
+        "crosschapp.common.map_offline": "Kartenkacheln konnten nicht geladen werden. Prüfe deine Internetverbindung.",
+        "crosschapp.common.map_open_failed":
+            "Die gewünschte Seite konnte nicht geöffnet werden.",
+        "crosschapp.location.location_details":
+            "{latitude}, {longitude} · Genauigkeit ±{accuracy} m",
+        "crosschapp.common.check_for_updates": "Nach Updates suchen",
+        "crosschapp.updates.update_checking": "Suche nach Updates …",
+        "crosschapp.updates.update_up_to_date":
+            "Die App ist auf dem neuesten Stand.",
+        "crosschapp.updates.update_check_failed": "Die Update-Suche ist fehlgeschlagen. Prüfe deine Internetverbindung und die gespeicherte Downloadadresse.",
+        "crosschapp.updates.update_check_saved_source":
+            "Prüft die gespeicherte APK-Downloadadresse.",
+        "crosschapp.updates.update_save_address_first":
+            "Speichere die geänderte Downloadadresse vor der Update-Suche.",
+        "crosschapp.members.members": "Mitglieder",
+        "crosschapp.members.member_details": "Profil",
+        "crosschapp.common.app_base_login": "Mit AppBase anmelden",
+        "crosschapp.common.app_base_login_help": "Verwende dein vorhandenes Konto auf it.roederstein.de. Du bleibst auf diesem Gerät angemeldet, bis du dich abmeldest oder die Sitzung vom Server beendet wird.",
+        "crosschapp.account.login_identifier": "Benutzername oder eMail",
+        "crosschapp.account.password": "Passwort",
+        "crosschapp.common.field_required": "Bitte ausfüllen.",
+        "crosschapp.account.login": "Anmelden",
+        "crosschapp.account.signing_in": "Anmeldung läuft …",
+        "crosschapp.common.logout": "Abmelden",
+        "crosschapp.common.refresh_members": "Profile aktualisieren",
+        "crosschapp.account.signed_in_as": "Angemeldet als {name}",
+        "crosschapp.members.members_date":
+            "Letzter vollständiger Abgleich: {date}",
+        "crosschapp.members.members_date_unknown":
+            "Ein bestätigter Datenstand ist nicht verfügbar.",
+        "crosschapp.members.members_stale":
+            "Der Datenbestand ist veraltet. Neuere Änderungen können fehlen.",
+        "crosschapp.members.members_partial": "Der Datenbestand ist unvollständig. Es werden nur die verfügbaren Profile angezeigt.",
+        "crosschapp.common.search_members":
+            "Name, Firma, Fachgebiet oder Ort suchen",
+        "crosschapp.members.member_count": "{count} Profile",
+        "crosschapp.members.members_empty":
+            "Für dieses Chapter sind keine aktiven Mitglieder hinterlegt.",
+        "crosschapp.members.members_no_match":
+            "Keine passenden Profile gefunden.",
+        "crosschapp.members.members_loading": "Profile werden geladen …",
+        "crosschapp.account.login_invalid":
+            "Benutzerkennung oder Passwort ist falsch.",
+        "crosschapp.account.login_disabled":
+            "Dieses Konto ist gesperrt. Wende dich an die AppBase-Verwaltung.",
+        "crosschapp.account.login_unverified":
+            "Bitte bestätige zuerst deine eMail in AppBase.",
+        "crosschapp.common.session_expired":
+            "Deine Sitzung ist abgelaufen. Bitte erneut anmelden.",
+        "crosschapp.members.members_forbidden": "Dein Konto hat keine Lesefreigabe für die Profile dieses Chapters.",
+        "crosschapp.members.members_unavailable": "Der persönliche App-Zugang ist auf dem Server noch nicht eingerichtet oder vorübergehend nicht verfügbar.",
+        "crosschapp.members.members_rate_limited":
+            "Zu viele Anfragen. Bitte warte etwas und versuche es erneut.",
+        "crosschapp.members.members_network_failed": "AppBase ist nicht erreichbar. Prüfe deine Internetverbindung und versuche es erneut.",
+        "crosschapp.members.members_invalid_response": "Die Profile konnten nicht sicher gelesen werden. Bitte später erneut versuchen.",
+        "crosschapp.common.logout_failed": "Auf diesem Gerät abgemeldet. Die Serversitzung konnte nicht beendet werden; sie bleibt bis zu ihrem Ablauf gültig.",
+        "crosschapp.members.member_company": "Firma",
+        "crosschapp.members.member_category": "Gewerk",
+        "crosschapp.members.member_description": "Über das Unternehmen",
+        "crosschapp.members.member_phone": "Telefon",
+        "crosschapp.members.member_address": "Geschäftsadresse",
+        "crosschapp.members.member_website": "Website",
+        "crosschapp.members.member_profile_url": "BNI-Profil",
+        "crosschapp.chapters.chapter_marker": "Chapter: {name}",
+        "crosschapp.chapters.chapters_at_location":
+            "{count} Chapter an diesem Treffpunkt",
+        "crosschapp.chapters.chapter_meeting_place": "Treffpunkt",
+        "crosschapp.chapters.chapter_meeting_incomplete":
+            "Angaben zum Treffen sind unvollständig.",
+        "crosschapp.chapters.chapter_weekly_schedule": "Regelmäßiger Wochenplan. Feiertage und Ausnahmen bitte beim Chapter prüfen.",
+        "crosschapp.chapters.chapter_cached_at":
+            "Im Connector gespeichert: {date}",
+        "crosschapp.common.show_chapters": "Chapter anzeigen",
+        "crosschapp.chapters.chapters_loading": "Chapter werden geladen …",
+        "crosschapp.chapters.chapters_load_failed": "Chapter konnten nicht aktualisiert werden. Prüfe die Internetverbindung und versuche es erneut. Bereits geladene Standorte bleiben sichtbar.",
+        "crosschapp.chapters.chapter_map_count":
+            "{mapped} von {total} Chaptern mit Kartenposition.",
+        "crosschapp.chapters.chapters_rate_limited":
+            "Zu viele Chapter-Abrufe. Bitte später erneut versuchen.",
+        "crosschapp.common.my_chapter": "Mein Chapter",
+        "crosschapp.members.member_photo_unavailable":
+            "Kein Profilfoto verfügbar",
+        "crosschapp.members.member_category_missing": "Gewerk nicht hinterlegt",
+        "crosschapp.common.my_account": "Mein Konto",
+        "crosschapp.account.account_signed_in_help":
+            "Deine Chapter-Mitglieder findest du unter „Mein Chapter“.",
+        "crosschapp.account.sign_in_in_my_account":
+            "Bitte melde dich unter „Mein Konto“ an.",
+        "crosschapp.members.members_offline":
+            "Offline – die lokal gespeicherten Profile bleiben verfügbar.",
+        "crosschapp.members.members_local_sync":
+            "Letzter Serverabgleich: {date}",
+        "crosschapp.members.members_reset_required": "Der lokale Abgleich muss neu gestartet werden. Bitte erneut versuchen.",
+        "crosschapp.members.members_chapter_selection": "Deinem Konto sind mehrere aktive Chapter zugeordnet. Bitte lass die Zuordnung auf dem Server klären.",
+        "crosschapp.members.members_storage_failed": "Die Mitgliederdaten konnten auf diesem Gerät nicht sicher gespeichert werden. Bitte erneut versuchen.",
+        "crosschapp.common.remember_login": "Zugangsdaten speichern",
+        "crosschapp.account.login_storage_failed": "Die gespeicherten Zugangsdaten konnten auf diesem Gerät nicht gelesen oder geändert werden. Bitte erneut versuchen.",
+        "crosschapp.common.make_location_visible": "Standort sichtbar machen",
+        "crosschapp.nearby.nearby_info": "Informationen zur Standortfreigabe",
+        "crosschapp.nearby.nearby_radius": "Umkreis:",
+        "crosschapp.nearby.nearby_count.eq_1": "1 Mitglied in der Nähe",
+        "crosschapp.nearby.nearby_count.zero": "{count} Mitglieder in der Nähe",
+        "crosschapp.nearby.nearby_count.one": "{count} Mitglieder in der Nähe",
+        "crosschapp.nearby.nearby_count.two": "{count} Mitglieder in der Nähe",
+        "crosschapp.nearby.nearby_count.few": "{count} Mitglieder in der Nähe",
+        "crosschapp.nearby.nearby_count.many": "{count} Mitglieder in der Nähe",
+        "crosschapp.nearby.nearby_count.other":
+            "{count} Mitglieder in der Nähe",
+        "crosschapp.nearby.nearby_no_members":
+            "Aktuell sind keine Mitglieder in diesem Umkreis verfügbar.",
+        "crosschapp.nearby.nearby_location_unavailable":
+            "Standort nicht verfügbar",
+        "crosschapp.nearby.nearby_local_devices_help":
+            "Noch nicht zugeordnete Geräte",
+        "crosschapp.nearby.nearby_distance_meters": "ca. {distance} m",
+        "crosschapp.nearby.nearby_distance_kilometers": "ca. {distance} km",
+        "crosschapp.nearby.nearby_login_required": "Melde dich unter „Mein Konto“ an, um Mitglieder in der Nähe zu sehen.",
+        "crosschapp.nearby.nearby_position_required":
+            "Für die Umgebungssuche wird ein aktueller Standort benötigt.",
+        "crosschapp.nearby.nearby_visible": "Dein Standort ist für BNI-Mitglieder sichtbar, solange die App geöffnet ist.",
+        "crosschapp.nearby.nearby_hidden":
+            "Dieses Gerät gibt deinen Standort nicht frei.",
+        "crosschapp.nearby.nearby_visibility_pending": "Standortfreigabe wird bestätigt. Du wirst noch nicht als sichtbar angezeigt.",
+        "crosschapp.nearby.nearby_sharing_help": "Diese Einstellung sendet deinen Standort zur Mitgliedersuche an den Server und macht Name, Chapter und Position auch für Mitglieder anderer Chapter sichtbar. Sie bleibt gespeichert und wird nach Unterbrechungen automatisch wieder aufgenommen. Profildetails werden erst beim Antippen geladen.",
+        "crosschapp.nearby.nearby_unavailable":
+            "Die Umgebungssuche ist gerade nicht verfügbar.",
+        "crosschapp.nearby.nearby_forbidden":
+            "Für dieses Konto ist die Umgebungssuche nicht freigegeben.",
+        "crosschapp.nearby.nearby_conflict": "Die Standortfreigabe wurde geändert, möglicherweise auf einem anderen Gerät. Bitte bei Bedarf erneut einschalten.",
+        "crosschapp.nearby.nearby_profile_unavailable": "Dieses Profil ist nicht mehr in der Nähe verfügbar oder nicht freigegeben.",
+        "crosschapp.nearby.nearby_approximate": "Position ungefähr",
+        "crosschapp.nearby.nearby_hide_pending": "Die Freigabe wird beendet. Bis zur Bestätigung oder zum Ablauf kann dein letzter Standort noch kurz sichtbar sein.",
+        "crosschapp.common.replace_device_title": "App-Anmeldung wechseln",
+        "crosschapp.common.replace_device_help": "Es besteht bereits eine App-Anmeldung. Das bisherige Gerät abmelden und hier anmelden?",
+        "crosschapp.common.replace_device": "Gerät wechseln",
+        "crosschapp.common.replacement_expired": "Die Bestätigung ist abgelaufen. Bitte melde dich erneut bewusst an.",
+        "crosschapp.common.replacement_changed": "Die App-Anmeldung wurde inzwischen geändert. Bitte melde dich erneut an.",
+        "crosschapp.nearby.nearby_inaccurate": "Für Suche und Freigabe wird ein Standort mit höchstens 100 m Ungenauigkeit benötigt. Warte auf eine genauere Messung.",
+        "crosschapp.nearby.nearby_search_too_large": "Zu viele Mitglieder in diesem Umkreis. Wähle einen kleineren Radius. Auch bei 500 m kann die Treffergrenze erreicht sein.",
+        "crosschapp.updates.installed_version":
+            "CrossChAPP-Version: {version} (Build {code})",
+        "crosschapp.updates.installed_version_unknown":
+            "CrossChAPP-Version nicht verfügbar",
+        "crosschapp.common.apk_published": "APK veröffentlicht: {timestamp}",
+        "crosschapp.common.publication_loading":
+            "Veröffentlichungszeitpunkt wird geladen …",
+        "crosschapp.common.publication_unknown":
+            "Veröffentlichungszeitpunkt nicht verfügbar",
+        "crosschapp.devices.local_title": "Vor Ort verbinden",
+        "crosschapp.devices.local_discovery_title": "Bluetooth-Suche",
+        "crosschapp.devices.local_help": "Verbinde zwei Handys direkt über Bluetooth. Beide öffnen diese Ansicht und starten die Suche. Wähle auf einem Handy das andere Gerät aus. Deine Kontaktdaten werden erst nach Bestätigung auf beiden Handys übertragen. Beim Verlassen oder Wechsel in den Hintergrund endet die Verbindung.",
+        "crosschapp.devices.local_email": "eMail",
+        "crosschapp.devices.local_login": "Login",
+        "crosschapp.devices.local_profile_unavailable": "Deine Kontaktdaten konnten gerade nicht geladen werden. Tippe auf „Bluetooth-Suche starten“, um es erneut zu versuchen.",
+        "crosschapp.devices.local_preview": "Diese Kontaktdaten austauschen",
+        "crosschapp.devices.local_start": "Bluetooth-Suche starten",
+        "crosschapp.devices.local_stop": "Verbindung beenden",
+        "crosschapp.devices.local_starting": "Bluetooth wird vorbereitet …",
+        "crosschapp.devices.local_searching": "Suche nach BNI-Geräten …",
+        "crosschapp.devices.local_connecting": "Verbindung wird aufgebaut …",
+        "crosschapp.devices.local_pairing": "Bestätige die Bluetooth-Kopplung von Android. Vergleiche einen angezeigten Code auf beiden Handys.",
+        "crosschapp.devices.local_approval_help": "Bluetooth ist verbunden. Möchtest du die angezeigten Kontaktdaten mit diesem Gerät austauschen? Beide Personen müssen bestätigen.",
+        "crosschapp.devices.local_waiting":
+            "Warte auf die Bestätigung des anderen Geräts und den Austausch …",
+        "crosschapp.devices.local_complete": "Die Kontaktdaten wurden auf beiden Handys empfangen. Die Verbindung ist beendet.",
+        "crosschapp.devices.local_unsupported":
+            "Dieses Gerät unterstützt den benötigten Bluetooth-LE-Modus nicht.",
+        "crosschapp.devices.local_permission": "Erlaube der App den Zugriff auf Geräte in der Nähe und starte die Suche erneut.",
+        "crosschapp.devices.local_bluetooth_off":
+            "Schalte Bluetooth ein und starte die Suche erneut.",
+        "crosschapp.devices.local_location_off": "Auf dieser Android-Version müssen die Standortdienste für die Bluetooth-Suche eingeschaltet sein. Es werden keine Koordinaten übertragen.",
+        "crosschapp.devices.local_timeout": "Die Bluetooth-Sitzung ist abgelaufen. Starte die Suche bei Bedarf erneut.",
+        "crosschapp.devices.local_failed": "Der Austausch wurde beendet oder konnte nicht bestätigt werden. Starte die Suche erneut und bestätige die Kopplung auf beiden Handys.",
+        "crosschapp.devices.local_settings": "Bluetooth-Einstellungen",
+        "crosschapp.devices.local_approve": "Kontaktdaten austauschen",
+        "crosschapp.devices.local_peer": "BNI-Gerät {id}",
+        "crosschapp.devices.local_received": "Empfangene Kontaktdaten",
+        "crosschapp.devices.local_received_help": "Diese Angaben kommen vom verbundenen Gerät. Die Bluetooth-Verbindung bestätigt keine aktuelle BNI-Mitgliedschaft.",
+        "crosschapp.devices.local_copy": "Kontaktdaten kopieren",
+        "crosschapp.devices.local_copied": "Kontaktdaten kopiert.",
+        "crosschapp.discovery.member_search_title": "Mitgliedersuche",
+        "crosschapp.discovery.member_search_send_location":
+            "Standort an Server senden",
+        "crosschapp.discovery.member_search_wifi": "WLAN-Suche aktivieren",
+        "crosschapp.discovery.member_search_bluetooth":
+            "Bluetooth-Suche aktivieren",
+        "crosschapp.discovery.member_search_saved":
+            "Mitgliedersuche gespeichert.",
+        "crosschapp.discovery.member_search_save_failed": "Die Einstellungen konnten nicht gespeichert werden. Bitte erneut versuchen.",
+        "crosschapp.devices.local_devices_found.eq_1":
+            "1 noch nicht zugeordnetes Gerät",
+        "crosschapp.devices.local_devices_found.zero":
+            "{count} noch nicht zugeordnete Geräte",
+        "crosschapp.devices.local_devices_found.one":
+            "{count} noch nicht zugeordnete Geräte",
+        "crosschapp.devices.local_devices_found.two":
+            "{count} noch nicht zugeordnete Geräte",
+        "crosschapp.devices.local_devices_found.few":
+            "{count} noch nicht zugeordnete Geräte",
+        "crosschapp.devices.local_devices_found.many":
+            "{count} noch nicht zugeordnete Geräte",
+        "crosschapp.devices.local_devices_found.other":
+            "{count} noch nicht zugeordnete Geräte",
+        "crosschapp.devices.local_devices_title": "Geräte in der Nähe",
+        "crosschapp.devices.local_device_wifi": "WLAN",
+        "crosschapp.devices.local_device_bluetooth": "Bluetooth",
+        "crosschapp.chapters.chapter_members_title": "Mitglieder",
+        "crosschapp.chapters.chapter_members_not_released": "Für dieses Chapter sind keine Mitgliederprofile freigegeben oder die Lesefreigabe deines Kontos ist nicht mehr verfügbar.",
+        "crosschapp.discovery.member_search_available": "Verfügbar",
+        "crosschapp.discovery.member_search_decentralized":
+            "Dezentrale Kommunikation",
+        "crosschapp.discovery.member_search_optional":
+            "Optionale Kommunikationswege",
+        "crosschapp.discovery.member_search_ble": "Bluetooth Low Energy (BLE)",
+        "crosschapp.discovery.member_search_aware": "Wi-Fi Aware (NAN)",
+        "crosschapp.discovery.member_search_lan": "Lokales WLAN (mDNS)",
+        "crosschapp.discovery.member_search_mesh":
+            "Mesh-Nachrichtenweiterleitung",
+        "crosschapp.discovery.member_search_google":
+            "Google Nearby Connections",
+        "crosschapp.discovery.member_search_direct":
+            "Wi-Fi Direct (bisheriger Verbindungsweg)",
+        "crosschapp.discovery.member_search_strategy": "Verbindungsstrategie",
+        "crosschapp.discovery.member_search_automatic":
+            "Automatisch (dezentral bevorzugt)",
+        "crosschapp.discovery.member_search_parallel":
+            "Alle aktivierten Verfahren parallel",
+        "crosschapp.discovery.member_search_state_running": "Aktiv",
+        "crosschapp.discovery.member_search_state_starting": "Wird gestartet",
+        "crosschapp.discovery.member_search_state_off": "Aus",
+        "crosschapp.discovery.member_search_state_unsupported":
+            "Auf diesem Gerät nicht unterstützt",
+        "crosschapp.discovery.member_search_state_unavailable":
+            "Derzeit nicht verfügbar",
+        "crosschapp.discovery.member_search_state_permission":
+            "Systemberechtigung fehlt",
+        "crosschapp.discovery.member_search_state_network":
+            "Wartet auf eine WLAN-Verbindung",
+        "crosschapp.discovery.member_search_state_retry":
+            "Verbindung wird erneut versucht",
+        "crosschapp.discovery.member_search_state_disabled":
+            "Funk oder Standort ist ausgeschaltet",
+        "crosschapp.discovery.member_search_state_waiting":
+            "Wartet auf App-Start",
+        "crosschapp.profile.contact_import": "In Adressbuch übernehmen",
+        "crosschapp.profile.contact_import_failed": "Die Kontakte-App konnte nicht geöffnet werden. Bitte versuche es erneut.",
+        "crosschapp.profile.contact_call": "Anrufen",
+        "crosschapp.profile.contact_call_failed": "Die Telefon-App konnte nicht geöffnet werden. Bitte versuche es erneut.",
+        "crosschapp.chapters.chapter_weekday_filter":
+            "Chapter nach Treffentag filtern",
+        "crosschapp.chapters.chapter_time_both": "früh,spät",
+        "crosschapp.chapters.chapter_time_early": "früh",
+        "crosschapp.chapters.chapter_time_late": "spät",
+        "crosschapp.chapters.chapter_time_filter_hint": "Treffenszeit filtern: Früh vor 09:00 Uhr, spät ab 09:00 Uhr. Antippen wechselt zwischen beiden, früh und spät.",
+        "crosschapp.chapters.chapter_online_filter": "Chapter-Treffensart",
+        "crosschapp.chapters.chapter_format_both":
+            "Online- und Präsenz-Chapter",
+        "crosschapp.chapters.chapter_format_online": "Nur Online-Chapter",
+        "crosschapp.chapters.chapter_format_offline": "Keine Online-Chapter",
+        "crosschapp.chapters.chapter_days_none": "Keine",
+        "crosschapp.chapters.chapter_days_selected": "{count} Tage",
+        "crosschapp.chapters.chapter_day_cycle_hint":
+            "Treffentag: Alle → MO → DI → MI → DO → FR → Alle.",
+        "crosschapp.translations.loading": "Sprachen werden geladen …",
+        "crosschapp.translations.language": "Sprache",
+        "crosschapp.discovery.notification.title": "Mitgliedersuche",
+        "crosschapp.discovery.notification.text": "Gewählte Suchkanäle werden aufrechterhalten. Einstellungen in der App ändern.",
+        "crosschapp.nearby.distance_metres": "{distance} m",
+        "crosschapp.nearby.distance_kilometres": "{distance} km",
+        "crosschapp.module.name": "CrossChAPP",
+        "crosschapp.module.description":
+            "Übersetzungen der mobilen CrossChAPP-App.",
+        "crosschapp.map.weekday.short_monday": "MO",
+        "crosschapp.map.weekday.long_monday": "Montag",
+        "crosschapp.map.weekday.short_tuesday": "DI",
+        "crosschapp.map.weekday.long_tuesday": "Dienstag",
+        "crosschapp.map.weekday.short_wednesday": "MI",
+        "crosschapp.map.weekday.long_wednesday": "Mittwoch",
+        "crosschapp.map.weekday.short_thursday": "DO",
+        "crosschapp.map.weekday.long_thursday": "Donnerstag",
+        "crosschapp.map.weekday.short_friday": "FR",
+        "crosschapp.map.weekday.long_friday": "Freitag",
+        "crosschapp.map.weekday.short_saturday": "SA",
+        "crosschapp.map.weekday.long_saturday": "Samstag",
+        "crosschapp.map.weekday.short_sunday": "SO",
+        "crosschapp.map.weekday.long_sunday": "Sonntag",
+        "crosschapp.discovery.found_notifications_enabled":
+            "Bei Personenfunden benachrichtigen",
+        "crosschapp.discovery.found_notifications_pause": "Eine gemeinsame Benachrichtigung, höchstens alle {minutes} Minuten.",
+        "crosschapp.discovery.found_notifications_blocked": "Erlaube Benachrichtigungen für CrossChAPP in den Android-Einstellungen.",
+        "crosschapp.discovery.found_notification.title":
+            "Personen in der Nähe gefunden",
+        "crosschapp.discovery.found_notification.text":
+            "Öffne CrossChAPP, um die gefundenen Personen zu sehen.",
+        "crosschapp.updates.update_download": "Herunterladen",
+        "crosschapp.common.save": "Speichern",
+        "crosschapp.common.close": "Schließen",
+        "crosschapp.common.cancel": "Abbrechen",
+        "crosschapp.chapters.chapter_days_all": "Alle",
+      },
+    },
+    "en": {
+      "name": "English",
+      "native_name": "English",
+      "messages": {
+        "crosschapp.discovery.member_search_diagnostics_failed":
+            "Search diagnostics could not be shared.",
+        "crosschapp.discovery.member_search_diagnostics":
+            "Share search diagnostics",
+        "crosschapp.common.app_title": "CrossChAPP",
+        "crosschapp.common.logo_description": "Complete BNI Königsforst logo",
+        "crosschapp.common.language_selection": "Choose language",
+        "crosschapp.common.german_language": "German",
+        "crosschapp.common.english_language": "English",
+        "crosschapp.common.german_code": "DE",
+        "crosschapp.common.english_code": "EN",
+        "crosschapp.updates.update_available":
+            "Version {version} is available.",
+        "crosschapp.updates.update_later": "Later",
+        "crosschapp.updates.update_open_failed":
+            "The download could not be opened.",
+        "crosschapp.settings.admin_menu": "Admin menu",
+        "crosschapp.updates.download_address": "APK download address",
+        "crosschapp.updates.download_address_help": "Share link to the APK folder or a direct APK link in the Röderstein Cloud.",
+        "crosschapp.updates.download_address_invalid":
+            "Please enter a valid HTTPS link to the Röderstein Cloud.",
+        "crosschapp.common.settings_saved": "Download address saved.",
+        "crosschapp.common.settings_save_failed":
+            "The address could not be saved. Please try again.",
+        "crosschapp.common.settings_load_failed":
+            "The settings could not be loaded.",
+        "crosschapp.common.retry": "Try again",
+        "crosschapp.common.map_title": "Map",
+        "crosschapp.common.locate_me": "My location",
+        "crosschapp.common.current_position": "Current position",
+        "crosschapp.common.map_zoom_in": "Zoom in",
+        "crosschapp.common.map_zoom_out": "Zoom out",
+        "crosschapp.location.location_checking":
+            "Checking location permission …",
+        "crosschapp.location.location_permission": "Show your current position. Allow location access while using the app.",
+        "crosschapp.location.location_permission_blocked":
+            "Location access is blocked. You can allow it in the app settings.",
+        "crosschapp.location.location_disabled":
+            "Device location is turned off. Turn it on to show your position.",
+        "crosschapp.location.location_unavailable":
+            "Location is currently unavailable. Please try again.",
+        "crosschapp.location.location_waiting": "Searching for a GPS position. The first fix may take a little while.",
+        "crosschapp.location.location_panel_show": "Show location panel",
+        "crosschapp.location.location_panel_hide": "Collapse location panel",
+        "crosschapp.location.location_panel_resize_hint": "Drag down to shrink or up to enlarge. Tap to collapse or expand the panel.",
+        "crosschapp.location.location_live": "Your current location",
+        "crosschapp.location.location_stale":
+            "Last known location. Waiting for a new GPS fix.",
+        "crosschapp.location.location_enable": "Turn on location",
+        "crosschapp.location.location_settings": "App settings",
+        "crosschapp.common.map_offline":
+            "Map tiles could not be loaded. Check your internet connection.",
+        "crosschapp.common.map_open_failed":
+            "The requested page could not be opened.",
+        "crosschapp.location.location_details":
+            "{latitude}, {longitude} · Accuracy ±{accuracy} m",
+        "crosschapp.common.check_for_updates": "Check for updates",
+        "crosschapp.updates.update_checking": "Checking for updates …",
+        "crosschapp.updates.update_up_to_date": "The app is up to date.",
+        "crosschapp.updates.update_check_failed": "The update check failed. Check your internet connection and the saved download address.",
+        "crosschapp.updates.update_check_saved_source":
+            "Checks the saved APK download address.",
+        "crosschapp.updates.update_save_address_first":
+            "Save the changed download address before checking for updates.",
+        "crosschapp.members.members": "Members",
+        "crosschapp.members.member_details": "Profile",
+        "crosschapp.common.app_base_login": "Sign in with AppBase",
+        "crosschapp.common.app_base_login_help": "Use your existing account on it.roederstein.de. You remain signed in on this device until you sign out or the server ends your session.",
+        "crosschapp.account.login_identifier": "Username or eMail",
+        "crosschapp.account.password": "Password",
+        "crosschapp.common.field_required": "Please fill in this field.",
+        "crosschapp.account.login": "Sign in",
+        "crosschapp.account.signing_in": "Signing in …",
+        "crosschapp.common.logout": "Sign out",
+        "crosschapp.common.refresh_members": "Refresh profiles",
+        "crosschapp.account.signed_in_as": "Signed in as {name}",
+        "crosschapp.members.members_date": "Last complete sync: {date}",
+        "crosschapp.members.members_date_unknown":
+            "No confirmed sync date is available.",
+        "crosschapp.members.members_stale":
+            "These records are out of date. Recent changes may be missing.",
+        "crosschapp.members.members_partial":
+            "These records are incomplete. Only available profiles are shown.",
+        "crosschapp.common.search_members":
+            "Search name, company, category or city",
+        "crosschapp.members.member_count": "{count} profiles",
+        "crosschapp.members.members_empty":
+            "No active members are recorded for this chapter.",
+        "crosschapp.members.members_no_match": "No matching profiles found.",
+        "crosschapp.members.members_loading": "Loading profiles …",
+        "crosschapp.account.login_invalid":
+            "The username or password is incorrect.",
+        "crosschapp.account.login_disabled":
+            "This account is disabled. Contact your AppBase administrator.",
+        "crosschapp.account.login_unverified":
+            "Please verify your eMail in AppBase first.",
+        "crosschapp.common.session_expired":
+            "Your session has expired. Please sign in again.",
+        "crosschapp.members.members_forbidden": "Your account does not have permission to read this chapter’s profiles.",
+        "crosschapp.members.members_unavailable": "Personal app access has not been set up on the server yet or is temporarily unavailable.",
+        "crosschapp.members.members_rate_limited":
+            "Too many requests. Please wait a while and try again.",
+        "crosschapp.members.members_network_failed": "AppBase could not be reached. Check your internet connection and try again.",
+        "crosschapp.members.members_invalid_response": "The profile response could not be validated. Please try again later.",
+        "crosschapp.common.logout_failed": "Signed out on this device. The server session could not be ended; it remains valid until it expires.",
+        "crosschapp.members.member_company": "Company",
+        "crosschapp.members.member_category": "Specialty",
+        "crosschapp.members.member_description": "About the business",
+        "crosschapp.members.member_phone": "Phone",
+        "crosschapp.members.member_address": "Business address",
+        "crosschapp.members.member_website": "Website",
+        "crosschapp.members.member_profile_url": "BNI profile",
+        "crosschapp.chapters.chapter_marker": "Chapter: {name}",
+        "crosschapp.chapters.chapters_at_location":
+            "{count} chapters at this venue",
+        "crosschapp.chapters.chapter_meeting_place": "Meeting venue",
+        "crosschapp.chapters.chapter_meeting_incomplete":
+            "Meeting details are incomplete.",
+        "crosschapp.chapters.chapter_weekly_schedule": "Regular weekly schedule. Check holidays and exceptions with the chapter.",
+        "crosschapp.chapters.chapter_cached_at":
+            "Cached in the connector: {date}",
+        "crosschapp.common.show_chapters": "Show chapters",
+        "crosschapp.chapters.chapters_loading": "Loading chapters …",
+        "crosschapp.chapters.chapters_load_failed": "Chapters could not be refreshed. Check your internet connection and try again. Previously loaded locations remain visible.",
+        "crosschapp.chapters.chapter_map_count":
+            "{mapped} of {total} chapters have map coordinates.",
+        "crosschapp.chapters.chapters_rate_limited":
+            "Too many chapter requests. Please try again later.",
+        "crosschapp.common.my_chapter": "My chapter",
+        "crosschapp.members.member_photo_unavailable":
+            "No profile photo available",
+        "crosschapp.members.member_category_missing": "Specialty not provided",
+        "crosschapp.common.my_account": "My account",
+        "crosschapp.account.account_signed_in_help":
+            "Find your chapter’s members under “My chapter”.",
+        "crosschapp.account.sign_in_in_my_account":
+            "Please sign in under “My account”.",
+        "crosschapp.members.members_offline":
+            "Offline – locally saved profiles remain available.",
+        "crosschapp.members.members_local_sync": "Last server sync: {date}",
+        "crosschapp.members.members_reset_required":
+            "The local sync needs to restart. Please try again.",
+        "crosschapp.members.members_chapter_selection": "Your account is linked to multiple active chapters. Please have the assignment clarified on the server.",
+        "crosschapp.members.members_storage_failed": "Member data could not be stored securely on this device. Please try again.",
+        "crosschapp.common.remember_login": "Save sign-in details",
+        "crosschapp.account.login_storage_failed": "Saved sign-in details could not be read or changed on this device. Please try again.",
+        "crosschapp.common.make_location_visible": "Make my location visible",
+        "crosschapp.nearby.nearby_info": "Location sharing information",
+        "crosschapp.nearby.nearby_radius": "Radius:",
+        "crosschapp.nearby.nearby_count.eq_1": "1 nearby member",
+        "crosschapp.nearby.nearby_count.zero": "{count} nearby members",
+        "crosschapp.nearby.nearby_count.one": "{count} nearby members",
+        "crosschapp.nearby.nearby_count.two": "{count} nearby members",
+        "crosschapp.nearby.nearby_count.few": "{count} nearby members",
+        "crosschapp.nearby.nearby_count.many": "{count} nearby members",
+        "crosschapp.nearby.nearby_count.other": "{count} nearby members",
+        "crosschapp.nearby.nearby_no_members":
+            "No members are currently available in this area.",
+        "crosschapp.nearby.nearby_location_unavailable": "Location unavailable",
+        "crosschapp.nearby.nearby_local_devices_help":
+            "Devices not yet identified",
+        "crosschapp.nearby.nearby_distance_meters": "approx. {distance} m",
+        "crosschapp.nearby.nearby_distance_kilometers": "approx. {distance} km",
+        "crosschapp.nearby.nearby_login_required":
+            "Sign in under “My account” to see nearby members.",
+        "crosschapp.nearby.nearby_position_required":
+            "A current location is needed to find nearby members.",
+        "crosschapp.nearby.nearby_visible":
+            "Your location is visible to BNI members while the app is open.",
+        "crosschapp.nearby.nearby_hidden":
+            "This device is not sharing your location.",
+        "crosschapp.nearby.nearby_visibility_pending":
+            "Confirming location sharing. You are not shown as visible yet.",
+        "crosschapp.nearby.nearby_sharing_help": "This setting sends your location to the server for member discovery and makes your name, chapter and position visible to members of other chapters. It stays saved and resumes automatically after interruptions. Profile details load only when tapped.",
+        "crosschapp.nearby.nearby_unavailable":
+            "Nearby search is currently unavailable.",
+        "crosschapp.nearby.nearby_forbidden":
+            "Nearby search is not available for this account.",
+        "crosschapp.nearby.nearby_conflict": "Location sharing changed, possibly on another device. Turn it on again if needed.",
+        "crosschapp.nearby.nearby_profile_unavailable": "This profile is no longer available nearby or has not been shared.",
+        "crosschapp.nearby.nearby_approximate": "Approximate position",
+        "crosschapp.nearby.nearby_hide_pending": "Ending sharing. Your last location may remain briefly visible until confirmed or expired.",
+        "crosschapp.common.replace_device_title": "Switch app sign-in",
+        "crosschapp.common.replace_device_help": "This account is already signed in to the app. Sign out the previous device and sign in here?",
+        "crosschapp.common.replace_device": "Switch device",
+        "crosschapp.common.replacement_expired":
+            "The confirmation has expired. Please start a new sign-in.",
+        "crosschapp.common.replacement_changed": "The app sign-in has changed in the meantime. Please sign in again.",
+        "crosschapp.nearby.nearby_inaccurate": "Search and sharing require a location accurate to 100 m or better. Wait for a more accurate reading.",
+        "crosschapp.nearby.nearby_search_too_large": "Too many members in this area. Choose a smaller radius. The result limit may also be reached at 500 m.",
+        "crosschapp.updates.installed_version":
+            "CrossChAPP version: {version} (build {code})",
+        "crosschapp.updates.installed_version_unknown":
+            "CrossChAPP version unavailable",
+        "crosschapp.common.apk_published": "APK published: {timestamp}",
+        "crosschapp.common.publication_loading": "Loading publication time …",
+        "crosschapp.common.publication_unknown": "Publication time unavailable",
+        "crosschapp.devices.local_title": "Connect in person",
+        "crosschapp.devices.local_discovery_title": "Bluetooth discovery",
+        "crosschapp.devices.local_help": "Connect two phones directly over Bluetooth. Open this screen and start discovery on both phones. Select the other device on one phone. Contact details are sent only after both people confirm. Leaving this screen or backgrounding the app ends the connection.",
+        "crosschapp.devices.local_email": "eMail",
+        "crosschapp.devices.local_login": "Sign in",
+        "crosschapp.devices.local_profile_unavailable": "Your contact details could not be loaded. Tap “Start Bluetooth discovery” to try again.",
+        "crosschapp.devices.local_preview": "Contact details to exchange",
+        "crosschapp.devices.local_start": "Start Bluetooth discovery",
+        "crosschapp.devices.local_stop": "End connection",
+        "crosschapp.devices.local_starting": "Preparing Bluetooth …",
+        "crosschapp.devices.local_searching": "Looking for BNI devices …",
+        "crosschapp.devices.local_connecting": "Connecting …",
+        "crosschapp.devices.local_pairing": "Confirm Android’s Bluetooth pairing. Compare any displayed code on both phones.",
+        "crosschapp.devices.local_approval_help": "Bluetooth is connected. Exchange the displayed contact details with this device? Both people must confirm.",
+        "crosschapp.devices.local_waiting":
+            "Waiting for the other device to confirm and exchange details …",
+        "crosschapp.devices.local_complete": "Both phones received the contact details. The connection has ended.",
+        "crosschapp.devices.local_unsupported":
+            "This device does not support the required Bluetooth LE mode.",
+        "crosschapp.devices.local_permission":
+            "Allow access to nearby devices and start discovery again.",
+        "crosschapp.devices.local_bluetooth_off":
+            "Turn on Bluetooth and start discovery again.",
+        "crosschapp.devices.local_location_off": "This Android version requires device location services for Bluetooth discovery. No coordinates are transmitted.",
+        "crosschapp.devices.local_timeout":
+            "The Bluetooth session expired. Start discovery again if needed.",
+        "crosschapp.devices.local_failed": "The exchange ended or could not be confirmed. Start discovery again and confirm pairing on both phones.",
+        "crosschapp.devices.local_settings": "Bluetooth settings",
+        "crosschapp.devices.local_approve": "Exchange contact details",
+        "crosschapp.devices.local_peer": "BNI device {id}",
+        "crosschapp.devices.local_received": "Received contact details",
+        "crosschapp.devices.local_received_help": "These details come from the connected device. The Bluetooth connection does not confirm current BNI membership.",
+        "crosschapp.devices.local_copy": "Copy contact details",
+        "crosschapp.devices.local_copied": "Contact details copied.",
+        "crosschapp.discovery.member_search_title": "Member discovery",
+        "crosschapp.discovery.member_search_send_location":
+            "Send location to server",
+        "crosschapp.discovery.member_search_wifi": "Enable Wi-Fi discovery",
+        "crosschapp.discovery.member_search_bluetooth":
+            "Enable Bluetooth discovery",
+        "crosschapp.discovery.member_search_saved": "Discovery settings saved.",
+        "crosschapp.discovery.member_search_save_failed":
+            "The settings could not be saved. Please try again.",
+        "crosschapp.devices.local_devices_found.eq_1": "1 unidentified device",
+        "crosschapp.devices.local_devices_found.zero":
+            "{count} unidentified devices",
+        "crosschapp.devices.local_devices_found.one":
+            "{count} unidentified devices",
+        "crosschapp.devices.local_devices_found.two":
+            "{count} unidentified devices",
+        "crosschapp.devices.local_devices_found.few":
+            "{count} unidentified devices",
+        "crosschapp.devices.local_devices_found.many":
+            "{count} unidentified devices",
+        "crosschapp.devices.local_devices_found.other":
+            "{count} unidentified devices",
+        "crosschapp.devices.local_devices_title": "Nearby devices",
+        "crosschapp.devices.local_device_wifi": "Wi-Fi",
+        "crosschapp.devices.local_device_bluetooth": "Bluetooth",
+        "crosschapp.chapters.chapter_members_title": "Members",
+        "crosschapp.chapters.chapter_members_not_released": "No member profiles are released for this Chapter, or your account no longer has permission to read them.",
+        "crosschapp.discovery.member_search_available": "Available",
+        "crosschapp.discovery.member_search_decentralized":
+            "Decentralized communication",
+        "crosschapp.discovery.member_search_optional":
+            "Optional communication channels",
+        "crosschapp.discovery.member_search_ble": "Bluetooth Low Energy (BLE)",
+        "crosschapp.discovery.member_search_aware": "Wi-Fi Aware (NAN)",
+        "crosschapp.discovery.member_search_lan": "Local Wi-Fi (mDNS)",
+        "crosschapp.discovery.member_search_mesh": "Mesh message forwarding",
+        "crosschapp.discovery.member_search_google":
+            "Google Nearby Connections",
+        "crosschapp.discovery.member_search_direct":
+            "Wi-Fi Direct (existing connection method)",
+        "crosschapp.discovery.member_search_strategy": "Connection strategy",
+        "crosschapp.discovery.member_search_automatic":
+            "Automatic (decentralized preferred)",
+        "crosschapp.discovery.member_search_parallel":
+            "All enabled methods in parallel",
+        "crosschapp.discovery.member_search_state_running": "Running",
+        "crosschapp.discovery.member_search_state_starting": "Starting",
+        "crosschapp.discovery.member_search_state_off": "Off",
+        "crosschapp.discovery.member_search_state_unsupported":
+            "Not supported on this device",
+        "crosschapp.discovery.member_search_state_unavailable":
+            "Currently unavailable",
+        "crosschapp.discovery.member_search_state_permission":
+            "System permission required",
+        "crosschapp.discovery.member_search_state_network":
+            "Waiting for a Wi-Fi connection",
+        "crosschapp.discovery.member_search_state_retry": "Retrying connection",
+        "crosschapp.discovery.member_search_state_disabled":
+            "Radio or location is disabled",
+        "crosschapp.discovery.member_search_state_waiting":
+            "Waiting for app to open",
+        "crosschapp.profile.contact_import": "Add to address book",
+        "crosschapp.profile.contact_import_failed":
+            "The contacts app could not be opened. Please try again.",
+        "crosschapp.profile.contact_call": "Call",
+        "crosschapp.profile.contact_call_failed":
+            "The phone app could not be opened. Please try again.",
+        "crosschapp.chapters.chapter_weekday_filter":
+            "Filter chapters by meeting day",
+        "crosschapp.chapters.chapter_time_both": "early,late",
+        "crosschapp.chapters.chapter_time_early": "early",
+        "crosschapp.chapters.chapter_time_late": "late",
+        "crosschapp.chapters.chapter_time_filter_hint": "Filter meeting times: Early before 09:00, late from 09:00. Tap to cycle through both, early and late.",
+        "crosschapp.chapters.chapter_online_filter": "Chapter meeting type",
+        "crosschapp.chapters.chapter_format_both":
+            "Online and in-person chapters",
+        "crosschapp.chapters.chapter_format_online": "Online chapters only",
+        "crosschapp.chapters.chapter_format_offline": "No online chapters",
+        "crosschapp.chapters.chapter_days_none": "None",
+        "crosschapp.chapters.chapter_days_selected": "{count} days",
+        "crosschapp.chapters.chapter_day_cycle_hint":
+            "Meeting day: All → MON → TUE → WED → THU → FRI → All.",
+        "crosschapp.translations.loading": "Downloading languages …",
+        "crosschapp.translations.language": "Language",
+        "crosschapp.discovery.notification.title": "Member discovery",
+        "crosschapp.discovery.notification.text": "Maintaining selected search channels. Open the app to change settings.",
+        "crosschapp.nearby.distance_metres": "{distance} m",
+        "crosschapp.nearby.distance_kilometres": "{distance} km",
+        "crosschapp.module.name": "CrossChAPP",
+        "crosschapp.module.description":
+            "Translations for the CrossChAPP mobile app.",
+        "crosschapp.map.weekday.short_monday": "MON",
+        "crosschapp.map.weekday.long_monday": "Monday",
+        "crosschapp.map.weekday.short_tuesday": "TUE",
+        "crosschapp.map.weekday.long_tuesday": "Tuesday",
+        "crosschapp.map.weekday.short_wednesday": "WED",
+        "crosschapp.map.weekday.long_wednesday": "Wednesday",
+        "crosschapp.map.weekday.short_thursday": "THU",
+        "crosschapp.map.weekday.long_thursday": "Thursday",
+        "crosschapp.map.weekday.short_friday": "FRI",
+        "crosschapp.map.weekday.long_friday": "Friday",
+        "crosschapp.map.weekday.short_saturday": "SAT",
+        "crosschapp.map.weekday.long_saturday": "Saturday",
+        "crosschapp.map.weekday.short_sunday": "SUN",
+        "crosschapp.map.weekday.long_sunday": "Sunday",
+        "crosschapp.discovery.found_notifications_enabled":
+            "Notify when people are found nearby",
+        "crosschapp.discovery.found_notifications_pause":
+            "One shared notification, at most every {minutes} minutes.",
+        "crosschapp.discovery.found_notifications_blocked":
+            "Allow notifications for CrossChAPP in Android settings.",
+        "crosschapp.discovery.found_notification.title": "People found nearby",
+        "crosschapp.discovery.found_notification.text":
+            "Open CrossChAPP to see the people found nearby.",
+        "crosschapp.updates.update_download": "Download",
+        "crosschapp.common.save": "Save",
+        "crosschapp.common.close": "Close",
+        "crosschapp.common.cancel": "Cancel",
+        "crosschapp.chapters.chapter_days_all": "All",
+      },
+    },
+  },
+};

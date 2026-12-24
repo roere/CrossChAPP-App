@@ -1,0 +1,48 @@
+# Data flows for F-Droid review
+
+CrossChAPP fetches public chapter meeting data from the configured AppBase
+service at https://it.roederstein.de. New OpenStreetMap map tiles are requested
+over HTTPS from OpenStreetMap servers; those services receive normal connection
+metadata. The visible OSM attribution remains in the map.
+
+Account-based features require a released AppBase account. Login credentials
+are sent over HTTPS to AppBase, which issues an app session. Session/profile
+storage uses Android Keystore and authenticated encryption in app-private
+no-backup storage. Optional saved login is separate. Logout clears member
+state and its photo cache while retaining only explicitly saved login data.
+
+Location permission supports map centering and nearby distances. Sending a
+location to the server is a separate, account-specific setting, initially off.
+If enabled, a fresh position is sent to AppBase for short-lived nearby results;
+the app does not intentionally record a position history. Local radio exchange
+may share authorized identity/profile and fresh coordinates directly with peers
+independently of the server-location setting, following the selected channels.
+Short-lived device credentials are issued through the authenticated backend.
+
+After selecting a profile, released contact fields and profile photo can be
+loaded. A received photo takes precedence over its redundant image URL. Remote
+photo fallback may make an HTTPS request to the photo host. Explicit contact
+import hands the selected fields to the system contacts handler; dialing opens
+the telephone app. Generic nearby notifications omit names and coordinates and
+are optional with an account setting and a global minimum pause (currently
+10 minutes).
+
+Translation catalogs are bundled and fetched once after installation/update
+from AppBase. A complete validated catalog is stored locally. Incomplete
+downloads retain the previous complete catalog or bundled fallback.
+
+The F-Droid edition contains no Google Nearby SDK and performs no Cloud APK
+update checks or downloads. Software updates are handled by F-Droid. Technical
+diagnostic exports are shared explicitly; they are not automatically uploaded.
+There is no analytics or advertising SDK intentionally included.
+
+The member service is currently tied to this AppBase instance. The server and
+BNI Connector remain private, as explicitly requested by the project owner;
+they are not part of this app source release. Proposed TetheredNet / NonFreeNet
+labels describe this service dependency for F-Droid review. Artwork licensing may also require NonFreeAssets once
+redistribution permission is established. These labels do not grant rights.
+
+Publisher and person responsible for data protection: René Röderstein.
+Public contact: admin@roederstein.de. The retained server-side data and final
+public privacy-policy location must still be confirmed before submission.
+This document describes behavior for review and is not the final legal notice.

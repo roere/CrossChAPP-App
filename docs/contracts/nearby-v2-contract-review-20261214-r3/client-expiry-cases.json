@@ -1,0 +1,702 @@
+{
+  "contract_revision": "2026-12-14-r3",
+  "status": "SYNTHETIC_CLIENT_DEADLINE_REFERENCE_PROPOSAL",
+  "scope": "Documented calculations only; no App, Android, timer, transport or server code executed.",
+  "monotonic_unit": "integer nanoseconds including suspend",
+  "server_time_unit": "integer UTC microseconds",
+  "nearby_formula": "m1 + ((E_us - G_us) - ceil((m1 - m0) / 1000)) * 1000",
+  "expiry_comparison": "monotonic_now_ns >= deadline_ns",
+  "attempt_formula": "first_login_request_start_ns + 60000000000",
+  "device_wall_clock_readings_used_in_calculation": false,
+  "synthetic_reference_note": "reference_server_*_monotonic_ns values only describe a known synthetic timeline; they are not new wire fields.",
+  "cases": [
+    {
+      "name": "device_wall_clock_50s_slow_still_uses_monotonic_time",
+      "kind": "nearby_response",
+      "inputs": {
+        "request_start_ns": 100000000000,
+        "response_validated_ns": 104000000000,
+        "evaluation_ns": 157000000000,
+        "request_epoch": "synthetic-boot-A",
+        "response_epoch": "synthetic-boot-A",
+        "anchor_context_valid": true,
+        "server_generated_at": "2026-12-14T12:00:22.000000Z",
+        "server_deadline": "2026-12-14T12:01:20.000000Z",
+        "maximum_remaining_s": 60,
+        "reference_server_generated_monotonic_ns": 102000000000,
+        "device_wall_clock_readings": [
+          "2026-12-14T11:59:34Z",
+          "2026-12-14T12:00:27Z"
+        ]
+      },
+      "expected": {
+        "deadline_ns": 158000000000,
+        "usable_at_evaluation": true,
+        "decision": "accept"
+      }
+    },
+    {
+      "name": "device_wall_clock_50s_ahead_does_not_change_deadline",
+      "kind": "nearby_response",
+      "inputs": {
+        "request_start_ns": 100000000000,
+        "response_validated_ns": 104000000000,
+        "evaluation_ns": 157000000000,
+        "request_epoch": "synthetic-boot-A",
+        "response_epoch": "synthetic-boot-A",
+        "anchor_context_valid": true,
+        "server_generated_at": "2026-12-14T12:00:22.000000Z",
+        "server_deadline": "2026-12-14T12:01:20.000000Z",
+        "maximum_remaining_s": 60,
+        "reference_server_generated_monotonic_ns": 102000000000,
+        "device_wall_clock_readings": [
+          "2026-12-14T12:01:14Z",
+          "2026-12-14T12:02:07Z"
+        ]
+      },
+      "expected": {
+        "deadline_ns": 158000000000,
+        "usable_at_evaluation": true,
+        "decision": "accept"
+      }
+    },
+    {
+      "name": "wall_clock_jump_back_does_not_extend_deadline",
+      "kind": "nearby_response",
+      "inputs": {
+        "request_start_ns": 100000000000,
+        "response_validated_ns": 104000000000,
+        "evaluation_ns": 160000000000,
+        "request_epoch": "synthetic-boot-A",
+        "response_epoch": "synthetic-boot-A",
+        "anchor_context_valid": true,
+        "server_generated_at": "2026-12-14T12:00:22.000000Z",
+        "server_deadline": "2026-12-14T12:01:20.000000Z",
+        "maximum_remaining_s": 60,
+        "reference_server_generated_monotonic_ns": 102000000000,
+        "device_wall_clock_readings": [
+          "2026-12-14T12:00:24Z",
+          "2026-12-14T11:00:24Z"
+        ]
+      },
+      "expected": {
+        "deadline_ns": 158000000000,
+        "usable_at_evaluation": false,
+        "decision": "expired"
+      }
+    },
+    {
+      "name": "wall_clock_jump_forward_does_not_shorten_monotonic_deadline",
+      "kind": "nearby_response",
+      "inputs": {
+        "request_start_ns": 100000000000,
+        "response_validated_ns": 104000000000,
+        "evaluation_ns": 157000000000,
+        "request_epoch": "synthetic-boot-A",
+        "response_epoch": "synthetic-boot-A",
+        "anchor_context_valid": true,
+        "server_generated_at": "2026-12-14T12:00:22.000000Z",
+        "server_deadline": "2026-12-14T12:01:20.000000Z",
+        "maximum_remaining_s": 60,
+        "reference_server_generated_monotonic_ns": 102000000000,
+        "device_wall_clock_readings": [
+          "2026-12-14T12:00:24Z",
+          "2026-12-15T12:00:24Z"
+        ]
+      },
+      "expected": {
+        "deadline_ns": 158000000000,
+        "usable_at_evaluation": true,
+        "decision": "accept"
+      }
+    },
+    {
+      "name": "one_nanosecond_before_deadline_is_usable",
+      "kind": "nearby_response",
+      "inputs": {
+        "request_start_ns": 100000000000,
+        "response_validated_ns": 104000000000,
+        "evaluation_ns": 157999999999,
+        "request_epoch": "synthetic-boot-A",
+        "response_epoch": "synthetic-boot-A",
+        "anchor_context_valid": true,
+        "server_generated_at": "2026-12-14T12:00:22.000000Z",
+        "server_deadline": "2026-12-14T12:01:20.000000Z",
+        "maximum_remaining_s": 60,
+        "reference_server_generated_monotonic_ns": 102000000000
+      },
+      "expected": {
+        "deadline_ns": 158000000000,
+        "usable_at_evaluation": true,
+        "decision": "accept"
+      }
+    },
+    {
+      "name": "exact_deadline_is_expired",
+      "kind": "nearby_response",
+      "inputs": {
+        "request_start_ns": 100000000000,
+        "response_validated_ns": 104000000000,
+        "evaluation_ns": 158000000000,
+        "request_epoch": "synthetic-boot-A",
+        "response_epoch": "synthetic-boot-A",
+        "anchor_context_valid": true,
+        "server_generated_at": "2026-12-14T12:00:22.000000Z",
+        "server_deadline": "2026-12-14T12:01:20.000000Z",
+        "maximum_remaining_s": 60,
+        "reference_server_generated_monotonic_ns": 102000000000
+      },
+      "expected": {
+        "deadline_ns": 158000000000,
+        "usable_at_evaluation": false,
+        "decision": "expired"
+      }
+    },
+    {
+      "name": "one_nanosecond_after_deadline_is_expired",
+      "kind": "nearby_response",
+      "inputs": {
+        "request_start_ns": 100000000000,
+        "response_validated_ns": 104000000000,
+        "evaluation_ns": 158000000001,
+        "request_epoch": "synthetic-boot-A",
+        "response_epoch": "synthetic-boot-A",
+        "anchor_context_valid": true,
+        "server_generated_at": "2026-12-14T12:00:22.000000Z",
+        "server_deadline": "2026-12-14T12:01:20.000000Z",
+        "maximum_remaining_s": 60,
+        "reference_server_generated_monotonic_ns": 102000000000
+      },
+      "expected": {
+        "deadline_ns": 158000000000,
+        "usable_at_evaluation": false,
+        "decision": "expired"
+      }
+    },
+    {
+      "name": "slow_response_consumes_full_20s",
+      "kind": "nearby_response",
+      "inputs": {
+        "request_start_ns": 100000000000,
+        "response_validated_ns": 120000000000,
+        "evaluation_ns": 121000000000,
+        "request_epoch": "synthetic-boot-A",
+        "response_epoch": "synthetic-boot-A",
+        "anchor_context_valid": true,
+        "server_generated_at": "2026-12-14T12:00:22.000000Z",
+        "server_deadline": "2026-12-14T12:01:20.000000Z",
+        "maximum_remaining_s": 60,
+        "reference_server_generated_monotonic_ns": 102000000000
+      },
+      "expected": {
+        "deadline_ns": 158000000000,
+        "usable_at_evaluation": true,
+        "decision": "accept"
+      }
+    },
+    {
+      "name": "response_arrives_after_conservative_deadline",
+      "kind": "nearby_response",
+      "inputs": {
+        "request_start_ns": 100000000000,
+        "response_validated_ns": 160000000000,
+        "evaluation_ns": 160000000000,
+        "request_epoch": "synthetic-boot-A",
+        "response_epoch": "synthetic-boot-A",
+        "anchor_context_valid": true,
+        "server_generated_at": "2026-12-14T12:00:22.000000Z",
+        "server_deadline": "2026-12-14T12:01:20.000000Z",
+        "maximum_remaining_s": 60,
+        "reference_server_generated_monotonic_ns": 102000000000
+      },
+      "expected": {
+        "deadline_ns": 158000000000,
+        "usable_at_evaluation": false,
+        "decision": "expired"
+      }
+    },
+    {
+      "name": "asymmetric_network_does_not_use_half_roundtrip",
+      "kind": "nearby_response",
+      "inputs": {
+        "request_start_ns": 100000000000,
+        "response_validated_ns": 104000000000,
+        "evaluation_ns": 157000000000,
+        "request_epoch": "synthetic-boot-A",
+        "response_epoch": "synthetic-boot-A",
+        "anchor_context_valid": true,
+        "server_generated_at": "2026-12-14T12:00:22.000000Z",
+        "server_deadline": "2026-12-14T12:01:20.000000Z",
+        "maximum_remaining_s": 60,
+        "reference_server_generated_monotonic_ns": 100100000000
+      },
+      "expected": {
+        "deadline_ns": 158000000000,
+        "usable_at_evaluation": true,
+        "decision": "accept"
+      }
+    },
+    {
+      "name": "round_submicrosecond_elapsed_time_up_before_subtraction",
+      "kind": "nearby_response",
+      "inputs": {
+        "request_start_ns": 100000000000,
+        "response_validated_ns": 104000000001,
+        "evaluation_ns": 157999999001,
+        "request_epoch": "synthetic-boot-A",
+        "response_epoch": "synthetic-boot-A",
+        "anchor_context_valid": true,
+        "server_generated_at": "2026-12-14T12:00:22.000000Z",
+        "server_deadline": "2026-12-14T12:01:20.000000Z",
+        "maximum_remaining_s": 60,
+        "reference_server_generated_monotonic_ns": 102000000000
+      },
+      "expected": {
+        "deadline_ns": 157999999001,
+        "usable_at_evaluation": false,
+        "decision": "expired"
+      }
+    },
+    {
+      "name": "suspend_counts_and_late_timer_does_not_extend_deadline",
+      "kind": "nearby_response",
+      "inputs": {
+        "request_start_ns": 100000000000,
+        "response_validated_ns": 104000000000,
+        "evaluation_ns": 200000000000,
+        "request_epoch": "synthetic-boot-A",
+        "response_epoch": "synthetic-boot-A",
+        "anchor_context_valid": true,
+        "server_generated_at": "2026-12-14T12:00:22.000000Z",
+        "server_deadline": "2026-12-14T12:01:20.000000Z",
+        "maximum_remaining_s": 60,
+        "reference_server_generated_monotonic_ns": 102000000000,
+        "suspend_interval_ns": [
+          110000000000,
+          199000000000
+        ]
+      },
+      "expected": {
+        "deadline_ns": 158000000000,
+        "usable_at_evaluation": false,
+        "decision": "expired"
+      }
+    },
+    {
+      "name": "monotonic_epoch_changed",
+      "kind": "nearby_response",
+      "inputs": {
+        "request_start_ns": 100000000000,
+        "response_validated_ns": 104000000000,
+        "evaluation_ns": 157000000000,
+        "request_epoch": "synthetic-boot-A",
+        "response_epoch": "synthetic-boot-B",
+        "anchor_context_valid": true,
+        "server_generated_at": "2026-12-14T12:00:22.000000Z",
+        "server_deadline": "2026-12-14T12:01:20.000000Z",
+        "maximum_remaining_s": 60,
+        "reference_server_generated_monotonic_ns": 102000000000
+      },
+      "expected": {
+        "deadline_ns": null,
+        "usable_at_evaluation": false,
+        "decision": "discard"
+      }
+    },
+    {
+      "name": "monotonic_counter_reset",
+      "kind": "nearby_response",
+      "inputs": {
+        "request_start_ns": 100000000000,
+        "response_validated_ns": 99000000000,
+        "evaluation_ns": 157000000000,
+        "request_epoch": "synthetic-boot-A",
+        "response_epoch": "synthetic-boot-A",
+        "anchor_context_valid": true,
+        "server_generated_at": "2026-12-14T12:00:22.000000Z",
+        "server_deadline": "2026-12-14T12:01:20.000000Z",
+        "maximum_remaining_s": 60,
+        "reference_server_generated_monotonic_ns": 102000000000
+      },
+      "expected": {
+        "deadline_ns": null,
+        "usable_at_evaluation": false,
+        "decision": "discard"
+      }
+    },
+    {
+      "name": "process_restart_lost_anchor",
+      "kind": "nearby_response",
+      "inputs": {
+        "request_start_ns": 100000000000,
+        "response_validated_ns": 104000000000,
+        "evaluation_ns": 157000000000,
+        "request_epoch": "synthetic-boot-A",
+        "response_epoch": "synthetic-boot-A",
+        "anchor_context_valid": false,
+        "server_generated_at": "2026-12-14T12:00:22.000000Z",
+        "server_deadline": "2026-12-14T12:01:20.000000Z",
+        "maximum_remaining_s": 60,
+        "reference_server_generated_monotonic_ns": 102000000000
+      },
+      "expected": {
+        "deadline_ns": null,
+        "usable_at_evaluation": false,
+        "decision": "discard"
+      }
+    },
+    {
+      "name": "missing_generated_at_cannot_anchor_nearby",
+      "kind": "nearby_response",
+      "inputs": {
+        "request_start_ns": 100000000000,
+        "response_validated_ns": 104000000000,
+        "evaluation_ns": 157000000000,
+        "request_epoch": "synthetic-boot-A",
+        "response_epoch": "synthetic-boot-A",
+        "anchor_context_valid": true,
+        "server_generated_at": null,
+        "server_deadline": "2026-12-14T12:01:20.000000Z",
+        "maximum_remaining_s": 60,
+        "reference_server_generated_monotonic_ns": 102000000000
+      },
+      "expected": {
+        "deadline_ns": null,
+        "usable_at_evaluation": false,
+        "decision": "discard"
+      }
+    },
+    {
+      "name": "deadline_equal_generated_at_is_already_expired",
+      "kind": "nearby_response",
+      "inputs": {
+        "request_start_ns": 100000000000,
+        "response_validated_ns": 104000000000,
+        "evaluation_ns": 157000000000,
+        "request_epoch": "synthetic-boot-A",
+        "response_epoch": "synthetic-boot-A",
+        "anchor_context_valid": true,
+        "server_generated_at": "2026-12-14T12:00:22.000000Z",
+        "server_deadline": "2026-12-14T12:00:22.000000Z",
+        "maximum_remaining_s": 60,
+        "reference_server_generated_monotonic_ns": 102000000000
+      },
+      "expected": {
+        "deadline_ns": 100000000000,
+        "usable_at_evaluation": false,
+        "decision": "expired"
+      }
+    },
+    {
+      "name": "deadline_before_generated_at_is_already_expired",
+      "kind": "nearby_response",
+      "inputs": {
+        "request_start_ns": 100000000000,
+        "response_validated_ns": 104000000000,
+        "evaluation_ns": 157000000000,
+        "request_epoch": "synthetic-boot-A",
+        "response_epoch": "synthetic-boot-A",
+        "anchor_context_valid": true,
+        "server_generated_at": "2026-12-14T12:00:22.000000Z",
+        "server_deadline": "2026-12-14T12:00:21.000000Z",
+        "maximum_remaining_s": 60,
+        "reference_server_generated_monotonic_ns": 102000000000
+      },
+      "expected": {
+        "deadline_ns": 99000000000,
+        "usable_at_evaluation": false,
+        "decision": "expired"
+      }
+    },
+    {
+      "name": "search_interval_above_confirmed_60s_is_not_trusted",
+      "kind": "nearby_response",
+      "inputs": {
+        "request_start_ns": 100000000000,
+        "response_validated_ns": 104000000000,
+        "evaluation_ns": 157000000000,
+        "request_epoch": "synthetic-boot-A",
+        "response_epoch": "synthetic-boot-A",
+        "anchor_context_valid": true,
+        "server_generated_at": "2026-12-14T12:00:22.000000Z",
+        "server_deadline": "2026-12-14T12:01:23.000000Z",
+        "maximum_remaining_s": 60,
+        "reference_server_generated_monotonic_ns": 102000000000
+      },
+      "expected": {
+        "deadline_ns": null,
+        "usable_at_evaluation": false,
+        "decision": "discard"
+      }
+    },
+    {
+      "name": "presence_interval_above_confirmed_120s_is_not_trusted",
+      "kind": "nearby_response",
+      "inputs": {
+        "request_start_ns": 100000000000,
+        "response_validated_ns": 104000000000,
+        "evaluation_ns": 157000000000,
+        "request_epoch": "synthetic-boot-A",
+        "response_epoch": "synthetic-boot-A",
+        "anchor_context_valid": true,
+        "server_generated_at": "2026-12-14T12:00:22.000000Z",
+        "server_deadline": "2026-12-14T12:02:23.000000Z",
+        "maximum_remaining_s": 120,
+        "reference_server_generated_monotonic_ns": 102000000000
+      },
+      "expected": {
+        "deadline_ns": null,
+        "usable_at_evaluation": false,
+        "decision": "discard"
+      }
+    },
+    {
+      "name": "faster_read_cannot_extend_existing_search_context",
+      "kind": "nearby_response",
+      "inputs": {
+        "request_start_ns": 100000000000,
+        "response_validated_ns": 104000000000,
+        "evaluation_ns": 154000000000,
+        "request_epoch": "synthetic-boot-A",
+        "response_epoch": "synthetic-boot-A",
+        "anchor_context_valid": true,
+        "server_generated_at": "2026-12-14T12:00:22.000000Z",
+        "server_deadline": "2026-12-14T12:01:20.000000Z",
+        "maximum_remaining_s": 60,
+        "reference_server_generated_monotonic_ns": 102000000000,
+        "prior_deadline_ns": 155000000000
+      },
+      "expected": {
+        "deadline_ns": 155000000000,
+        "usable_at_evaluation": true,
+        "decision": "accept"
+      }
+    },
+    {
+      "name": "existing_search_context_cannot_be_revived",
+      "kind": "nearby_response",
+      "inputs": {
+        "request_start_ns": 100000000000,
+        "response_validated_ns": 104000000000,
+        "evaluation_ns": 156000000000,
+        "request_epoch": "synthetic-boot-A",
+        "response_epoch": "synthetic-boot-A",
+        "anchor_context_valid": true,
+        "server_generated_at": "2026-12-14T12:00:22.000000Z",
+        "server_deadline": "2026-12-14T12:01:20.000000Z",
+        "maximum_remaining_s": 60,
+        "reference_server_generated_monotonic_ns": 102000000000,
+        "prior_deadline_ns": 155000000000
+      },
+      "expected": {
+        "deadline_ns": 155000000000,
+        "usable_at_evaluation": false,
+        "decision": "expired"
+      }
+    },
+    {
+      "name": "detail_is_capped_by_search_and_marker_deadlines",
+      "kind": "nearby_response",
+      "inputs": {
+        "request_start_ns": 100000000000,
+        "response_validated_ns": 104000000000,
+        "evaluation_ns": 152000000000,
+        "request_epoch": "synthetic-boot-A",
+        "response_epoch": "synthetic-boot-A",
+        "anchor_context_valid": true,
+        "server_generated_at": "2026-12-14T12:00:22.000000Z",
+        "server_deadline": "2026-12-14T12:01:20.000000Z",
+        "maximum_remaining_s": 60,
+        "reference_server_generated_monotonic_ns": 102000000000,
+        "search_deadline_ns": 154000000000,
+        "marker_deadline_ns": 153000000000
+      },
+      "expected": {
+        "deadline_ns": 153000000000,
+        "usable_at_evaluation": true,
+        "decision": "accept"
+      }
+    },
+    {
+      "name": "detail_is_expired_at_marker_deadline",
+      "kind": "nearby_response",
+      "inputs": {
+        "request_start_ns": 100000000000,
+        "response_validated_ns": 104000000000,
+        "evaluation_ns": 153000000000,
+        "request_epoch": "synthetic-boot-A",
+        "response_epoch": "synthetic-boot-A",
+        "anchor_context_valid": true,
+        "server_generated_at": "2026-12-14T12:00:22.000000Z",
+        "server_deadline": "2026-12-14T12:01:20.000000Z",
+        "maximum_remaining_s": 60,
+        "reference_server_generated_monotonic_ns": 102000000000,
+        "search_deadline_ns": 154000000000,
+        "marker_deadline_ns": 153000000000
+      },
+      "expected": {
+        "deadline_ns": 153000000000,
+        "usable_at_evaluation": false,
+        "decision": "expired"
+      }
+    },
+    {
+      "name": "attempt_without_generated_at_uses_first_login_start",
+      "kind": "replacement_attempt",
+      "inputs": {
+        "first_login_request_start_ns": 100000000000,
+        "response_validated_ns": 104000000000,
+        "evaluation_ns": 159000000000,
+        "request_epoch": "synthetic-boot-A",
+        "response_epoch": "synthetic-boot-A",
+        "anchor_context_valid": true,
+        "original_request_known": true,
+        "server_attempt_ttl_s": 60,
+        "reference_server_created_monotonic_ns": 102000000000,
+        "server_expires_at": "2026-12-14T12:01:00.000000Z",
+        "server_generated_at_present": false
+      },
+      "expected": {
+        "deadline_ns": 160000000000,
+        "usable_at_evaluation": true,
+        "decision": "accept"
+      }
+    },
+    {
+      "name": "repeat_of_same_attempt_does_not_restart_60s",
+      "kind": "replacement_attempt",
+      "inputs": {
+        "first_login_request_start_ns": 100000000000,
+        "response_validated_ns": 130000000000,
+        "evaluation_ns": 159000000000,
+        "request_epoch": "synthetic-boot-A",
+        "response_epoch": "synthetic-boot-A",
+        "anchor_context_valid": true,
+        "original_request_known": true,
+        "server_attempt_ttl_s": 60,
+        "reference_server_created_monotonic_ns": 102000000000,
+        "server_expires_at": "2026-12-14T12:01:00.000000Z",
+        "server_generated_at_present": false,
+        "repeated_request_start_ns": 120000000000
+      },
+      "expected": {
+        "deadline_ns": 160000000000,
+        "usable_at_evaluation": true,
+        "decision": "accept"
+      }
+    },
+    {
+      "name": "attempt_is_expired_at_exact_local_deadline",
+      "kind": "replacement_attempt",
+      "inputs": {
+        "first_login_request_start_ns": 100000000000,
+        "response_validated_ns": 104000000000,
+        "evaluation_ns": 160000000000,
+        "request_epoch": "synthetic-boot-A",
+        "response_epoch": "synthetic-boot-A",
+        "anchor_context_valid": true,
+        "original_request_known": true,
+        "server_attempt_ttl_s": 60,
+        "reference_server_created_monotonic_ns": 102000000000,
+        "server_expires_at": "2026-12-14T12:01:00.000000Z",
+        "server_generated_at_present": false
+      },
+      "expected": {
+        "deadline_ns": 160000000000,
+        "usable_at_evaluation": false,
+        "decision": "expired"
+      }
+    },
+    {
+      "name": "conflict_response_can_arrive_too_late_to_confirm",
+      "kind": "replacement_attempt",
+      "inputs": {
+        "first_login_request_start_ns": 100000000000,
+        "response_validated_ns": 161000000000,
+        "evaluation_ns": 161000000000,
+        "request_epoch": "synthetic-boot-A",
+        "response_epoch": "synthetic-boot-A",
+        "anchor_context_valid": true,
+        "original_request_known": true,
+        "server_attempt_ttl_s": 60,
+        "reference_server_created_monotonic_ns": 102000000000,
+        "server_expires_at": "2026-12-14T12:01:00.000000Z",
+        "server_generated_at_present": false
+      },
+      "expected": {
+        "deadline_ns": 160000000000,
+        "usable_at_evaluation": false,
+        "decision": "expired"
+      }
+    },
+    {
+      "name": "attempt_without_original_request_anchor_is_discarded",
+      "kind": "replacement_attempt",
+      "inputs": {
+        "first_login_request_start_ns": 100000000000,
+        "response_validated_ns": 104000000000,
+        "evaluation_ns": 159000000000,
+        "request_epoch": "synthetic-boot-A",
+        "response_epoch": "synthetic-boot-A",
+        "anchor_context_valid": true,
+        "original_request_known": false,
+        "server_attempt_ttl_s": 60,
+        "reference_server_created_monotonic_ns": 102000000000,
+        "server_expires_at": "2026-12-14T12:01:00.000000Z",
+        "server_generated_at_present": false
+      },
+      "expected": {
+        "deadline_ns": null,
+        "usable_at_evaluation": false,
+        "decision": "discard"
+      }
+    },
+    {
+      "name": "wall_clock_change_cannot_revive_confirmation",
+      "kind": "replacement_attempt",
+      "inputs": {
+        "first_login_request_start_ns": 100000000000,
+        "response_validated_ns": 104000000000,
+        "evaluation_ns": 170000000000,
+        "request_epoch": "synthetic-boot-A",
+        "response_epoch": "synthetic-boot-A",
+        "anchor_context_valid": true,
+        "original_request_known": true,
+        "server_attempt_ttl_s": 60,
+        "reference_server_created_monotonic_ns": 102000000000,
+        "server_expires_at": "2026-12-14T12:01:00.000000Z",
+        "server_generated_at_present": false,
+        "device_wall_clock_readings": [
+          "2026-12-14T12:00:02Z",
+          "2026-12-14T11:00:00Z"
+        ]
+      },
+      "expected": {
+        "deadline_ns": 160000000000,
+        "usable_at_evaluation": false,
+        "decision": "expired"
+      }
+    },
+    {
+      "name": "monotonic_counter_reset_after_response",
+      "kind": "nearby_response",
+      "inputs": {
+        "request_start_ns": 100000000000,
+        "response_validated_ns": 104000000000,
+        "evaluation_ns": 103000000000,
+        "request_epoch": "synthetic-boot-A",
+        "response_epoch": "synthetic-boot-A",
+        "anchor_context_valid": true,
+        "server_generated_at": "2026-12-14T12:00:22.000000Z",
+        "server_deadline": "2026-12-14T12:01:20.000000Z",
+        "maximum_remaining_s": 60,
+        "reference_server_generated_monotonic_ns": 102000000000
+      },
+      "expected": {
+        "deadline_ns": null,
+        "usable_at_evaluation": false,
+        "decision": "discard"
+      }
+    }
+  ]
+}

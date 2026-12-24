@@ -1,0 +1,5 @@
+{
+  "nearby_notifications": {
+    "minimum_interval_seconds": 600
+  }
+}
