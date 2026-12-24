@@ -98,9 +98,12 @@ by CI can otherwise have a different default from the same commit tagged stable.
 This affected the previous reference's manifest and is fixed in the source.
 Do not override this setting on the command line when reproducing the release.
 
-The new release identity and manifest fix are being checked in
-[merge request 64027](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/64027).
-The release's validation.json records the actual completed checks. Official
-catalog inclusion still requires F-Droid maintainer review. Do not use the
+All nine jobs in [F-Droid CI pipeline 3245307364](https://gitlab.com/roere/fdroiddata/-/pipelines/3245307364)
+passed for metadata commit 0772791736ec81dca71780f4bfe1584d0a7a5e0f.
+The independent clean build successfully verified against the signed reference
+and its allowed production certificate; the actual APK policy check also passed.
+The release's validation.json records the completed checks and test limits.
+[Merge request 64027](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/64027)
+still awaits maintainer review and official catalog inclusion. Do not use the
 Google-enabled Cloud APK as a reference binary. Binaries and
-AllowedAPKSigningKeys retain the new production certificate for future builds.
+AllowedAPKSigningKeys retain the production certificate for future builds.

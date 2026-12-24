@@ -26,7 +26,10 @@ Starting with 0.1.45+46, releases use a new production signing certificate.
 Users of earlier versions must uninstall once and install the new APK, then
 sign in again. This deletes local app data; server accounts remain. Future
 versions retain the new certificate. See the release validation report for
-completed build checks; official catalog review remains pending.
+completed build checks. All nine jobs in
+[F-Droid CI](https://gitlab.com/roere/fdroiddata/-/pipelines/3245307364) passed,
+including independent reference reproduction and the production-certificate
+APK check; official catalog review remains pending.
 
 ## Build and privacy
 
