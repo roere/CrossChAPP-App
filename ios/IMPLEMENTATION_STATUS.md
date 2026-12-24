@@ -5,7 +5,7 @@ Versionsnummern mit Android gleich halten. Der bisherige Aufschub ist damit
 aufgehoben. Nutzer bestätigt anschließend: weiterhin kein Mac und kein
 Apple-Zugang vorhanden; ein eingerichteter macOS-CI-Zugang ist ebenfalls nicht
 verfügbar.
-Aktueller gemeinsamer Quellstand: **0.1.44+45**, ausschließlich aus `pubspec.yaml`.
+Gemeinsame Versionsnummer und Buildnummer kommen ausschließlich aus `pubspec.yaml`.
 
 Neu vorbereitete native Anbindungen, hier noch nicht kompiliert oder ausgeführt:
 
