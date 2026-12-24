@@ -18,8 +18,11 @@ encrypted end-to-end traffic. Contact import opens the system contact handler;
 calling opens the telephone app. Real radio behavior depends on actual devices.
 
 The F-Droid build omits Google Nearby and the external Cloud update mechanism.
-It uses the same package ID and shared version source as the regular build.
-It is currently an unsigned LOCAL CANDIDATE, not an available official release.
+It uses the same package ID, shared version source and developer certificate as
+the regular build. A signed Google-free reference APK and the submission recipe
+are available in [release 0.1.44](https://github.com/roere/CrossChAPP-App/releases/tag/v0.1.44).
+Two independent local builds and F-Droid's signature-copy verification pass.
+Official catalog review and official build-server verification remain pending.
 
 ## Build and privacy
 
