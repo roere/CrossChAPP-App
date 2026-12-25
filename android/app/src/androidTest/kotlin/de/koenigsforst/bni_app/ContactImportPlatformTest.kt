@@ -84,7 +84,7 @@ class ContactImportPlatformTest {
             var saveRequested=false
             waitFor("System importer writes the synthetic contact"){
                 if(!saveRequested){
-                    click("Device only","Nur auf dem Gerät")
+                    click("Device only","Nur auf dem Gerät","Device","Gerät")
                     saveRequested=click("Import","Importieren","Save","Speichern","Save contact","Kontakt speichern")
                 }
                 ids(name).isNotEmpty()
@@ -131,12 +131,16 @@ class ContactImportPlatformTest {
     @Test fun systemImporterSavesAllChapterContactsFromOneFile(){
         val names=listOf("CrossChAPP Batch Test 20261225 Alex","CrossChAPP Batch Test 20261225 Kim")
         assertTrue(names.all{ids(it).isEmpty()})
-        val batch=ChapterContactPayload("Synthetic Chapter","import",names.map{payload(it)})
+        // Distinct contact details keep Android's unrelated duplicate aggregation out of this check.
+        val batch=ChapterContactPayload("Synthetic Chapter","import",names.mapIndexed{index,name->
+            val contact=payload(name)
+            contact.copy(fields=contact.fields+mapOf("phone" to "+49 123 100${index+1}","email" to "batch-$index@example.org"))
+        })
         val document=batch.encode(LocalProfilePhotoSource.Companion::thumbnail)
         context.startActivity(ContactImportIntent.createDocument(context,document).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         try {
             waitFor("System importer writes every chapter contact") {
-                click("Device only","Nur auf dem Gerät")
+                click("Device only","Nur auf dem Gerät","Device","Gerät")
                 click("Import all vCard files","Alle vCard-Dateien importieren")
                 click("Import","Importieren","Save","Speichern","OK")
                 names.all{ids(it).size==1}
