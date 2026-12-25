@@ -159,6 +159,7 @@ internal class LocalRadioExchange(private val context:Context,
         @Volatile var remoteId:String?=null;private set
         @Volatile private var photoCapable=false
         @Volatile private var statusCapable=false
+        @Volatile private var markerStatusCapable=false
         private var photoRequest:String?=null
         private var photoResult:CompletableFuture<LocalProfilePhoto>?=null
         private var queryId=0
@@ -181,7 +182,7 @@ internal class LocalRadioExchange(private val context:Context,
             val person=LocalRadioCredentials.identity(cert)
             require(person.getString("peer_id")!=material.identity.getString("peer_id"))
             identity=person
-            emit(JSONObject().put("type","hello").put("id",ownId).put("photo_version",1).put("status_version",1).put("mesh_version",if(channel!="mesh" && choices.mesh && meshSupported)1 else 0))
+            emit(JSONObject().put("type","hello").put("id",ownId).put("photo_version",1).put("status_version",1).put("marker_status_version",1).put("mesh_version",if(channel!="mesh" && choices.mesh && meshSupported)1 else 0))
         }
         @Synchronized fun tick() {
             if(!hello)return
@@ -209,6 +210,7 @@ internal class LocalRadioExchange(private val context:Context,
                     remoteId=other;hello=true;lastResponse=SystemClock.elapsedRealtimeNanos()
                     photoCapable=json.optInt("photo_version")==1
                     statusCapable=json.optInt("status_version")==1
+                    markerStatusCapable=json.optInt("marker_status_version")==1
                     meshCapable=json.optInt("mesh_version")==1
                     if(!preferred(this)){close();return}
                     MemberSearchRuntime.verified(other,channel,person,connectionId)
@@ -222,7 +224,7 @@ internal class LocalRadioExchange(private val context:Context,
                         reply.put("age_ms",(now-fix.elapsedRealtimeNanos+999999)/1000000).put("latitude",fix.latitude).put("longitude",fix.longitude)
                             .put("accuracy",fix.accuracy.toDouble()).put("observed_at",PresenceWire.wireTime(fix.time))
                     }
-                    emit(reply)
+                    emit(ProfileStatusWire.marker(reply,LocalProfileStatus(context).read(session.account),markerStatusCapable))
                 }
                 "fix"->{
                     require(hello);val started=queries.remove(json.getInt("request"))?:return
@@ -234,7 +236,8 @@ internal class LocalRadioExchange(private val context:Context,
                     require(PresenceWire.freshFix(latitude,longitude,accuracy,age*1000000L+now-started))
                     val expiry=LocalRadioFreshness.deadline(started,now,age)
                     require(expiry>now)
-                    MemberSearchRuntime.position(requireNotNull(remoteId),channel,latitude,longitude,accuracy,json.getString("observed_at"),expiry,connectionId)
+                    MemberSearchRuntime.position(requireNotNull(remoteId),channel,latitude,longitude,accuracy,json.getString("observed_at"),expiry,connectionId,
+                        ProfileStatusWire.markerStatus(json,markerStatusCapable))
                     responded()
                     RadioDiagnostics.event(channel,"gps_received",remoteId?:"")
                 }

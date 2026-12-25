@@ -13,6 +13,11 @@ IconData accountStatusIcon(String name) => switch (name) {
   _ => Icons.info_outline,
 };
 
+AccountStatusOption? accountStatusOption(String? value) =>
+    LocalAccountStatusSource.options
+        .where((option) => option.id == value)
+        .firstOrNull;
+
 /// A read-only profile value. Missing legacy/unauthorized values stay absent.
 class MemberStatus extends StatefulWidget {
   const MemberStatus({
@@ -20,10 +25,12 @@ class MemberStatus extends StatefulWidget {
     required this.memberId,
     this.value,
     this.load,
+    this.leading,
   });
   final String memberId;
   final String? value;
   final Future<String?> Function()? load;
+  final Widget? leading;
   @override
   State<MemberStatus> createState() => _MemberStatusState();
 }
@@ -40,7 +47,8 @@ class _MemberStatusState extends State<MemberStatus> {
   @override
   void didUpdateWidget(MemberStatus oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.memberId != widget.memberId) {
+    if (oldWidget.memberId != widget.memberId ||
+        oldWidget.value != widget.value) {
       _loaded = null;
       unawaited(_read());
     }
@@ -60,28 +68,57 @@ class _MemberStatusState extends State<MemberStatus> {
   @override
   Widget build(BuildContext context) {
     final id = widget.value ?? _loaded;
-    final option = LocalAccountStatusSource.options
-        .where((option) => option.id == id)
-        .firstOrNull;
-    if (option == null) return const SizedBox.shrink();
+    final option = accountStatusOption(id);
+    if (option == null) return widget.leading ?? const SizedBox.shrink();
     final strings = AppLocalizations.of(context);
-    return Padding(
+    final colors = Theme.of(context).colorScheme;
+    final badge = Container(
       key: const ValueKey('memberStatus'),
-      padding: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerHighest.withValues(alpha: .65),
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: .06),
+            blurRadius: 3,
+            offset: const Offset(0, 1),
+          ),
+        ],
+      ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Text(strings.accountStatusLabel),
+          Icon(accountStatusIcon(option.icon), size: 20),
           const SizedBox(width: 8),
-          Icon(accountStatusIcon(option.icon)),
-          const SizedBox(width: 8),
-          Expanded(
+          Flexible(
             child: Text(
               strings.catalog.text(strings.localeName, option.labelKey),
             ),
           ),
         ],
       ),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (widget.leading != null &&
+            constraints.maxWidth >= 320 &&
+            MediaQuery.textScalerOf(context).scale(14) <= 21) {
+          return Row(
+            children: [
+              Flexible(flex: 3, child: widget.leading!),
+              const SizedBox(width: 12),
+              Flexible(flex: 2, child: badge),
+            ],
+          );
+        }
+        return Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [if (widget.leading != null) widget.leading!, badge],
+        );
+      },
     );
   }
 }

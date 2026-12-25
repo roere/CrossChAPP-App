@@ -203,6 +203,53 @@ void main() {
         await tester.pumpWidget(const SizedBox());
       },
     );
+    testWidgets(
+      'Each known status replaces the single pin silhouette without loading profiles',
+      (tester) async {
+        await initialise();
+        for (final (status, icon) in [
+          ('available', Icons.check_circle_outline),
+          ('coffee', Icons.local_cafe_outlined),
+          ('one_to_one', Icons.people_outline),
+          ('later', Icons.schedule),
+        ]) {
+          final row = nearbyMember(
+            now: now,
+            clock: clock,
+            availabilityStatus: status,
+          );
+          await start(tester, [row.withExpiry(row.expiry)]);
+          expect(find.byIcon(icon), findsOneWidget);
+          expect(find.byIcon(Icons.person), findsNothing);
+          expect(api.profiles, 0);
+          final layer = tester.widget<MarkerLayer>(find.byType(MarkerLayer));
+          expect(
+            layer.markers.single.point,
+            LatLng(row.latitude, row.longitude),
+          );
+          expect(
+            tester.getSize(find.byKey(ValueKey('nearbyMarker-${row.id}'))),
+            const Size(44, 48),
+          );
+        }
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+    testWidgets(
+      'Unknown or absent status keeps a neutral pin and never invents availability',
+      (tester) async {
+        await initialise();
+        for (final status in [null, 'future_status']) {
+          await start(tester, [
+            nearbyMember(now: now, clock: clock, availabilityStatus: status),
+          ]);
+          expect(find.byIcon(Icons.person), findsOneWidget);
+          expect(find.byIcon(Icons.check_circle_outline), findsNothing);
+          expect(api.profiles, 0);
+        }
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
     testWidgets('Cluster zooms to separate pins without fetching profiles', (
       tester,
     ) async {

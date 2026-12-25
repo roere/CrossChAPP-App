@@ -211,11 +211,58 @@ void main() {
       expect(r.body, isNot(contains('profile_ticket')));
     }
     expect(requests[1].headers['X-BNI-Nearby-Control'], state.control);
+    expect(requests[2].headers['X-CrossChAPP-Marker-Status'], '1');
     expect(jsonDecode(requests[1].body)['lease_id'], isNull);
     expect(jsonDecode(requests[1].body)['operation'], 'activate');
     expect(requests[3].headers['X-BNI-Nearby-Search'], found.id);
     expect(requests[3].body, isEmpty);
     expect(requests[4].body, isEmpty);
+  });
+  test('Optional marker status accepts old responses and preserves valid status through expiry anchoring', () async {
+    final clock = FakeNearbyClock();
+    Object? value;
+    var include = false;
+    final api = HttpNearbyApi(
+      clock: clock,
+      clientFactory: () => MockClient((r) async {
+        final body = example('invisible_searcher_one_visible_person');
+        if (include) body['members'][0]['availability_status'] = value;
+        return http.Response(jsonEncode(body), 200, headers: privateHeaders);
+      }),
+    );
+    final p = point(DateTime.utc(2026, 12, 14, 12));
+    expect(
+      (await api.search(
+        testSessionToken,
+        p,
+        1000,
+      )).members.single.availabilityStatus,
+      isNull,
+    );
+    include = true;
+    for (final status in [
+      null,
+      'available',
+      'coffee',
+      'one_to_one',
+      'later',
+      'future_status',
+    ]) {
+      value = status;
+      final member = (await api.search(
+        testSessionToken,
+        p,
+        1000,
+      )).members.single;
+      expect(member.withExpiry(member.expiry).availabilityStatus, status);
+    }
+    for (final invalid in [true, 1, 'Coffee', 'coffee\n']) {
+      value = invalid;
+      await expectLater(
+        api.search(testSessionToken, p, 1000),
+        throwsA(nearbyFailure(NearbyFailure.invalidResponse)),
+      );
+    }
   });
   test(
     'All successful r3 Nearby responses are accepted by the real client',

@@ -4,9 +4,12 @@ The availability choice in My Account is stored in the application's private
 support directory, separately for each canonical account ID. Only a schema
 version, account ID and status ID are saved. The option list is currently bundled;
 the selected ID is synchronized over authenticated HTTPS to AppBase and exposed
-only after the corresponding profile authorization. Opening an authenticated local
-profile also transfers the current status over its existing TLS connection, when
-both peers support the optional extension. Older peers keep the unchanged card
+in authorized profiles and current, consented Nearby search results. The optional
+marker status uses the existing search authorization and expiry checks, with no
+automatic full-profile fetch. Compatible local peers also include it in their
+existing authenticated position response, expiring with that position; opening
+a local profile transfers its current status over the same TLS connection.
+Each extension is negotiated separately. Older peers keep the unchanged card
 format; no status is inferred for them. Offline choices remain local and retry on
 resume or the one-minute poll. This adds no location publication. Account-menu photos
 reuse the existing owner-bound portrait cache. Map captions reuse already received

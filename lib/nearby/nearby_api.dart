@@ -62,10 +62,12 @@ class NearbyMember {
     this.peerId,
     this.local = false,
     this.channels = const {},
+    this.availabilityStatus,
   });
   final String? peerId;
   final bool local;
   final Set<String> channels;
+  final String? availabilityStatus;
   final String id, name, chapterId, chapterName;
   final double latitude, longitude, accuracy;
   final DateTime observedAt, expiresAt;
@@ -79,6 +81,7 @@ class NearbyMember {
         peerId: peerId,
         local: local,
         channels: via ?? channels,
+        availabilityStatus: availabilityStatus,
         id: id,
         name: name,
         chapterId: chapterId,
@@ -323,7 +326,10 @@ class HttpNearbyApi implements NearbyApi {
       token,
       'POST',
       'search',
-      headers: const {'X-BNI-Nearby-Peer-Ids': '1'},
+      headers: const {
+        'X-BNI-Nearby-Peer-Ids': '1',
+        'X-CrossChAPP-Marker-Status': '1',
+      },
       body: {..._point(p), 'radius_m': radius},
     );
     try {
@@ -364,7 +370,12 @@ class HttpNearbyApi implements NearbyApi {
           'observed_at',
           'expires_at',
           if (row.containsKey('peer_id')) 'peer_id',
+          if (row.containsKey('availability_status')) 'availability_status',
         });
+        final availability = row['availability_status'];
+        if (availability != null && !validAvailabilityStatus(availability)) {
+          throw const FormatException('invalid_availability_status');
+        }
         final peerId = row['peer_id'];
         if (peerId != null &&
             (peerId is! String ||
@@ -399,6 +410,7 @@ class HttpNearbyApi implements NearbyApi {
             id: opaqueId(row['id']),
             peerId: peerId as String?,
             channels: const {'server'},
+            availabilityStatus: availability as String?,
             name: boundedText(row['full_name']),
             chapterId: chapter.$1,
             chapterName: chapter.$2,

@@ -140,14 +140,14 @@ class MemberProfileDetails extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 20),
-        SelectableText(
-          member.name,
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
         MemberStatus(
           memberId: member.id,
           value: member.availabilityStatus,
           load: loadStatus,
+          leading: SelectableText(
+            member.name,
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
         ),
         for (final (label, value) in [
           (strings.memberCompany, member.company),

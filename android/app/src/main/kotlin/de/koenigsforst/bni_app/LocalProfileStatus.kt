@@ -15,6 +15,11 @@ internal object ProfileStatusWire {
         }
     fun read(json:JSONObject,capable:Boolean):RadioProfile = RadioProfile(json.getString("card"),
         if(capable && !json.isNull("availability_status"))valid(json.optString("availability_status")) else null)
+    fun marker(json:JSONObject,status:String?,capable:Boolean):JSONObject = json.also {
+        if(capable)it.put("availability_status",valid(status)?:JSONObject.NULL)
+    }
+    fun markerStatus(json:JSONObject,capable:Boolean):String? =
+        if(capable)valid(json.opt("availability_status") as? String) else null
 }
 internal class LocalProfileStatus(private val context:Context) {
     private val prefs get()=context.getSharedPreferences("crosschapp-availability",Context.MODE_PRIVATE)

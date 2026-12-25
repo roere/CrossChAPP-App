@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../map/device_location.dart';
 import '../members/appbase_api.dart';
+import '../members/account_status_api.dart';
 import '../members/member_profiles.dart';
 import '../members/members_controller.dart';
 import 'nearby_api.dart';
@@ -150,6 +151,10 @@ class NearbyController extends ChangeNotifier {
             peerId: id,
             local: true,
             channels: channels,
+            availabilityStatus:
+                validAvailabilityStatus(peer['availabilityStatus'])
+                ? peer['availabilityStatus'] as String
+                : null,
             name: peer['name'] as String,
             chapterId: peer['chapterId'] as String,
             chapterName: peer['chapterName'] as String,

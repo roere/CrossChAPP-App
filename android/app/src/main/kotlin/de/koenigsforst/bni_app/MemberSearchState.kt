@@ -149,12 +149,15 @@ internal object MemberSearchRuntime {
         peer.identity=identity;peer.statuses[channel]="authenticated";peer.connected[channel]=SystemClock.elapsedRealtime();peer.owners[channel]=owner
         peerChanged?.invoke()
     }
-    @Synchronized fun position(id:String,channel:String,latitude:Double,longitude:Double,accuracy:Double,observed:String,expiry:Long,owner:String?=null) {
+    @Synchronized fun position(id:String,channel:String,latitude:Double,longitude:Double,accuracy:Double,observed:String,expiry:Long,owner:String?=null,availabilityStatus:String?=null) {
         val peer=peers[id]?:return
         if(peer.statuses[channel]!="authenticated")return
         if(owner!=null && peer.owners[channel]!=owner)return
-        peer.fixes[channel]=mapOf("latitude" to latitude,"longitude" to longitude,"accuracy" to accuracy,
-            "observedAt" to observed,"expiresNanos" to expiry)
+        peer.fixes[channel]=buildMap {
+            put("latitude",latitude);put("longitude",longitude);put("accuracy",accuracy)
+            put("observedAt",observed);put("expiresNanos",expiry)
+            ProfileStatusWire.valid(availabilityStatus)?.let {put("availabilityStatus",it)}
+        }
     }
     @Synchronized fun stage(id:String,channel:String,status:String) {
         peers[id]?.let { if(it.statuses[channel]!="authenticated")it.statuses[channel]=status }

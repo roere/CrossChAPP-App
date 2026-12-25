@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/app_strings.dart';
 import '../members/member_photo.dart';
 import '../members/member_profiles.dart';
+import '../members/member_status.dart';
 import '../members/member_directory_widgets.dart';
 import '../settings/member_search.dart';
 import 'nearby_api.dart';
@@ -259,7 +260,9 @@ class NearbyMarkers extends StatelessWidget {
                       }
                     },
                     child: group.members.length == 1
-                        ? const _PersonPin()
+                        ? _PersonPin(
+                            status: group.members.single.availabilityStatus,
+                          )
                         : DecoratedBox(
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
@@ -294,20 +297,28 @@ class NearbyMarkers extends StatelessWidget {
 }
 
 class _PersonPin extends StatelessWidget {
-  const _PersonPin();
+  const _PersonPin({this.status});
+  final String? status;
   @override
-  Widget build(BuildContext context) => const Stack(
-    children: [
-      Positioned.fill(child: CustomPaint(painter: _PersonPinPainter())),
-      Positioned(
-        top: 7,
-        left: 11,
-        width: 22,
-        height: 22,
-        child: Icon(Icons.person, color: Colors.white, size: 22),
-      ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final option = accountStatusOption(status);
+    return Stack(
+      children: [
+        const Positioned.fill(child: CustomPaint(painter: _PersonPinPainter())),
+        Positioned(
+          top: 7,
+          left: 11,
+          width: 22,
+          height: 22,
+          child: Icon(
+            option == null ? Icons.person : accountStatusIcon(option.icon),
+            color: Colors.white,
+            size: 22,
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _PersonPinPainter extends CustomPainter {

@@ -173,11 +173,68 @@ void main() {
       );
       await tester.pumpWidget(app('coffee'));
       await tester.pumpAndSettle();
-      expect(find.text('Status:'), findsOneWidget);
+      expect(find.text('Status:'), findsNothing);
       expect(find.text('Zeit für einen Kaffee'), findsOneWidget);
       expect(find.byIcon(Icons.local_cafe_outlined), findsOneWidget);
+      final badge = tester.widget<Container>(
+        find.byKey(const ValueKey('memberStatus')),
+      );
+      expect((badge.decoration! as BoxDecoration).color, isNotNull);
       await tester.pumpWidget(app(null));
       await tester.pumpAndSettle();
+      expect(find.text('Status:'), findsNothing);
+    },
+  );
+  testWidgets(
+    'Status stays beside the name when it fits and wraps on narrow screens',
+    (tester) async {
+      Widget app(double width, double scale) => MaterialApp(
+        locale: const Locale('de'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: width,
+              child: MediaQuery(
+                data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+                child: const MemberStatus(
+                  memberId: 'fixture',
+                  value: 'later',
+                  leading: Text('René Röderstein'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(app(700, 1));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getCenter(find.text('René Röderstein')).dy,
+        closeTo(
+          tester.getCenter(find.byKey(const ValueKey('memberStatus'))).dy,
+          2,
+        ),
+      );
+      await tester.pumpWidget(app(360, 1));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getCenter(find.text('René Röderstein')).dy,
+        closeTo(
+          tester.getCenter(find.byKey(const ValueKey('memberStatus'))).dy,
+          2,
+        ),
+      );
+      await tester.pumpWidget(app(240, 2));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getTopLeft(find.byKey(const ValueKey('memberStatus'))).dy,
+        greaterThan(tester.getBottomLeft(find.text('René Röderstein')).dy),
+      );
+      expect(find.text('Kontaktier mich gerne später'), findsOneWidget);
       expect(find.text('Status:'), findsNothing);
     },
   );

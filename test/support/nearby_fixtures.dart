@@ -29,6 +29,7 @@ NearbyMember nearbyMember({
   String chapterName = 'Anderes Chapter',
   NearbyClock? clock,
   double accuracy = 20,
+  String? availabilityStatus,
 }) {
   final time = now ?? DateTime.now().toUtc();
   return NearbyMember(
@@ -39,6 +40,7 @@ NearbyMember nearbyMember({
     latitude: latitude,
     longitude: longitude,
     accuracy: accuracy,
+    availabilityStatus: availabilityStatus,
     observedAt: time,
     expiresAt: time.add(const Duration(seconds: 120)),
     expiry: fixtureDeadline(clock ?? NearbyClock.system, 120),

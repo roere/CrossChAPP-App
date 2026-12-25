@@ -4,6 +4,23 @@ import org.junit.Assert.*
 import org.junit.Test
 class ProfileStatusWireTest {
     private val card="{\"schema_version\":1,\"name\":\"Synthetic\"}"
+    @Test fun legacyFixDoesNotAcquireStatusFromProfileCapability(){
+        val fix=JSONObject().put("type","fix").put("request",7)
+        assertEquals(setOf("type","request"),ProfileStatusWire.marker(fix,"coffee",false).keys().asSequence().toSet())
+        assertNull(ProfileStatusWire.markerStatus(JSONObject().put("availability_status","coffee"),false))
+    }
+    @Test fun negotiatedFixCarriesCurrentStatusWithoutRequiringAProfile(){
+        for(status in listOf("available","coffee","one_to_one","later")){
+            val fix=ProfileStatusWire.marker(JSONObject().put("request",7),status,true)
+            assertEquals(7,fix.getInt("request"));assertEquals(status,ProfileStatusWire.markerStatus(fix,true))
+        }
+    }
+    @Test fun absentOrMalformedMarkerStatusCannotBecomeAnInventedValue(){
+        assertNull(ProfileStatusWire.markerStatus(JSONObject(),true))
+        assertNull(ProfileStatusWire.markerStatus(ProfileStatusWire.marker(JSONObject(),null,true),true))
+        assertNull(ProfileStatusWire.markerStatus(ProfileStatusWire.marker(JSONObject(),"coffee\n",true),true))
+        assertNull(ProfileStatusWire.markerStatus(JSONObject().put("availability_status",true),true))
+    }
     @Test fun legacyResponseHasExactlyThePreviousFields(){
         val json=ProfileStatusWire.response(card,"coffee",false)
         assertEquals(setOf("type","card"),json.keys().asSequence().toSet())

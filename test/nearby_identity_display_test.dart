@@ -133,6 +133,27 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+  testWidgets(
+    'Only fresh authenticated local fixes supply the marker status, and absent values clear it',
+    (tester) async {
+      await start(tester, []);
+      await update(tester, [
+        {...peer(), 'availabilityStatus': 'coffee'},
+      ]);
+      expect(nearby.members.single.availabilityStatus, 'coffee');
+      await update(tester, [peer()]);
+      expect(nearby.members.single.availabilityStatus, isNull);
+      await update(tester, [
+        {
+          ...peer(),
+          'availabilityStatus': 'later',
+          'status': {'bluetooth': 'discovered'},
+        },
+      ]);
+      expect(nearby.members, isEmpty);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   testWidgets(
     'Additional unknown aliases remain devices until authenticated and disappear on expiry',
