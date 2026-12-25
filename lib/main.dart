@@ -18,6 +18,7 @@ import 'nearby/nearby_api.dart';
 import 'nearby/nearby_controller.dart';
 import 'members/appbase_api.dart';
 import 'members/account_page.dart';
+import 'members/account_status_sync.dart';
 import 'members/member_photo.dart';
 import 'local_connect/self_profile.dart';
 import 'members/members_controller.dart';
@@ -200,6 +201,7 @@ class _BniHomePageState extends State<BniHomePage> with WidgetsBindingObserver {
   late final AppUpdateService _updates;
   late final AppSettingsStore _settings;
   late final MembersController _members;
+  final _accountStatus = AccountStatusSync();
   late final ChapterDirectoryController _chapterDirectory;
   late final ChaptersController _chapters;
   Timer? _chapterTimer;
@@ -265,6 +267,7 @@ class _BniHomePageState extends State<BniHomePage> with WidgetsBindingObserver {
   }
 
   void _membersChanged() {
+    _accountStatus.updateSession(_members.session);
     if (_membersFrameScheduled || !mounted) return;
     _membersFrameScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -280,6 +283,7 @@ class _BniHomePageState extends State<BniHomePage> with WidgetsBindingObserver {
     _nearby.setForeground(_foreground);
     _chapterDirectory.setForeground(_foreground);
     if (_foreground) {
+      unawaited(_accountStatus.sync());
       unawaited(_search.resume());
       if (widget.chapters.isEmpty) unawaited(_chapters.refresh());
       unawaited(_checkUpdates());
@@ -368,6 +372,7 @@ class _BniHomePageState extends State<BniHomePage> with WidgetsBindingObserver {
         loginStore: widget.loginStore ?? AndroidLoginStore(),
         onOpenChapter: () => _openChapter(replace: true),
         loadOwnProfile: () => _members.loadOwnProfile(AppBaseSelfProfile()),
+        statusStore: _accountStatus,
       ),
     );
     if (replace) {
@@ -449,6 +454,7 @@ class _BniHomePageState extends State<BniHomePage> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _accountStatus.dispose();
     _search.dispose();
     _nearby.dispose();
     _chapterDirectory.dispose();

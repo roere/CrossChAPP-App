@@ -3,7 +3,12 @@
 The availability choice in My Account is stored in the application's private
 support directory, separately for each canonical account ID. Only a schema
 version, account ID and status ID are saved. The option list is currently bundled;
-no status is sent to AppBase, nearby devices or other people. Account-menu photos
+the selected ID is synchronized over authenticated HTTPS to AppBase and exposed
+only after the corresponding profile authorization. Opening an authenticated local
+profile also transfers the current status over its existing TLS connection, when
+both peers support the optional extension. Older peers keep the unchanged card
+format; no status is inferred for them. Offline choices remain local and retry on
+resume or the one-minute poll. This adds no location publication. Account-menu photos
 reuse the existing owner-bound portrait cache. Map captions reuse already received
 discovery and chapter data without loading additional member profiles.
 

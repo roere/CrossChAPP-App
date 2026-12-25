@@ -240,5 +240,6 @@ class _MembersPageState extends State<MembersPage> with WidgetsBindingObserver {
       MemberProfileDetails(
         member: member,
         loadPhoto: widget.controller.loadPhoto,
+        loadStatus: () => widget.controller.loadAvailability(member),
       );
 }

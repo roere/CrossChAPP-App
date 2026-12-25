@@ -177,6 +177,7 @@ class MemberSearchService : Service(), LocationListener {
         fun updateDiagnostics(){instance?.let{RadioDiagnostics.state("identity",it.exchange.diagnosticState())}}
         fun localPhoto(peerId:String):Map<String,Any?> = requireNotNull(instance).exchange.photo(peerId).map()
         fun localProfile(peerId:String):String = requireNotNull(instance).exchange.profile(peerId)
+        fun localProfileDetails(peerId:String):Map<String,Any?> = requireNotNull(instance).exchange.profileDetails(peerId).map()
         fun reconcileIfRunning() { instance?.let { service -> service.handler.post { service.refresh() } } }
         fun ensure(context: Context) {
             instance?.let { it.handler.post { it.refresh() }; return }

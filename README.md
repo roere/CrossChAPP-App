@@ -14,7 +14,9 @@ members. Meeting filters combine weekday, early/late time and online format.
 Translations are bundled for offline startup and synchronized with AppBase.
 The account menu uses the owner's cached portrait when available. My Account
 offers an account-scoped availability choice stored locally; its option source
-can later be supplied by AppBase. This status is not transmitted to other members.
+can later be supplied by AppBase. The selected status and icon are also visible in authorized member profiles,
+via the server and compatible authenticated local connections. Offline changes
+are queued locally.
 Individual nearby pins show the first displayed name and chapter with town,
 subject to the same zoom and overlap rules as chapter captions.
 

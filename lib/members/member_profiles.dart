@@ -14,6 +14,7 @@ class MemberProfile {
     this.profileUrl,
     this.photoUrl,
     this.photoBytes,
+    this.availabilityStatus,
     this.street,
     this.postalCode,
     this.city,
@@ -34,6 +35,9 @@ class MemberProfile {
   final String? profileUrl;
   final String? photoUrl;
   final Uint8List? photoBytes;
+
+  /// Optional authenticated app metadata, separate from the stable roster wire.
+  final String? availabilityStatus;
   final String? street;
   final String? postalCode;
   final String? city;
@@ -87,6 +91,7 @@ class MemberProfile {
     website: _webAddress(json['website_url']),
     profileUrl: _webAddress(json['profile_url']),
     photoUrl: safeProfilePhotoAddress(json['photo_url']),
+    availabilityStatus: json['availability_status'] as String?,
     street: _text(json['street']),
     postalCode: _text(json['postal_code']),
     city: _text(json['city']),

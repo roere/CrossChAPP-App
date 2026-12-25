@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import 'appbase_api.dart';
+import 'account_status_api.dart';
 import 'member_profiles.dart';
 import 'member_sync.dart';
 import 'member_store.dart';
@@ -24,6 +25,17 @@ class MembersController extends ChangeNotifier {
   AppBaseSession? _session;
   String? get name => _session?.name;
   AppBaseSession? get session => _session;
+  Future<String?> loadAvailability(MemberProfile member) async {
+    final owner = _session;
+    if (owner == null || !authenticated) return null;
+    try {
+      final value = await HttpAccountStatusApi().profile(owner, member.id);
+      return !_disposed && _session?.token == owner.token ? value : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   MemberSnapshot? snapshot;
   SelfProfile? _selfProfile;
   SelfProfile? get selfProfile => _selfProfile;

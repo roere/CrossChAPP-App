@@ -91,6 +91,7 @@ class _ChapterDetailPageState extends State<ChapterDetailPage> {
                 ? MemberProfileDetails(
                     member: selected,
                     loadPhoto: controller.loadPhoto,
+                    loadStatus: () => controller.loadAvailability(selected),
                     photoRevision: controller.photoRevision,
                     retainPhotosDuringRefresh: true,
                   )

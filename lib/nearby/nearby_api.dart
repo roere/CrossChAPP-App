@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../map/device_location.dart';
 import '../members/member_profiles.dart';
+import '../members/account_status_api.dart';
 import '../members/member_sync.dart';
 import '../network/personal_json.dart';
 import '../network/strict_json.dart';
@@ -441,7 +442,10 @@ class HttpNearbyApi implements NearbyApi {
       token,
       'GET',
       'members/${opaqueId(member.id)}/profile',
-      headers: {'X-BNI-Nearby-Search': opaqueId(searchId)},
+      headers: {
+        'X-BNI-Nearby-Search': opaqueId(searchId),
+        'X-CrossChAPP-Profile-Status': '1',
+      },
     );
     try {
       exactFields(json, {
@@ -452,6 +456,7 @@ class HttpNearbyApi implements NearbyApi {
         'chapter',
         'valid_until',
         'member',
+        if (json.containsKey('availability_status')) 'availability_status',
       });
       final generated = _envelope(json),
           expires = strictUtc(json['valid_until']);
@@ -484,6 +489,11 @@ class HttpNearbyApi implements NearbyApi {
         }
       }
       final safe = Map<String, dynamic>.from(row);
+      final status = json['availability_status'];
+      if (status != null && !validAvailabilityStatus(status)) {
+        throw const FormatException('invalid_availability_status');
+      }
+      safe['availability_status'] = status;
       for (final key in [
         'website_url',
         'profile_url',

@@ -21,10 +21,23 @@ internal class MemberSearchBridge(private val activity: Activity, messenger: Bin
         channel.setMethodCallHandler { call, result ->
             if (call.method == "markPublish") { MemberSearchRuntime.lastPublishNanos = SystemClock.elapsedRealtimeNanos(); RadioDiagnostics.event("server","publish_requested"); result.success(null); return@setMethodCallHandler }
             if (call.method == "markSearch") { MemberSearchRuntime.lastSearchNanos = SystemClock.elapsedRealtimeNanos(); RadioDiagnostics.event("server","search_requested"); result.success(null); return@setMethodCallHandler }
-            if (call.method !in setOf("load","save","reconcile","suspend","radius","profile","photo","diagnostics","foundPeople")) { result.notImplemented(); return@setMethodCallHandler }
+            if (call.method !in setOf("load","save","reconcile","suspend","radius","profile","profileDetails","availability","photo","diagnostics","foundPeople")) { result.notImplemented(); return@setMethodCallHandler }
             executor.execute {
                 try {
                     when (call.method) {
+                        "availability" -> {
+                            val session=requireNotNull(SearchSession.read(activity))
+                            require(session.account==call.argument<String>("accountId"))
+                            LocalProfileStatus(activity).save(session.account,requireNotNull(call.argument<String>("statusId")))
+                            handler.post { result.success(null) }
+                        }
+                        "profileDetails" -> {
+                            val session=requireNotNull(SearchSession.read(activity))
+                            require(!prefs.blocked(session))
+                            val profile=MemberSearchService.localProfileDetails(requireNotNull(call.argument<String>("peerId")))
+                            require(SearchSession.read(activity)?.token==session.token && !prefs.blocked(session))
+                            handler.post { result.success(profile) }
+                        }
                         "photo" -> {
                             val session=requireNotNull(SearchSession.read(activity))
                             require(!prefs.blocked(session))

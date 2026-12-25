@@ -69,6 +69,12 @@ class ChapterDirectoryController extends ChangeNotifier {
       (_accessUntil?.valid(_clock) ?? false);
   String? get chapterId => _chapterId;
   ChapterDirectorySnapshot? get snapshot => canOpen ? _visible : null;
+  Future<String?> loadAvailability(MemberProfile member) async {
+    final generation = _generation;
+    if (!canOpen) return null;
+    final value = await _owner.loadAvailability(member);
+    return canOpen && generation == _generation ? value : null;
+  }
 
   /// Changes only after a validated roster, so failed photos can retry without
   /// interrupting visible or pending photos when an access check starts.

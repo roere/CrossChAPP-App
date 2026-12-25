@@ -132,7 +132,8 @@ internal class LocalRadioExchange(private val context:Context,
         others.filter {it.responsive() || RadioTransportPolicy.rank(it.channel)>=RadioTransportPolicy.rank(best.channel)}
             .forEach {it.close()};return@synchronized true
     }
-    fun profile(peerId:String):String {
+    fun profile(peerId:String):String = profileDetails(peerId).card
+    fun profileDetails(peerId:String):RadioProfile {
         require(peerId.matches(Regex("[a-f0-9]{64}")))
         val link=links.values.filter { it.identity?.optString("peer_id")==peerId && it.hello }
             .minWithOrNull(compareBy<Link>{if(it.responsive())0 else 1}.thenBy{RadioTransportPolicy.rank(it.channel)}) ?: error("peer_unavailable")
@@ -157,6 +158,7 @@ internal class LocalRadioExchange(private val context:Context,
         @Volatile var meshCapable=false;private set
         @Volatile var remoteId:String?=null;private set
         @Volatile private var photoCapable=false
+        @Volatile private var statusCapable=false
         private var photoRequest:String?=null
         private var photoResult:CompletableFuture<LocalProfilePhoto>?=null
         private var queryId=0
@@ -165,7 +167,7 @@ internal class LocalRadioExchange(private val context:Context,
         @Volatile private var lastResponse=0L
         @Volatile private var answered=false
         fun responsive()=hello && answered && SystemClock.elapsedRealtimeNanos()-lastResponse<30000000000L
-        @Volatile private var profileResult:CompletableFuture<String>?=null
+        @Volatile private var profileResult:CompletableFuture<RadioProfile>?=null
         private val engine=material.tls.createSSLEngine().also {
             it.useClientMode=client;if(!client)it.needClientAuth=true
             it.enabledProtocols=it.supportedProtocols.filter { p->p in (if(channel=="mesh")setOf("TLSv1.3") else setOf("TLSv1.3","TLSv1.2")) }.toTypedArray()
@@ -179,7 +181,7 @@ internal class LocalRadioExchange(private val context:Context,
             val person=LocalRadioCredentials.identity(cert)
             require(person.getString("peer_id")!=material.identity.getString("peer_id"))
             identity=person
-            emit(JSONObject().put("type","hello").put("id",ownId).put("photo_version",1).put("mesh_version",if(channel!="mesh" && choices.mesh && meshSupported)1 else 0))
+            emit(JSONObject().put("type","hello").put("id",ownId).put("photo_version",1).put("status_version",1).put("mesh_version",if(channel!="mesh" && choices.mesh && meshSupported)1 else 0))
         }
         @Synchronized fun tick() {
             if(!hello)return
@@ -206,6 +208,7 @@ internal class LocalRadioExchange(private val context:Context,
                     if(choices.strategy=="automatic" && !health.canAttempt(channel,other)){close();return}
                     remoteId=other;hello=true;lastResponse=SystemClock.elapsedRealtimeNanos()
                     photoCapable=json.optInt("photo_version")==1
+                    statusCapable=json.optInt("status_version")==1
                     meshCapable=json.optInt("mesh_version")==1
                     if(!preferred(this)){close();return}
                     MemberSearchRuntime.verified(other,channel,person,connectionId)
@@ -250,12 +253,12 @@ internal class LocalRadioExchange(private val context:Context,
                         RadioDiagnostics.event(channel,if(photo.bytes!=null)"photo_received" else "photo_unavailable",remoteId?:"")
                     }
                 }
-                "profile_request"->{require(hello);emit(JSONObject().put("type","profile").put("card",material.card))}
+                "profile_request"->{require(hello);emit(ProfileStatusWire.response(material.card,LocalProfileStatus(context).read(session.account),statusCapable))}
                 "profile"->{
                     require(hello);val card=json.getString("card")
                     require(card.toByteArray(Charsets.UTF_8).size<=4096 && LocalRadioCredentials.sha256(card)==person.getString("card_sha256"))
                     val pending=synchronized(this){profileResult.also { profileResult=null }}
-                    pending?.complete(card)
+                    pending?.complete(ProfileStatusWire.read(json,statusCapable))
                 }
                 "mesh"->{
                     require(hello && channel!="mesh" && meshCapable && choices.mesh)
@@ -278,10 +281,10 @@ internal class LocalRadioExchange(private val context:Context,
             }catch(_:Exception){return LocalProfilePhoto()}
             finally{synchronized(this){if(photoResult===pending){photoResult=null;photoRequest=null}}}
         }
-        fun profile():String {
+        fun profile():RadioProfile {
             val result=synchronized(this) {
                 check(hello && profileResult==null)
-                CompletableFuture<String>().also { profileResult=it }
+                CompletableFuture<RadioProfile>().also { profileResult=it }
             }
             try {emit(JSONObject().put("type","profile_request"));return result.get(10,TimeUnit.SECONDS)}
             finally {synchronized(this){if(profileResult===result)profileResult=null}}

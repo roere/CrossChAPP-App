@@ -302,10 +302,27 @@ class MemberSearchController extends ChangeNotifier {
   Future<MemberProfile> loadPeerProfile(String peerId) async {
     final token = _token;
     if (!authenticated || token == null) throw StateError('peer_unavailable');
-    final raw = await AndroidMemberSearch.channel.invokeMethod<String>(
-      'profile',
-      {'peerId': peerId},
-    );
+    String? raw;
+    String? availability;
+    try {
+      final details = await AndroidMemberSearch.channel
+          .invokeMapMethod<Object?, Object?>('profileDetails', {
+            'peerId': peerId,
+          });
+      raw = details?['card'] as String?;
+      final status = details?['availabilityStatus'];
+      if (status is String &&
+          RegExp(r'^[a-z][a-z0-9_]{0,63}$').hasMatch(status)) {
+        availability = status;
+      }
+    } on MissingPluginException {
+      raw = await AndroidMemberSearch.channel.invokeMethod<String>('profile', {
+        'peerId': peerId,
+      });
+    }
+    raw ??= await AndroidMemberSearch.channel.invokeMethod<String>('profile', {
+      'peerId': peerId,
+    });
     if (!authenticated ||
         token != _token ||
         !peers.any(
@@ -341,6 +358,7 @@ class MemberSearchController extends ChangeNotifier {
       id: 'local-$peerId',
       photoUrl: photoUrl,
       photoBytes: photoBytes,
+      availabilityStatus: availability,
       name: card.name,
       company: card.company,
       phone: card.phone,

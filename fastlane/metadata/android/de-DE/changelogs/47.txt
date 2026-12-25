@@ -1,1 +1,1 @@
-Eigenes Profilfoto als Konto-Symbol. Lokale Statusauswahl im Konto. Personenpins zeigen Vorname und Chapter mit Ort; gemeinsame Zoom- und Überlappungsregeln. Bestehende Konten und Verbindungen bleiben erhalten.
+Eigenes Profilfoto als Konto-Symbol. Statusauswahl mit Anzeige in freigegebenen Personenprofilen im Konto. Personenpins zeigen Vorname und Chapter mit Ort; gemeinsame Zoom- und Überlappungsregeln. Bestehende Konten und Verbindungen bleiben erhalten.

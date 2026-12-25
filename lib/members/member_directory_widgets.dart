@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/app_strings.dart';
 import 'member_profiles.dart';
 import 'member_photo.dart';
+import 'member_status.dart';
 
 typedef MemberPhotoReader = Future<Uint8List?> Function(MemberProfile member);
 
@@ -107,12 +108,14 @@ class MemberProfileDetails extends StatelessWidget {
     this.photoRevision,
     this.action,
     this.retainPhotosDuringRefresh = false,
+    this.loadStatus,
   });
   final MemberProfile member;
   final MemberPhotoReader loadPhoto;
   final String? photoRevision;
   final Widget? action;
   final bool retainPhotosDuringRefresh;
+  final Future<String?> Function()? loadStatus;
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
@@ -140,6 +143,11 @@ class MemberProfileDetails extends StatelessWidget {
         SelectableText(
           member.name,
           style: Theme.of(context).textTheme.headlineSmall,
+        ),
+        MemberStatus(
+          memberId: member.id,
+          value: member.availabilityStatus,
+          load: loadStatus,
         ),
         for (final (label, value) in [
           (strings.memberCompany, member.company),

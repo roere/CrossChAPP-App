@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_strings.dart';
 import 'account_status.dart';
+import 'member_status.dart';
 
 class AccountStatusSelector extends StatefulWidget {
   const AccountStatusSelector({
@@ -93,7 +94,7 @@ class _AccountStatusSelectorState extends State<AccountStatusSelector> {
       await store.save(accountId, id);
       if (_current(generation)) setState(() => _selected = id);
     } catch (_) {
-      if (_current(generation)) {
+      if (mounted && generation == _generation) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(AppLocalizations.of(context).accountStatusSaveFailed),
@@ -104,14 +105,6 @@ class _AccountStatusSelectorState extends State<AccountStatusSelector> {
       if (_current(generation)) setState(() => _saving = false);
     }
   }
-
-  IconData _icon(String name) => switch (name) {
-    'available' => Icons.check_circle_outline,
-    'coffee' => Icons.local_cafe_outlined,
-    'one_to_one' => Icons.people_outline,
-    'later' => Icons.schedule,
-    _ => Icons.info_outline,
-  };
 
   @override
   Widget build(BuildContext context) {
@@ -136,7 +129,7 @@ class _AccountStatusSelectorState extends State<AccountStatusSelector> {
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Row(
                   children: [
-                    Icon(_icon(option.icon)),
+                    Icon(accountStatusIcon(option.icon)),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
