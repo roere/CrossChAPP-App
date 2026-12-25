@@ -263,14 +263,17 @@ void main() {
               ),
             };
           }
-          expect(call.method, 'profile');
+          expect(call.method, 'profileDetails');
           expect(call.arguments, {'peerId': identity});
           requests++;
-          return const LocalCard(
-            name: 'Erkannte Person',
-            chapter: 'Testchapter',
-            company: 'Erst nach Auswahl',
-          ).encode();
+          return {
+            'card': const LocalCard(
+              name: 'Erkannte Person',
+              chapter: 'Testchapter',
+              company: 'Erst nach Auswahl',
+            ).encode(),
+            'availabilityStatus': 'coffee',
+          };
         },
       );
       addTearDown(
@@ -293,6 +296,8 @@ void main() {
       expect(requests, 1);
       expect(photos, 1);
       expect(find.text('Erst nach Auswahl'), findsOneWidget);
+      expect(find.text('Zeit für einen Kaffee'), findsOneWidget);
+      expect(find.byIcon(Icons.local_cafe_outlined), findsOneWidget);
       expect(find.byKey(const ValueKey('importNearbyContact')), findsOneWidget);
       expect(find.byType(Image), findsOneWidget);
       expect(nearby.members, isEmpty);
@@ -310,12 +315,15 @@ void main() {
         AndroidMemberSearch.channel,
         (call) async {
           if (call.method == 'photo') return <String, Object?>{};
-          return const LocalCard(
-            name: 'Erkannte Person',
-            chapter: 'Testchapter',
-            phone: '+49 123',
-            email: 'released@example.org',
-          ).encode();
+          return {
+            'card': const LocalCard(
+              name: 'Erkannte Person',
+              chapter: 'Testchapter',
+              phone: '+49 123',
+              email: 'released@example.org',
+            ).encode(),
+            'availabilityStatus': null,
+          };
         },
       );
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
