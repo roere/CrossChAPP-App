@@ -100,75 +100,109 @@ class MemberGridSliver extends StatelessWidget {
   }
 }
 
+/// One read-only profile view for Chapter lists and nearby people.
+/// [summary] supplies an authorized heading while the full profile is loading.
 class MemberProfileDetails extends StatelessWidget {
   const MemberProfileDetails({
     super.key,
     required this.member,
-    required this.loadPhoto,
+    this.loadPhoto,
     this.photoRevision,
     this.action,
     this.retainPhotosDuringRefresh = false,
     this.loadStatus,
-  });
-  final MemberProfile member;
-  final MemberPhotoReader loadPhoto;
+    this.summary,
+    this.contextDetails,
+    this.loading = false,
+    this.unavailable,
+    this.footer,
+  }) : assert(member != null || summary != null);
+  final MemberProfile? member;
+  final MemberPhotoReader? loadPhoto;
   final String? photoRevision;
   final Widget? action;
   final bool retainPhotosDuringRefresh;
   final Future<String?> Function()? loadStatus;
+  final ({String id, String name, String? availabilityStatus})? summary;
+  final Widget? contextDetails;
+  final bool loading;
+  final Widget? unavailable;
+  final Widget? footer;
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
-    return ListView(
+    final profile = member;
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
-      children: [
-        Center(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(16),
-            child: SizedBox(
-              width: 192,
-              height: 192,
-              child: MemberPhoto(
-                key: ValueKey('memberDetailPhoto-${member.id}'),
-                url: member.photoUrl,
-                bytes: member.photoBytes,
-                revision: photoRevision ?? member.updatedAt,
-                retainImageDuringRefresh: retainPhotosDuringRefresh,
-                bytesLoader: () => loadPhoto(member),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (profile != null) ...[
+            Center(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: SizedBox(
+                  width: 192,
+                  height: 192,
+                  child: MemberPhoto(
+                    key: ValueKey('memberDetailPhoto-${profile.id}'),
+                    url: profile.photoUrl,
+                    bytes: profile.photoBytes,
+                    revision: photoRevision ?? profile.updatedAt,
+                    retainImageDuringRefresh: retainPhotosDuringRefresh,
+                    bytesLoader: loadPhoto == null
+                        ? null
+                        : () => loadPhoto!(profile),
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
-        const SizedBox(height: 20),
-        MemberStatus(
-          memberId: member.id,
-          value: member.availabilityStatus,
-          load: loadStatus,
-          leading: SelectableText(
-            member.name,
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-        ),
-        for (final (label, value) in [
-          (strings.memberCompany, member.company),
-          (strings.memberCategory, member.category),
-          (strings.memberDescription, member.description),
-          (strings.memberPhone, member.phone),
-          (
-            strings.memberAddress,
-            member.address.isEmpty ? null : member.address,
-          ),
-          (strings.memberWebsite, member.website),
-          (strings.memberProfileUrl, member.profileUrl),
-        ])
-          if (value != null) ...[
-            const SizedBox(height: 24),
-            Text(label, style: Theme.of(context).textTheme.labelLarge),
-            const SizedBox(height: 4),
-            SelectableText(value),
+            const SizedBox(height: 20),
           ],
-        if (action != null) ...[const SizedBox(height: 24), action!],
-      ],
+          MemberStatus(
+            memberId: profile?.id ?? summary!.id,
+            value: profile != null
+                ? profile.availabilityStatus
+                : summary!.availabilityStatus,
+            load: loadStatus,
+            leading: SelectableText(
+              summary?.name ?? profile!.name,
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+          ),
+          if (contextDetails != null) contextDetails!,
+          if (loading) ...[
+            const SizedBox(height: 16),
+            const LinearProgressIndicator(),
+          ],
+          if (profile != null) ...[
+            for (final (label, value) in [
+              (strings.memberCompany, profile.company),
+              (strings.memberCategory, profile.category),
+              (strings.memberDescription, profile.description),
+              (strings.memberPhone, profile.phone),
+              (
+                strings.memberAddress,
+                profile.address.isEmpty ? null : profile.address,
+              ),
+              (strings.memberWebsite, profile.website),
+              (strings.memberProfileUrl, profile.profileUrl),
+            ])
+              if (value != null) ...[
+                const SizedBox(height: 24),
+                Text(label, style: Theme.of(context).textTheme.labelLarge),
+                const SizedBox(height: 4),
+                SelectableText(value),
+              ],
+            if (action != null) ...[const SizedBox(height: 24), action!],
+          ] else if (unavailable != null) ...[
+            const SizedBox(height: 16),
+            unavailable!,
+          ],
+          if (footer != null) ...[const SizedBox(height: 16), footer!],
+        ],
+      ),
     );
   }
 }

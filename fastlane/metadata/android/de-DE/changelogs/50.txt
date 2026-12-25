@@ -1,0 +1,1 @@
+Gemeinsame Profilansicht für Chapter und Personen in der Nähe. Status mit Symbol und dezenter Hinterlegung rechts neben dem Namen, auch beim Öffnen über die Karte. Ladezustände, Wiederholen, Kontaktaktionen und abgelaufene Treffer bleiben berücksichtigt. Darstellung auf schmalen Handys korrigiert.

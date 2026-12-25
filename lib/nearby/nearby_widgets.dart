@@ -5,7 +5,6 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_strings.dart';
-import '../members/member_photo.dart';
 import '../members/member_profiles.dart';
 import '../members/member_status.dart';
 import '../members/member_directory_widgets.dart';
@@ -616,92 +615,61 @@ void openNearbyProfile(
             constraints: BoxConstraints(
               maxHeight: MediaQuery.sizeOf(context).height * .8,
             ),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    current?.name ?? s.nearbyProfileUnavailable,
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                  if (current != null) Text(current.chapterName),
-                  if (current != null)
-                    Text(
-                      nearbyDistanceLabel(
-                        context,
-                        current.distanceFrom(controller.position!),
-                      ),
-                    ),
-                  if (current != null && controller.approximate(current))
-                    Text(s.nearbyApproximate),
-                  const SizedBox(height: 16),
-                  if (controller.profileBusy) const LinearProgressIndicator(),
-                  if (profile != null) ...[
-                    Center(
-                      child: SizedBox(
-                        width: 160,
-                        height: 160,
-                        child: MemberPhoto(
-                          key: ValueKey('nearbyProfilePhoto-${member.id}'),
-                          url: profile.photoUrl,
-                          bytes: profile.photoBytes,
-                        ),
-                      ),
-                    ),
-                    for (final (label, value) in [
-                      (s.memberCompany, profile.company),
-                      (s.memberCategory, profile.category),
-                      (s.memberDescription, profile.description),
-                      (s.memberPhone, profile.phone),
-                      (
-                        s.memberAddress,
-                        profile.address.isEmpty ? null : profile.address,
-                      ),
-                      (s.memberWebsite, profile.website),
-                      (s.memberProfileUrl, profile.profileUrl),
-                    ])
-                      if (value != null) ...[
-                        const SizedBox(height: 16),
-                        Text(
-                          label,
-                          style: Theme.of(context).textTheme.labelLarge,
-                        ),
-                        SelectableText(value),
+            child: MemberProfileDetails(
+              member: current == null ? null : profile,
+              summary: (
+                id: member.id,
+                name: current?.name ?? s.nearbyProfileUnavailable,
+                availabilityStatus: current?.availabilityStatus,
+              ),
+              contextDetails: current == null
+                  ? null
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(current.chapterName),
+                        if (controller.position case final position?)
+                          Text(
+                            nearbyDistanceLabel(
+                              context,
+                              current.distanceFrom(position),
+                            ),
+                          ),
+                        if (controller.approximate(current))
+                          Text(s.nearbyApproximate),
                       ],
-                    const SizedBox(height: 24),
-                    ContactImportButton(
+                    ),
+              loading: controller.profileBusy,
+              action: profile == null
+                  ? null
+                  : ContactImportButton(
                       member: profile,
                       isAllowed: () =>
                           identical(controller.selectedProfile, profile),
                     ),
-                  ] else if (!controller.profileBusy) ...[
-                    Text(
-                      nearbyFailureText(
-                        s,
-                        controller.profileError ??
-                            NearbyFailure.profileUnavailable,
-                      ),
-                    ),
-                    if (controller.members.any((m) => m.id == member.id))
-                      TextButton(
-                        onPressed: () => unawaited(
-                          controller.loadProfile(
-                            controller.members.firstWhere(
-                              (m) => m.id == member.id,
-                            ),
+              unavailable: controller.profileBusy
+                  ? null
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          nearbyFailureText(
+                            s,
+                            controller.profileError ??
+                                NearbyFailure.profileUnavailable,
                           ),
                         ),
-                        child: Text(s.retry),
-                      ),
-                  ],
-                  const SizedBox(height: 16),
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: Text(s.close),
-                  ),
-                ],
+                        if (current != null)
+                          TextButton(
+                            onPressed: () =>
+                                unawaited(controller.loadProfile(current)),
+                            child: Text(s.retry),
+                          ),
+                      ],
+                    ),
+              footer: TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(s.close),
               ),
             ),
           );

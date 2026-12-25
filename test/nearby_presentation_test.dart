@@ -1,6 +1,11 @@
+import 'dart:async';
+
 import 'package:bni_app/l10n/app_strings.dart';
 import 'package:bni_app/map/device_location.dart';
 import 'package:bni_app/members/members_controller.dart';
+import 'package:bni_app/members/member_directory_widgets.dart';
+import 'package:bni_app/members/member_profiles.dart';
+import 'package:bni_app/members/member_status.dart';
 import 'package:bni_app/nearby/nearby_api.dart';
 import 'package:bni_app/nearby/nearby_clusters.dart';
 import 'package:bni_app/nearby/nearby_controller.dart';
@@ -196,6 +201,123 @@ void main() {
         expect(find.text('Testchapter 1'), findsOneWidget);
         expect(find.text('Erst nach Antippen'), findsOneWidget);
         expect(api.profiles, 1);
+        await tester.ensureVisible(find.text('Schließen'));
+        await tester.tap(find.text('Schließen'));
+        await tester.pumpAndSettle();
+        expect(nearby.selectedProfile, isNull);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+    testWidgets(
+      'Opening an actual map pin shows each profile status to the right of the name on a phone',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await initialise();
+        var requests = 0;
+        for (final (status, label, icon) in [
+          ('available', 'Verfügbar', Icons.check_circle_outline),
+          ('coffee', 'Zeit für einen Kaffee', Icons.local_cafe_outlined),
+          ('one_to_one', 'Zeit für ein 1-2-1', Icons.people_outline),
+          ('later', 'Kontaktier mich gerne später', Icons.schedule),
+        ]) {
+          api.pendingProfile = () async => NearbyDetail(
+            MemberProfile(
+              id: 'synthetic-nearby-profile',
+              name: 'Nähe Beispiel',
+              availabilityStatus: status,
+            ),
+            fixtureDeadline(clock, 60),
+          );
+          await start(tester, [nearbyMember(now: now, clock: clock)]);
+          expect(api.profiles, requests);
+          await tester.tap(
+            find.byKey(const ValueKey('nearbyMarker-$nearbyTestId')),
+          );
+          await tester.pumpAndSettle();
+          requests++;
+          expect(api.profiles, requests);
+          expect(find.byType(MemberProfileDetails), findsOneWidget);
+          final badge = find.byKey(const ValueKey('memberStatus'));
+          final name = find.descendant(
+            of: find.byType(MemberStatus),
+            matching: find.text('Nähe Beispiel'),
+          );
+          expect(
+            find.descendant(of: badge, matching: find.text(label)),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(of: badge, matching: find.byIcon(icon)),
+            findsOneWidget,
+          );
+          expect(find.text('Status:'), findsNothing);
+          expect(
+            tester.getRect(badge).left,
+            greaterThan(tester.getRect(name).right),
+          );
+          expect(
+            tester.getCenter(badge).dy,
+            closeTo(tester.getCenter(name).dy, 2),
+          );
+          expect(tester.takeException(), isNull);
+          await tester.ensureVisible(find.text('Schließen'));
+          await tester.tap(find.text('Schließen'));
+          await tester.pumpAndSettle();
+        }
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+    testWidgets(
+      'The shared map profile keeps loading, retry, actions and expiry in the same view',
+      (tester) async {
+        await initialise();
+        final pending = Completer<NearbyDetail>();
+        api.pendingProfile = () => pending.future;
+        await start(tester, [
+          nearbyMember(now: now, clock: clock, availabilityStatus: 'coffee'),
+        ]);
+        expect(api.profiles, 0);
+        await tester.tap(
+          find.byKey(const ValueKey('nearbyMarker-$nearbyTestId')),
+        );
+        await tester.pump();
+        expect(find.byType(MemberProfileDetails), findsOneWidget);
+        expect(find.byType(LinearProgressIndicator), findsOneWidget);
+        expect(find.text('Zeit für einen Kaffee'), findsOneWidget);
+        pending.completeError(const NearbyException(NearbyFailure.network));
+        await tester.pumpAndSettle();
+        expect(find.byType(MemberProfileDetails), findsOneWidget);
+        expect(find.text('Erneut versuchen'), findsOneWidget);
+        expect(api.profiles, 1);
+        api.pendingProfile = () async => NearbyDetail(
+          const MemberProfile(
+            id: 'synthetic-nearby-profile',
+            name: 'Nähe Beispiel',
+            company: 'Nur im freigegebenen Profil',
+            phone: '+49 30 12345678',
+            availabilityStatus: 'later',
+          ),
+          fixtureDeadline(clock, 60),
+        );
+        await tester.tap(find.text('Erneut versuchen'));
+        await tester.pumpAndSettle();
+        expect(api.profiles, 2);
+        expect(find.byType(MemberProfileDetails), findsOneWidget);
+        expect(find.text('Kontaktier mich gerne später'), findsOneWidget);
+        expect(find.text('Zeit für einen Kaffee'), findsNothing);
+        expect(find.text('Nur im freigegebenen Profil'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('importNearbyContact')),
+          findsOneWidget,
+        );
+        api.results = [];
+        await nearby.refresh(force: true);
+        await tester.pumpAndSettle();
+        expect(find.text('Nur im freigegebenen Profil'), findsNothing);
+        expect(find.byKey(const ValueKey('memberStatus')), findsNothing);
         await tester.ensureVisible(find.text('Schließen'));
         await tester.tap(find.text('Schließen'));
         await tester.pumpAndSettle();

@@ -1,0 +1,1 @@
+Shared profile view for Chapter lists and nearby people. Status and matching icon beside the name with subtle shading, including profiles opened from map pins. Loading, retry, contact actions and expired results remain supported. Corrected layout on narrow phones.

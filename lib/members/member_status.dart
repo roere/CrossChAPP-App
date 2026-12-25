@@ -102,7 +102,8 @@ class _MemberStatusState extends State<MemberStatus> {
     return LayoutBuilder(
       builder: (context, constraints) {
         if (widget.leading != null &&
-            constraints.maxWidth >= 320 &&
+            constraints.hasBoundedWidth &&
+            constraints.maxWidth >= 240 &&
             MediaQuery.textScalerOf(context).scale(14) <= 21) {
           return Row(
             children: [
