@@ -171,7 +171,7 @@ class MemberProfileDetails extends StatelessWidget {
               style: Theme.of(context).textTheme.headlineSmall,
             ),
           ),
-          if (contextDetails != null) contextDetails!,
+          ?contextDetails,
           if (loading) ...[
             const SizedBox(height: 16),
             const LinearProgressIndicator(),
