@@ -1,6 +1,6 @@
 {
   "method": "heuristic detection from exact installed package LICENSE files; review results, not a legal clearance",
-  "runtimeDependencyCount": 58,
+  "runtimeDependencyCount": 59,
   "packages": [
     {
       "name": "archive",
@@ -274,6 +274,13 @@
       "version": "2.3.0",
       "licenseDetected": "BSD-3-Clause",
       "licenseFileSha256": "89519eca6f7b9529b35bdddd623a58c3af06a88c458dbd6531ddb4675acf75a9",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "phone_numbers_parser",
+      "version": "9.2.6",
+      "licenseDetected": "MIT",
+      "licenseFileSha256": "0f39d8155be0717628ddc9bc8e321932823f5a407b44e3eda4864e34d296f25e",
       "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
     },
     {

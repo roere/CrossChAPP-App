@@ -29,6 +29,11 @@ present in the resolved JAR/AAR artifacts are retained under LICENSES/native/.
 Guava inherits its Apache-2.0 declaration from the recorded parent POM; Flutter's
 generated Maven POMs rely on the separately retained SDK/engine notices.
 
+phone_numbers_parser 9.2.6 (MIT, Cedric Vanden Bosch) provides offline phone
+number classification. Its exact package license is retained with the other
+dependency notices. No WhatsApp or Signal SDK is linked; contact actions hand over
+to the user's installed messenger after an explicit tap.
+
 Google Play Services Nearby is proprietary and excluded from the F-Droid build.
 Its source adapter is removed before the F-Droid scan/build; the library is not
 downloaded or packaged in that build. The regular Cloud build remains separate.

@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
+import android.content.ActivityNotFoundException
 import android.os.Handler
 import android.os.Looper
 import android.net.Uri
@@ -47,6 +48,18 @@ internal object ContactDialIntent {
     }
 }
 
+internal object ContactMessageIntents {
+    fun create(target:ContactMessageTarget):List<Intent> {
+        if(target.method=="email") {
+            // fromParts encodes mailbox punctuation; it cannot inject mail headers.
+            return listOf(Intent(Intent.ACTION_SENDTO,Uri.fromParts("mailto",target.address,null)))
+        }
+        return target.packages.map { app ->
+            Intent(Intent.ACTION_VIEW,Uri.parse(requireNotNull(target.chatUrl))).setPackage(app)
+        }
+    }
+}
+
 internal class ContactImportBridge(private val activity:Activity,messenger:BinaryMessenger) {
     private val channel=MethodChannel(messenger,"de.koenigsforst.bni_app/contacts")
     private val executor=Executors.newSingleThreadExecutor()
@@ -54,6 +67,20 @@ internal class ContactImportBridge(private val activity:Activity,messenger:Binar
     @Volatile private var closed=false
     init {
         channel.setMethodCallHandler { call,result ->
+            if(call.method in setOf("email","whatsapp","signal")){
+                try {
+                    val session=requireNotNull(SearchSession.read(activity))
+                    require(!closed && !activity.isFinishing && !MemberSearchPrefs(activity).blocked(session))
+                    val target=ContactMessageTarget.read(call.method,requireNotNull(call.arguments as? Map<*,*>))
+                    var opened=false
+                    for(intent in ContactMessageIntents.create(target)) {
+                        try {activity.startActivity(intent);opened=true;break}
+                        catch(_:ActivityNotFoundException){/* Try the alternative WhatsApp client. */}
+                    }
+                    result.success(opened)
+                }catch(_:Exception){result.success(false)}
+                return@setMethodCallHandler
+            }
             if(call.method=="dial"){
                 try {
                     val session=requireNotNull(SearchSession.read(activity))

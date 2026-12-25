@@ -270,4 +270,10 @@ const translationParameters = {
   "crosschapp.account.status.one_to_one": [],
   "crosschapp.account.status.later": [],
   "crosschapp.account.status.save_failed": [],
+  "crosschapp.profile.contact_email": [],
+  "crosschapp.profile.contact_email_failed": [],
+  "crosschapp.profile.contact_whatsapp": [],
+  "crosschapp.profile.contact_whatsapp_failed": [],
+  "crosschapp.profile.contact_signal": [],
+  "crosschapp.profile.contact_signal_failed": [],
 };

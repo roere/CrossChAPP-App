@@ -23,12 +23,14 @@ subject to the same zoom and overlap rules as chapter captions.
 Nearby discovery supports BLE, Wi-Fi Aware, local WLAN/mDNS and Wi-Fi Direct
 subject to device support and permissions. Optional mesh forwarding carries
 encrypted end-to-end traffic. Contact import opens the system contact handler;
-calling opens the telephone app. Real radio behavior depends on actual devices.
+calling opens the telephone app. Released email addresses offer a mail action;
+recognized mobile numbers offer WhatsApp and Signal actions. These open the
+installed app for the selected recipient. Real radio behavior depends on actual devices.
 
 The F-Droid build omits Google Nearby and the external Cloud update mechanism.
 It uses the same package ID, shared version source and developer certificate as
 the regular build. A signed Google-free reference APK and the submission recipe
-are available in [release 0.1.46](https://github.com/roere/CrossChAPP-App/releases/tag/v0.1.46).
+are available in [release 0.1.47](https://github.com/roere/CrossChAPP-App/releases/tag/v0.1.47).
 Starting with 0.1.45+46, releases use a new production signing certificate.
 Users of earlier versions must uninstall once and install the new APK, then
 sign in again. This deletes local app data; server accounts remain. Future

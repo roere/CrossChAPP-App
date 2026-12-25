@@ -177,6 +177,31 @@ final class CrossChAPPPlatform: NSObject, FlutterStreamHandler, CLLocationManage
   private func contacts(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     guard hasSession && !discovery.blocked else { result(false); return }
     let args = call.arguments as? [String: Any] ?? [:]
+    if ["email", "whatsapp", "signal"].contains(call.method) {
+      let field = call.method == "email" ? "email" : "phone"
+      guard Set(args.keys) == [field], let raw = args[field] as? String,
+        raw.unicodeScalars.allSatisfy({ !CharacterSet.controlCharacters.contains($0) }) else { result(false); return }
+      let address = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+      let url: URL?
+      if call.method == "email" {
+        guard address.count <= 254,
+          address.range(of: #"^[^@\s<>,;:]+@[^@\s<>,;:]+$"#, options: .regularExpression) != nil else { result(false); return }
+        var components = URLComponents()
+        components.scheme = "mailto"
+        // Encode ?, # and % as mailbox data, never as additional recipients/headers.
+        components.percentEncodedPath = address.addingPercentEncoding(withAllowedCharacters: CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@._+-")) ?? ""
+        url = components.url
+      } else {
+        guard address.range(of: #"^\+[1-9][0-9]{5,14}$"#, options: .regularExpression) != nil else { result(false); return }
+        url = call.method == "whatsapp"
+          ? URL(string: "https://wa.me/" + String(address.dropFirst()))
+          : URL(string: "https://signal.me/#p/" + address)
+      }
+      guard let url else { result(false); return }
+      // Chat destinations are opened only by an installed app, never a web fallback.
+      let options: [UIApplication.OpenExternalURLOptionsKey: Any] = call.method == "email" ? [:] : [.universalLinksOnly: true]
+      UIApplication.shared.open(url, options: options) { result($0) }; return
+    }
     if call.method == "dial" {
       guard Set(args.keys) == ["phone"], let phone = args["phone"] as? String,
         !phone.isEmpty, phone.count <= 512, phone.unicodeScalars.allSatisfy({ !CharacterSet.controlCharacters.contains($0) }),

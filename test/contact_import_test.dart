@@ -250,4 +250,167 @@ void main() {
     await tester.pumpAndSettle();
     expect(calls, isEmpty);
   });
+  testWidgets(
+    'Released email and mobile offer explicit separate contact actions',
+    (tester) async {
+      await show(
+        tester,
+        const MemberProfile(
+          id: 'x',
+          name: 'Name',
+          phone: '+49 1512 3456789',
+          email: 'person+contact@example.org',
+        ),
+      );
+      expect(find.byTooltip('E-Mail schreiben'), findsOneWidget);
+      expect(find.byTooltip('WhatsApp öffnen'), findsOneWidget);
+      expect(find.byTooltip('Signal öffnen'), findsOneWidget);
+      expect(calls, isEmpty);
+      for (final (key, method, arguments) in [
+        (
+          'emailNearbyContact',
+          'email',
+          {'email': 'person+contact@example.org'},
+        ),
+        ('whatsappNearbyContact', 'whatsapp', {'phone': '+4915123456789'}),
+        ('signalNearbyContact', 'signal', {'phone': '+4915123456789'}),
+      ]) {
+        await tester.tap(find.byKey(ValueKey(key)));
+        await tester.pumpAndSettle();
+        expect(calls.last.method, method);
+        expect(calls.last.arguments, arguments);
+      }
+      expect(calls, hasLength(3));
+    },
+  );
+  testWidgets(
+    'Missing fields and landlines do not offer inappropriate actions',
+    (tester) async {
+      for (final profile in [
+        const MemberProfile(id: 'x', name: 'Name'),
+        const MemberProfile(
+          id: 'x',
+          name: 'Name',
+          phone: '+49 221 1234567',
+          email: ' ',
+        ),
+      ]) {
+        await show(tester, profile);
+        expect(find.byKey(const ValueKey('emailNearbyContact')), findsNothing);
+        expect(
+          find.byKey(const ValueKey('whatsappNearbyContact')),
+          findsNothing,
+        );
+        expect(find.byKey(const ValueKey('signalNearbyContact')), findsNothing);
+      }
+      expect(find.byKey(const ValueKey('callNearbyContact')), findsOneWidget);
+      expect(find.byKey(button), findsOneWidget);
+      expect(calls, isEmpty);
+    },
+  );
+  testWidgets(
+    'All new actions check current profile permission before handoff',
+    (tester) async {
+      var allowed = true;
+      await show(
+        tester,
+        const MemberProfile(
+          id: 'x',
+          name: 'Name',
+          phone: '+49 1512 3456789',
+          email: 'person@example.org',
+        ),
+        allowed: () => allowed,
+      );
+      allowed = false;
+      for (final key in [
+        'emailNearbyContact',
+        'whatsappNearbyContact',
+        'signalNearbyContact',
+      ]) {
+        await tester.tap(find.byKey(ValueKey(key)));
+        await tester.pumpAndSettle();
+      }
+      expect(calls, isEmpty);
+    },
+  );
+  testWidgets('Missing messenger gives its own localized retryable error', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      const MemberProfile(id: 'x', name: 'Name', phone: '+49 1512 3456789'),
+      locale: 'en',
+    );
+    respond = () async => false;
+    await tester.tap(find.byKey(const ValueKey('signalNearbyContact')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Signal could not be opened. Please check that the app is installed.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(SnackBar), findsNothing);
+    respond = () async => true;
+    await tester.tap(find.byKey(const ValueKey('whatsappNearbyContact')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Signal could not be opened. Please check that the app is installed.',
+      ),
+      findsNothing,
+    );
+    expect(calls.last.method, 'whatsapp');
+  });
+  testWidgets('Repeated messenger taps produce one handoff while opening', (
+    tester,
+  ) async {
+    final pending = Completer<bool?>();
+    respond = () => pending.future;
+    await show(
+      tester,
+      const MemberProfile(id: 'x', name: 'Name', phone: '+49 1512 3456789'),
+    );
+    await tester.tap(find.byKey(const ValueKey('whatsappNearbyContact')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('whatsappNearbyContact')));
+    await tester.tap(find.byKey(const ValueKey('signalNearbyContact')));
+    await tester.pump();
+    expect(calls, hasLength(1));
+    pending.complete(true);
+    await tester.pumpAndSettle();
+  });
+  testWidgets(
+    'Five actions wrap within a narrow profile without losing touch targets',
+    (tester) async {
+      tester.view.physicalSize = const Size(220, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await show(
+        tester,
+        const MemberProfile(
+          id: 'x',
+          name: 'Name',
+          phone: '+49 1512 3456789',
+          email: 'person@example.org',
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      for (final key in [
+        'callNearbyContact',
+        'emailNearbyContact',
+        'whatsappNearbyContact',
+        'signalNearbyContact',
+        'importNearbyContact',
+      ]) {
+        final rect = tester.getRect(find.byKey(ValueKey(key)));
+        expect(rect.left, greaterThanOrEqualTo(0));
+        expect(rect.right, lessThanOrEqualTo(220));
+        expect(rect.width, greaterThanOrEqualTo(48));
+        expect(rect.height, greaterThanOrEqualTo(48));
+      }
+    },
+  );
 }

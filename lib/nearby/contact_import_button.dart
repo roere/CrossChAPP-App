@@ -4,9 +4,11 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/app_strings.dart';
 import '../members/member_photo.dart';
 import '../members/member_profiles.dart';
+import 'contact_actions.dart';
+import 'contact_messenger_icon.dart';
 
-/// Explicit export of an already selected, currently authorized nearby profile.
-/// The receiving contacts app controls confirmation and persistence.
+/// Explicit actions for an already selected, currently authorized nearby profile.
+/// The receiving app controls calls, messages and contact persistence.
 class ContactImportButton extends StatefulWidget {
   const ContactImportButton({
     super.key,
@@ -101,34 +103,114 @@ class _ContactImportButtonState extends State<ContactImportButton> {
     }
   }
 
+  Future<void> _openAction(
+    String method,
+    String field,
+    String value,
+    String failure,
+  ) async {
+    if (_busy || !widget.isAllowed()) return;
+    final member = widget.member;
+    setState(() {
+      _busy = true;
+      _failure = null;
+    });
+    try {
+      final opened = await ContactImportButton.channel.invokeMethod<bool>(
+        method,
+        {field: value},
+      );
+      if (opened != true) throw StateError('contact_action_unavailable');
+    } catch (_) {
+      if (mounted && widget.isAllowed() && identical(widget.member, member)) {
+        setState(() => _failure = failure);
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          if (widget.member.phone?.trim().isNotEmpty == true)
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
+    final email = contactEmailAddress(widget.member.email);
+    final mobile = contactMobileNumber(
+      widget.member.phone,
+      countryCode: widget.member.country,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.end,
+          children: [
+            if (widget.member.phone?.trim().isNotEmpty == true)
+              IconButton(
+                key: const ValueKey('callNearbyContact'),
+                onPressed: _busy ? null : _dial,
+                icon: const Icon(Icons.phone_outlined),
+                tooltip: AppLocalizations.of(context).contactCall,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            if (email != null)
+              IconButton(
+                key: const ValueKey('emailNearbyContact'),
+                onPressed: _busy
+                    ? null
+                    : () => _openAction(
+                        'email',
+                        'email',
+                        email,
+                        strings.contactEmailFailed,
+                      ),
+                icon: const Icon(Icons.email_outlined),
+                tooltip: strings.contactEmail,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            if (mobile != null) ...[
+              IconButton(
+                key: const ValueKey('whatsappNearbyContact'),
+                onPressed: _busy
+                    ? null
+                    : () => _openAction(
+                        'whatsapp',
+                        'phone',
+                        mobile,
+                        strings.contactWhatsAppFailed,
+                      ),
+                icon: const ContactMessengerIcon(signal: false),
+                tooltip: strings.contactWhatsApp,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              IconButton(
+                key: const ValueKey('signalNearbyContact'),
+                onPressed: _busy
+                    ? null
+                    : () => _openAction(
+                        'signal',
+                        'phone',
+                        mobile,
+                        strings.contactSignalFailed,
+                      ),
+                icon: const ContactMessengerIcon(signal: true),
+                tooltip: strings.contactSignal,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ],
             IconButton(
-              key: const ValueKey('callNearbyContact'),
-              onPressed: _busy ? null : _dial,
-              icon: const Icon(Icons.phone_outlined),
-              tooltip: AppLocalizations.of(context).contactCall,
+              key: const ValueKey('importNearbyContact'),
+              onPressed: _busy ? null : _insert,
+              icon: const Icon(Icons.file_download_outlined),
+              tooltip: AppLocalizations.of(context).contactImport,
               color: Theme.of(context).colorScheme.primary,
             ),
-          IconButton(
-            key: const ValueKey('importNearbyContact'),
-            onPressed: _busy ? null : _insert,
-            icon: const Icon(Icons.file_download_outlined),
-            tooltip: AppLocalizations.of(context).contactImport,
-            color: Theme.of(context).colorScheme.primary,
-          ),
+          ],
+        ),
+        if (_failure != null) ...[
+          const SizedBox(height: 8),
+          Semantics(liveRegion: true, child: Text(_failure!)),
         ],
-      ),
-      if (_failure != null) ...[
-        const SizedBox(height: 8),
-        Semantics(liveRegion: true, child: Text(_failure!)),
       ],
-    ],
-  );
+    );
+  }
 }

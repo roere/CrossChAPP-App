@@ -59,3 +59,10 @@ Publisher and person responsible for data protection: René Röderstein.
 Public contact: admin@roederstein.de. The retained server-side data and final
 public privacy-policy location must still be confirmed before submission.
 This document describes behavior for review and is not the final legal notice.
+
+Contact actions use only the selected, currently authorized profile. A mail tap
+passes the released mailbox to an installed mail composer. WhatsApp and Signal
+taps pass an offline-normalized mobile number to the installed messenger; there
+is no background contact upload, messenger SDK or automatic message sending.
+National phone numbers require the profile country; viewer language is not used
+to invent a country. The messenger decides whether the recipient can be reached.

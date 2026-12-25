@@ -429,6 +429,15 @@ class AppLocalizations {
   String get accountStatusLater => _text("crosschapp.account.status.later");
   String get accountStatusSaveFailed =>
       _text("crosschapp.account.status.save_failed");
+  String get contactEmail => _text("crosschapp.profile.contact_email");
+  String get contactEmailFailed =>
+      _text("crosschapp.profile.contact_email_failed");
+  String get contactWhatsApp => _text("crosschapp.profile.contact_whatsapp");
+  String get contactWhatsAppFailed =>
+      _text("crosschapp.profile.contact_whatsapp_failed");
+  String get contactSignal => _text("crosschapp.profile.contact_signal");
+  String get contactSignalFailed =>
+      _text("crosschapp.profile.contact_signal_failed");
   String weekdayShort(int day) => [
     weekdayMondayShort,
     weekdayTuesdayShort,
