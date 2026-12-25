@@ -2,7 +2,7 @@ package de.koenigsforst.bni_app
 
 import android.Manifest
 
-/** Explicit-save permission plan. Reconciliation never presents permission dialogs. */
+/** Permissions for selected features only. Reconciliation never opens dialogs. */
 internal object MemberSearchPermissionPolicy {
     fun required(choices:SearchChoices,sdk:Int,targetSdk:Int):List<String> = buildList {
         if(!choices.any)return@buildList
@@ -14,6 +14,13 @@ internal object MemberSearchPermissionPolicy {
         if((choices.bluetooth || choices.google) && sdk>=31){
             add(Manifest.permission.BLUETOOTH_SCAN);add(Manifest.permission.BLUETOOTH_CONNECT);add(Manifest.permission.BLUETOOTH_ADVERTISE)
         }
-        if(sdk>=33)add(Manifest.permission.POST_NOTIFICATIONS)
+        if(choices.notifications && sdk>=33)add(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    /** A denial is retried only by an explicit action, while Android permits it. */
+    fun prompt(required:List<String>, granted:Set<String>, handled:Set<String>,
+        rationale:Set<String>, automatic:Boolean):List<String> = required.filter {
+        it !in granted && if(automatic)it !in handled && it !in rationale
+        else it !in handled || it in rationale
     }
 }

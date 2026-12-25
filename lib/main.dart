@@ -279,6 +279,9 @@ class _BniHomePageState extends State<BniHomePage> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Screenshot tools and system dialogs can take focus while we remain visible.
+    // Only a genuinely hidden/paused app hands off and clears private selections.
+    if (state == AppLifecycleState.inactive) return;
     _foreground = state == AppLifecycleState.resumed;
     _nearby.setForeground(_foreground);
     _chapterDirectory.setForeground(_foreground);
@@ -597,6 +600,7 @@ class _LanguageSelector extends StatelessWidget {
         catalog.languages.containsKey('de') &&
         catalog.languages.containsKey('en')) {
       return SegmentedButton<String>(
+        key: const ValueKey('languageSelection'),
         segments: [
           ButtonSegment(
             value: 'de',
@@ -615,6 +619,7 @@ class _LanguageSelector extends StatelessWidget {
       );
     }
     return PopupMenuButton<String>(
+      key: const ValueKey('languageSelection'),
       tooltip: strings.translationLanguage,
       onSelected: (code) => onChanged(translationLocale(code)),
       itemBuilder: (context) => catalog.languages.keys

@@ -154,7 +154,7 @@ class MapMarkerLabels extends StatelessWidget {
         ),
       );
     }
-    final occupied = <Rect>[
+    final otherMarkerBounds = <Rect>[
       for (final point in otherMarkerPositions)
         Rect.fromLTWH(
           screenPoint(point).dx - 48,
@@ -163,6 +163,7 @@ class MapMarkerLabels extends StatelessWidget {
           120,
         ),
     ];
+    final occupied = <Rect>[];
     final scaler = MediaQuery.textScalerOf(context);
     final baseStyle = DefaultTextStyle.of(context).style;
     final belowStyle = baseStyle.copyWith(
@@ -213,6 +214,11 @@ class MapMarkerLabels extends StatelessWidget {
                       !identical(pin, other) &&
                       other.bounds.overlaps(c.rect.inflate(4)),
                 ) ||
+                // Person pins and their captions may overlap our GPS marker.
+                (pin.kind != 'person' &&
+                    otherMarkerBounds.any(
+                      (rect) => rect.overlaps(c.rect.inflate(4)),
+                    )) ||
                 occupied.any((rect) => rect.overlaps(c.rect.inflate(4))),
           )) {
         continue;

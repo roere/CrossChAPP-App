@@ -196,6 +196,11 @@ class MembersController extends ChangeNotifier {
   final Map<String, Future<Uint8List?>> _photos = {};
 
   bool get authenticated => _session != null;
+  bool canUseProfile(MemberProfile member) =>
+      !_disposed &&
+      authenticated &&
+      snapshot?.accountId == _session!.accountId &&
+      (snapshot?.members.any((current) => identical(current, member)) ?? false);
   bool _current(int generation) => !_disposed && generation == _generation;
   Future<void> _queue(Future<void> Function() action) {
     final next = _writes.then((_) => action());

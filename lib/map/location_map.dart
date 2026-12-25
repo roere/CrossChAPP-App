@@ -15,6 +15,7 @@ import '../nearby/nearby_controller.dart';
 import '../nearby/nearby_clusters.dart';
 import '../nearby/nearby_widgets.dart';
 import '../settings/member_search.dart';
+import '../settings/member_search_permissions.dart';
 
 class LocationMap extends StatefulWidget {
   const LocationMap({
@@ -63,6 +64,7 @@ class _LocationMapState extends State<LocationMap> with WidgetsBindingObserver {
   bool _tilesFailed = false;
   bool _stale = false;
   bool _active = true;
+  bool _permissionCheckScheduled = false;
   int _generation = 0;
   final Set<int> _weekdays = {1, 2, 3, 4, 5};
   _MeetingPeriod _meetingPeriod = _MeetingPeriod.both;
@@ -164,6 +166,7 @@ class _LocationMapState extends State<LocationMap> with WidgetsBindingObserver {
   }
 
   void _searchChanged() {
+    if (mounted) _schedulePermissionCheck();
     if (mounted &&
         _active &&
         !_busy &&
@@ -174,6 +177,22 @@ class _LocationMapState extends State<LocationMap> with WidgetsBindingObserver {
       // stayed mounted beneath the settings route. Recheck without a prompt.
       unawaited(_connect());
     }
+  }
+
+  void _schedulePermissionCheck() {
+    if (_permissionCheckScheduled || !_active) return;
+    _permissionCheckScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      _permissionCheckScheduled = false;
+      if (!mounted || !_active || ModalRoute.isCurrentOf(context) == false) {
+        return;
+      }
+      try {
+        await widget.memberSearch?.mapOpened();
+      } catch (_) {
+        // A failed request never prevents the map or independent channels working.
+      }
+    });
   }
 
   @override
@@ -246,6 +265,7 @@ class _LocationMapState extends State<LocationMap> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    if (ModalRoute.isCurrentOf(context) != false) _schedulePermissionCheck();
     final strings = AppLocalizations.of(context);
     final weekdayLabels = [
       for (var day = 1; day <= 5; day++) strings.weekdayShort(day),
@@ -799,6 +819,8 @@ class _LocationMapState extends State<LocationMap> with WidgetsBindingObserver {
                   : strings.locateMe,
             ),
           ),
+          if (widget.memberSearch case final search?)
+            MemberSearchPermissionNotice(search: search),
           if (widget.nearby case final nearby?)
             NearbyControls(
               controller: nearby,

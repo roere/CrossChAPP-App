@@ -5,13 +5,51 @@ import 'package:path_provider/path_provider.dart';
 
 import 'member_sync.dart';
 
+enum AccountStatusHighlight { transparent, green, red }
+
 /// Stable data identifiers keep a saved selection independent of its wording.
 class AccountStatusOption {
-  const AccountStatusOption(this.id, this.labelKey, this.icon);
+  const AccountStatusOption(
+    this.id,
+    this.labelKey,
+    this.icon, {
+    this.highlight = AccountStatusHighlight.transparent,
+  });
 
   final String id;
   final String labelKey;
   final String icon;
+  final AccountStatusHighlight highlight;
+
+  /// Same data contract for the bundled list and a future AppBase source/cache.
+  factory AccountStatusOption.fromMap(Map<String, Object?> value) {
+    final id = value['id'], label = value['label_key'], icon = value['icon'];
+    if (id is! String ||
+        !RegExp(r'^[a-z][a-z0-9_]{0,63}$').hasMatch(id) ||
+        label is! String ||
+        !RegExp(r'^crosschapp\.[a-z0-9_.]+$').hasMatch(label) ||
+        icon is! String ||
+        !RegExp(r'^[a-z][a-z0-9_]{0,63}$').hasMatch(icon)) {
+      throw const FormatException('Invalid status option');
+    }
+    return AccountStatusOption(
+      id,
+      label,
+      icon,
+      highlight:
+          AccountStatusHighlight.values
+              .where((option) => option.name == value['highlight'])
+              .firstOrNull ??
+          AccountStatusHighlight.transparent,
+    );
+  }
+
+  Map<String, Object?> toMap() => {
+    'id': id,
+    'label_key': labelKey,
+    'icon': icon,
+    'highlight': highlight.name,
+  };
 }
 
 /// The UI can use a future AppBase source without changing local selections.
@@ -27,6 +65,7 @@ class LocalAccountStatusSource implements AccountStatusSource {
       'available',
       'crosschapp.account.status.available',
       'available',
+      highlight: AccountStatusHighlight.green,
     ),
     AccountStatusOption('coffee', 'crosschapp.account.status.coffee', 'coffee'),
     AccountStatusOption(
@@ -34,7 +73,12 @@ class LocalAccountStatusSource implements AccountStatusSource {
       'crosschapp.account.status.one_to_one',
       'one_to_one',
     ),
-    AccountStatusOption('later', 'crosschapp.account.status.later', 'later'),
+    AccountStatusOption(
+      'later',
+      'crosschapp.account.status.later',
+      'later',
+      highlight: AccountStatusHighlight.red,
+    ),
   ];
 
   @override

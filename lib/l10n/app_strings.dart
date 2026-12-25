@@ -438,6 +438,13 @@ class AppLocalizations {
   String get contactSignal => _text("crosschapp.profile.contact_signal");
   String get contactSignalFailed =>
       _text("crosschapp.profile.contact_signal_failed");
+  String get chapterContactsExport =>
+      _text("crosschapp.chapters.contacts_export");
+  String get chapterContactsImport =>
+      _text("crosschapp.chapters.contacts_import");
+  String get chapterContactsSave => _text("crosschapp.chapters.contacts_save");
+  String get chapterContactsExportFailed =>
+      _text("crosschapp.chapters.contacts_export_failed");
   String weekdayShort(int day) => [
     weekdayMondayShort,
     weekdayTuesdayShort,

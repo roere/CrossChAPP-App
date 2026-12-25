@@ -472,7 +472,7 @@ void main() {
   );
 
   testWidgets(
-    'Person captions do not cover a chapter pin or the GPS exclusion area',
+    'Person captions avoid chapter pins but may cover the GPS exclusion area',
     (tester) async {
       final person = nearbyMember(
         clock: FakeNearbyClock(),
@@ -490,8 +490,8 @@ void main() {
         nearbyGroups: [group],
         otherMarkerPositions: [_center],
       );
-      expect(first, findsNothing);
-      expect(caption, findsNothing);
+      expect(first, findsOneWidget);
+      expect(caption, findsOneWidget);
     },
   );
 

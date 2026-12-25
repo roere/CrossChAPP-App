@@ -276,4 +276,8 @@ const translationParameters = {
   "crosschapp.profile.contact_whatsapp_failed": [],
   "crosschapp.profile.contact_signal": [],
   "crosschapp.profile.contact_signal_failed": [],
+  "crosschapp.chapters.contacts_export": [],
+  "crosschapp.chapters.contacts_import": [],
+  "crosschapp.chapters.contacts_save": [],
+  "crosschapp.chapters.contacts_export_failed": [],
 };

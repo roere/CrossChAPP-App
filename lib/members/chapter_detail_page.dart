@@ -5,11 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/app_strings.dart';
 import '../map/chapter_markers.dart';
 import '../map/chapter_meetings.dart';
+import '../nearby/contact_import_button.dart';
 import 'appbase_api.dart';
 import 'chapter_directory_controller.dart';
 import 'member_directory_widgets.dart';
 import 'member_profiles.dart';
 import 'profile_failure_message.dart';
+import 'chapter_contact_export.dart';
 
 class ChapterDetailPage extends StatefulWidget {
   const ChapterDetailPage({
@@ -73,6 +75,16 @@ class _ChapterDetailPageState extends State<ChapterDetailPage> {
                 ? null
                 : BackButton(onPressed: () => setState(() => _selected = null)),
             actions: [
+              if (selected == null && snapshot != null)
+                ChapterContactExport(
+                  chapterName: widget.chapter.name,
+                  members: snapshot.members,
+                  loadPhoto: controller.loadPhoto,
+                  isAllowed: () =>
+                      controller.chapterId == widget.chapter.id &&
+                      identical(controller.snapshot?.members, snapshot) &&
+                      snapshot.members.every(controller.canUseProfile),
+                ),
               IconButton(
                 key: const ValueKey('refreshChapterMembers'),
                 tooltip: strings.refreshMembers,
@@ -94,6 +106,12 @@ class _ChapterDetailPageState extends State<ChapterDetailPage> {
                     loadStatus: () => controller.loadAvailability(selected),
                     photoRevision: controller.photoRevision,
                     retainPhotosDuringRefresh: true,
+                    actionBelowName: true,
+                    action: ContactImportButton(
+                      member: selected,
+                      isAllowed: () => controller.canUseProfile(selected),
+                      loadPhoto: () => controller.loadPhoto(selected),
+                    ),
                   )
                 : CustomScrollView(
                     slivers: [
@@ -170,6 +188,7 @@ class _ChapterDetailPageState extends State<ChapterDetailPage> {
                           onSelected: (member) =>
                               setState(() => _selected = member.id),
                           loadPhoto: controller.loadPhoto,
+                          canUseMember: controller.canUseProfile,
                           photoRevision: controller.photoRevision,
                           retainPhotosDuringRefresh: true,
                         ),

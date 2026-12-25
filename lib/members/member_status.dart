@@ -13,10 +13,10 @@ IconData accountStatusIcon(String name) => switch (name) {
   _ => Icons.info_outline,
 };
 
-AccountStatusOption? accountStatusOption(String? value) =>
-    LocalAccountStatusSource.options
-        .where((option) => option.id == value)
-        .firstOrNull;
+AccountStatusOption? accountStatusOption(
+  String? value, {
+  List<AccountStatusOption> options = LocalAccountStatusSource.options,
+}) => options.where((option) => option.id == value).firstOrNull;
 
 /// A read-only profile value. Missing legacy/unauthorized values stay absent.
 class MemberStatus extends StatefulWidget {
@@ -26,11 +26,13 @@ class MemberStatus extends StatefulWidget {
     this.value,
     this.load,
     this.leading,
+    this.source = const LocalAccountStatusSource(),
   });
   final String memberId;
   final String? value;
   final Future<String?> Function()? load;
   final Widget? leading;
+  final AccountStatusSource source;
   @override
   State<MemberStatus> createState() => _MemberStatusState();
 }
@@ -38,19 +40,41 @@ class MemberStatus extends StatefulWidget {
 class _MemberStatusState extends State<MemberStatus> {
   String? _loaded;
   int _generation = 0;
+  int _sourceGeneration = 0;
+  List<AccountStatusOption> _options = LocalAccountStatusSource.options;
   @override
   void initState() {
     super.initState();
     unawaited(_read());
+    unawaited(_readOptions());
   }
 
   @override
   void didUpdateWidget(MemberStatus oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.source != widget.source) {
+      _options = LocalAccountStatusSource.options;
+      unawaited(_readOptions());
+    }
     if (oldWidget.memberId != widget.memberId ||
         oldWidget.value != widget.value) {
       _loaded = null;
       unawaited(_read());
+    }
+  }
+
+  Future<void> _readOptions() async {
+    final generation = ++_sourceGeneration;
+    try {
+      final options = await widget.source.load();
+      if (mounted &&
+          generation == _sourceGeneration &&
+          options.isNotEmpty &&
+          options.map((o) => o.id).toSet().length == options.length) {
+        setState(() => _options = List.unmodifiable(options));
+      }
+    } catch (_) {
+      // Offline future sources retain the complete bundled presentation.
     }
   }
 
@@ -68,7 +92,7 @@ class _MemberStatusState extends State<MemberStatus> {
   @override
   Widget build(BuildContext context) {
     final id = widget.value ?? _loaded;
-    final option = accountStatusOption(id);
+    final option = accountStatusOption(id, options: _options);
     if (option == null) return widget.leading ?? const SizedBox.shrink();
     final strings = AppLocalizations.of(context);
     final colors = Theme.of(context).colorScheme;
@@ -76,7 +100,16 @@ class _MemberStatusState extends State<MemberStatus> {
       key: const ValueKey('memberStatus'),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest.withValues(alpha: .65),
+        color: switch (option.highlight) {
+          AccountStatusHighlight.green => const Color(
+            0xFF087F5B,
+          ).withValues(alpha: .14),
+          AccountStatusHighlight.red => const Color(
+            0xFFCF1633,
+          ).withValues(alpha: .12),
+          AccountStatusHighlight.transparent =>
+            colors.surfaceContainerHighest.withValues(alpha: .65),
+        },
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(

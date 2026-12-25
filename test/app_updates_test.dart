@@ -1,3 +1,5 @@
+import 'support/language_selection.dart';
+
 import 'dart:async';
 
 import 'package:bni_app/main.dart';
@@ -174,8 +176,7 @@ void main() {
       await tester.tap(find.text('Herunterladen'));
       await tester.pumpAndSettle();
       expect(service.opened, 1);
-      await tester.ensureVisible(find.text('EN'));
-      await tester.tap(find.text('EN'));
+      await selectLanguage(tester, 'en');
       await tester.pumpAndSettle();
       expect(find.text('Version 0.1.2 is available.'), findsOneWidget);
       expect(find.text('Download'), findsOneWidget);
@@ -375,7 +376,7 @@ void main() {
     tester,
   ) async {
     await showApp(tester, FakeUpdates()..result = null);
-    await tester.tap(find.text('EN'));
+    await selectLanguage(tester, 'en');
     await tester.pumpAndSettle();
     await openUpdateSettings(tester);
     tester.view.physicalSize = const Size(320, 480);

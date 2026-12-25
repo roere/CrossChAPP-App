@@ -369,11 +369,14 @@ void main() {
       await tester.tap(find.byKey(ValueKey('member-$foreignMember')));
       await tester.pumpAndSettle();
       expect(find.byType(MemberProfileDetails), findsOneWidget);
+      final authorizedMember = controller.snapshot!.members.members.first;
+      expect(controller.canUseProfile(authorizedMember), isTrue);
       api.allowed = false;
       api.revision = 2;
       await controller.refresh();
       await tester.pumpAndSettle();
       expect(find.byType(MemberProfileDetails), findsNothing);
+      expect(controller.canUseProfile(authorizedMember), isFalse);
       expect(find.text('Fremde Testperson'), findsNothing);
       expect(find.text('Beispielhotel'), findsOneWidget);
       expect(

@@ -12,6 +12,7 @@ import '../updates/update_notice.dart';
 import '../updates/installed_release.dart';
 import 'app_settings.dart';
 import 'member_search.dart';
+import 'member_search_permissions.dart';
 import '../nearby/nearby_widgets.dart';
 
 class AdminPage extends StatefulWidget {
@@ -120,7 +121,8 @@ class _AdminPageState extends State<AdminPage> {
   List<Widget> _searchBlock(AppLocalizations s) {
     final search = widget.memberSearch;
     if (search == null || !search.authenticated) return const [];
-    final enabled = search.loaded && !search.saving;
+    final enabled =
+        search.loaded && !search.saving && !search.requestingPermissions;
     bool supported(String channel) {
       final channels = search.runtime['supportedChannels'];
       if (channels is List) return channels.contains(channel);
@@ -300,6 +302,7 @@ class _AdminPageState extends State<AdminPage> {
             ),
       ],
       const SizedBox(height: 12),
+      MemberSearchPermissionNotice(search: search),
       FilledButton.icon(
         key: const ValueKey('saveMemberSearch'),
         onPressed: enabled ? _saveSearch : null,

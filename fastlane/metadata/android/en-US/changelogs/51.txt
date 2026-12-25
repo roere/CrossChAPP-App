@@ -1,0 +1,1 @@
+Complete Spanish translations with offline language packs. Export all released Chapter contacts as one vCard or open the contacts importer. Shared contact actions beneath member names. Green/red status highlights, nearby labels over the location marker, and profiles retained during brief system overlays. Improved permission requests.

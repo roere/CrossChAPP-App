@@ -1,3 +1,5 @@
+import 'support/language_selection.dart';
+
 import 'package:bni_app/main.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,7 +22,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(FlutterMap), findsOneWidget);
     expect(
-      tester.widget<Image>(find.byKey(const ValueKey('brandingLogo'))).semanticLabel,
+      tester
+          .widget<Image>(find.byKey(const ValueKey('brandingLogo')))
+          .semanticLabel,
       'CrossChAPP',
     );
     expect(find.text('Mein Standort'), findsOneWidget);
@@ -36,12 +40,12 @@ void main() {
   ) async {
     await tester.pumpWidget(app(locale: const Locale('de')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('EN'));
+    await selectLanguage(tester, 'en');
     await tester.pumpAndSettle();
     expect(find.text('My location'), findsOneWidget);
     expect(find.byTooltip('Admin menu'), findsOneWidget);
     expect(find.byType(FlutterMap), findsOneWidget);
-    await tester.tap(find.text('DE'));
+    await selectLanguage(tester, 'de');
     await tester.pumpAndSettle();
     expect(find.text('Mein Standort'), findsOneWidget);
     expect(find.byTooltip('Admin-Menü'), findsOneWidget);

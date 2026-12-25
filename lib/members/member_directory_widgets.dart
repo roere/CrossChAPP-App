@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_strings.dart';
+import '../nearby/contact_import_button.dart';
 import 'member_profiles.dart';
 import 'member_photo.dart';
 import 'member_status.dart';
@@ -16,12 +17,14 @@ class MemberGridSliver extends StatelessWidget {
     required this.members,
     required this.onSelected,
     required this.loadPhoto,
+    required this.canUseMember,
     this.photoRevision,
     this.retainPhotosDuringRefresh = false,
   });
   final List<MemberProfile> members;
   final ValueChanged<MemberProfile> onSelected;
   final MemberPhotoReader loadPhoto;
+  final bool Function(MemberProfile member) canUseMember;
   final String? photoRevision;
   final bool retainPhotosDuringRefresh;
   @override
@@ -45,7 +48,7 @@ class MemberGridSliver extends StatelessWidget {
               crossAxisCount: columns,
               crossAxisSpacing: 12,
               mainAxisSpacing: 12,
-              mainAxisExtent: width + scaler.scale(120) + 32,
+              mainAxisExtent: width + scaler.scale(120) + 32 + 56,
             ),
             itemBuilder: (context, index) {
               final member = members[index];
@@ -79,6 +82,14 @@ class MemberGridSliver extends StatelessWidget {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
+                            const SizedBox(height: 4),
+                            ContactImportButton(
+                              key: ValueKey('memberActions-${member.id}'),
+                              member: member,
+                              isAllowed: () => canUseMember(member),
+                              loadPhoto: () => loadPhoto(member),
+                              compact: true,
+                            ),
                             const SizedBox(height: 6),
                             Text(
                               member.category ?? strings.memberCategoryMissing,
@@ -109,6 +120,7 @@ class MemberProfileDetails extends StatelessWidget {
     this.loadPhoto,
     this.photoRevision,
     this.action,
+    this.actionBelowName = false,
     this.retainPhotosDuringRefresh = false,
     this.loadStatus,
     this.summary,
@@ -121,6 +133,7 @@ class MemberProfileDetails extends StatelessWidget {
   final MemberPhotoReader? loadPhoto;
   final String? photoRevision;
   final Widget? action;
+  final bool actionBelowName;
   final bool retainPhotosDuringRefresh;
   final Future<String?> Function()? loadStatus;
   final ({String id, String name, String? availabilityStatus})? summary;
@@ -171,6 +184,10 @@ class MemberProfileDetails extends StatelessWidget {
               style: Theme.of(context).textTheme.headlineSmall,
             ),
           ),
+          if (profile != null && actionBelowName && action != null) ...[
+            const SizedBox(height: 8),
+            action!,
+          ],
           ?contextDetails,
           if (loading) ...[
             const SizedBox(height: 16),
@@ -195,7 +212,10 @@ class MemberProfileDetails extends StatelessWidget {
                 const SizedBox(height: 4),
                 SelectableText(value),
               ],
-            if (action != null) ...[const SizedBox(height: 24), action!],
+            if (action != null && !actionBelowName) ...[
+              const SizedBox(height: 24),
+              action!,
+            ],
           ] else if (unavailable != null) ...[
             const SizedBox(height: 16),
             unavailable!,

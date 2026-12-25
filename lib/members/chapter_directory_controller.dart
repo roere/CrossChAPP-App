@@ -69,6 +69,10 @@ class ChapterDirectoryController extends ChangeNotifier {
       (_accessUntil?.valid(_clock) ?? false);
   String? get chapterId => _chapterId;
   ChapterDirectorySnapshot? get snapshot => canOpen ? _visible : null;
+  bool canUseProfile(MemberProfile member) =>
+      snapshot?.members.chapterId == _chapterId &&
+      (snapshot?.members.members.any((current) => identical(current, member)) ??
+          false);
   Future<String?> loadAvailability(MemberProfile member) async {
     final generation = _generation;
     if (!canOpen) return null;

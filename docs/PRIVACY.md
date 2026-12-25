@@ -69,3 +69,7 @@ taps pass an offline-normalized mobile number to the installed messenger; there
 is no background contact upload, messenger SDK or automatic message sending.
 National phone numbers require the profile country; viewer language is not used
 to invent a country. The messenger decides whether the recipient can be reached.
+
+Chapter-wide contact export uses only the currently authorized roster, independently of the visible search filter. The user chooses import through the system contacts app or saving a vCard through the system document picker. The app does not directly write the address book and requests no contacts or storage permission. Authorization is checked again after loading photos and before handing off data. Temporary import files are confined to the existing narrow FileProvider cache and expire after 30 minutes. System-imported contacts and explicitly saved files are controlled by their destination app.
+
+Automatic discovery permission requests are remembered per installation without account data, excluded from backup. An update does not repeat a denied request; the user can retry in the discovery settings or open Android settings. Brief inactive-but-visible system overlays retain the existing selection; actual backgrounding still clears nearby profile selection.

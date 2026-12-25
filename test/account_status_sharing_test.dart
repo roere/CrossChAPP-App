@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:bni_app/l10n/app_strings.dart';
 import 'package:bni_app/members/account_status_api.dart';
+import 'package:bni_app/members/account_status.dart';
 import 'package:bni_app/members/account_status_sync.dart';
 import 'package:bni_app/members/appbase_api.dart';
 import 'package:bni_app/members/member_status.dart';
@@ -34,7 +35,110 @@ class RemoteStatus implements AccountStatusApi {
 }
 
 const owner = AppBaseSession('fixture-token', 'Fixture', accountId: '1001');
+
+class ConfiguredStatusSource implements AccountStatusSource {
+  @override
+  Future<List<AccountStatusOption>> load() async => [
+    AccountStatusOption.fromMap({
+      'id': 'available',
+      'label_key': 'crosschapp.account.status.available',
+      'icon': 'available',
+      'highlight': 'red',
+    }),
+  ];
+}
+
 void main() {
+  test(
+    'Status color mapping round trips through the future AppBase contract',
+    () {
+      for (final option in LocalAccountStatusSource.options) {
+        expect(
+          AccountStatusOption.fromMap(option.toMap()).toMap(),
+          option.toMap(),
+        );
+      }
+      expect(LocalAccountStatusSource.options.map((o) => o.highlight), [
+        AccountStatusHighlight.green,
+        AccountStatusHighlight.transparent,
+        AccountStatusHighlight.transparent,
+        AccountStatusHighlight.red,
+      ]);
+      final old = {
+        'id': 'coffee',
+        'label_key': 'crosschapp.account.status.coffee',
+        'icon': 'coffee',
+      };
+      expect(
+        AccountStatusOption.fromMap(old).highlight,
+        AccountStatusHighlight.transparent,
+      );
+      expect(
+        AccountStatusOption.fromMap({...old, 'highlight': 'unknown'}).highlight,
+        AccountStatusHighlight.transparent,
+      );
+      expect(
+        () => AccountStatusOption.fromMap({...old, 'id': '../invalid'}),
+        throwsFormatException,
+      );
+    },
+  );
+
+  testWidgets(
+    'Status badges use the configured green, red or existing neutral background',
+    (tester) async {
+      Widget app(
+        String value, {
+        AccountStatusSource source = const LocalAccountStatusSource(),
+      }) => MaterialApp(
+        locale: const Locale('de'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: Scaffold(
+          body: MemberStatus(memberId: 'fixture', value: value, source: source),
+        ),
+      );
+      Color color() =>
+          (tester
+                      .widget<Container>(
+                        find.byKey(const ValueKey('memberStatus')),
+                      )
+                      .decoration
+                  as BoxDecoration)
+              .color!;
+      await tester.pumpWidget(app('available'));
+      await tester.pumpAndSettle();
+      expect(color(), const Color(0xFF087F5B).withValues(alpha: .14));
+      await tester.pumpWidget(app('later'));
+      await tester.pumpAndSettle();
+      final red = color();
+      expect(red, const Color(0xFFCF1633).withValues(alpha: .12));
+      await tester.pumpWidget(app('coffee'));
+      await tester.pumpAndSettle();
+      final neutral = color();
+      expect(
+        neutral,
+        Theme.of(tester.element(find.byType(MemberStatus)))
+            .colorScheme
+            .surfaceContainerHighest
+            .withValues(alpha: .65),
+      );
+      await tester.pumpWidget(app('one_to_one'));
+      await tester.pumpAndSettle();
+      expect(color(), neutral);
+      await tester.pumpWidget(
+        app('available', source: ConfiguredStatusSource()),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        color(),
+        red,
+        reason: 'Presentation follows source metadata, not hardcoded IDs',
+      );
+      expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
+      expect(find.text('Verfügbar'), findsOneWidget);
+    },
+  );
   test(
     'Offline selection publishes locally and retries only the latest value',
     () async {

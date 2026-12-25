@@ -4,7 +4,7 @@ import Flutter
 import UIKit
 
 /// Keeps the existing technical channel names compatible with the shared Dart app.
-final class CrossChAPPPlatform: NSObject, FlutterStreamHandler, CLLocationManagerDelegate {
+final class CrossChAPPPlatform: NSObject, FlutterStreamHandler, CLLocationManagerDelegate, UIDocumentPickerDelegate {
   private let storage = DispatchQueue(label: "de.koenigsforst.crosschapp.storage")
   private var vault: CrossChAPPVault?
   private let location = CLLocationManager()
@@ -16,6 +16,7 @@ final class CrossChAPPPlatform: NSObject, FlutterStreamHandler, CLLocationManage
   private var hasSession = false
   private let discovery = CrossChAPPDiscovery()
   private let presenter: () -> UIViewController?
+  private var chapterDocument: (url: URL, result: FlutterResult)?
 
   init(messenger: FlutterBinaryMessenger, presenter: @escaping () -> UIViewController?) {
     self.presenter = presenter
@@ -177,6 +178,7 @@ final class CrossChAPPPlatform: NSObject, FlutterStreamHandler, CLLocationManage
   private func contacts(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     guard hasSession && !discovery.blocked else { result(false); return }
     let args = call.arguments as? [String: Any] ?? [:]
+    if call.method == "exportChapter" { exportChapter(args, result: result); return }
     if ["email", "whatsapp", "signal"].contains(call.method) {
       let field = call.method == "email" ? "email" : "phone"
       guard Set(args.keys) == [field], let raw = args[field] as? String,
@@ -236,7 +238,69 @@ final class CrossChAPPPlatform: NSObject, FlutterStreamHandler, CLLocationManage
     } catch { result(FlutterError(code: "contact_import_unavailable", message: nil, details: nil)) }
   }
 
+  private func exportChapter(_ args: [String: Any], result: @escaping FlutterResult) {
+    let names = Set(["name", "company", "phone", "email", "website", "profileUrl", "street", "postalCode", "city", "country", "notes", "photo"])
+    guard Set(args.keys) == ["chapterName", "mode", "contacts"],
+      let chapter = args["chapterName"] as? String, !chapter.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+      chapter.utf8.count <= 512, chapter.unicodeScalars.allSatisfy({ !CharacterSet.controlCharacters.contains($0) }),
+      let mode = args["mode"] as? String, ["import", "save"].contains(mode),
+      let contacts = args["contacts"] as? [[String: Any]], !contacts.isEmpty, contacts.count <= 2000,
+      let host = presenter(), host.presentedViewController == nil, chapterDocument == nil else {
+      result(FlutterError(code: "chapter_export_unavailable", message: nil, details: nil)); return
+    }
+    do {
+      var document = Data()
+      for contact in contacts {
+        guard Set(contact.keys).isSubset(of: names), let name = contact["name"] as? String,
+          !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+          contact.filter({ $0.key != "photo" }).values.allSatisfy({
+            $0 is NSNull || ($0 as? String).map { $0.utf8.count <= 32768 && !$0.contains("\0") } == true
+          }) else { throw CrossChAPPError.invalid }
+        var photo: Data?
+        if let image = contact["photo"] as? FlutterStandardTypedData {
+          guard image.data.count <= 2 * 1024 * 1024 else { throw CrossChAPPError.invalid }
+          if let decoded = UIImage(data: image.data), decoded.size.width <= 4096, decoded.size.height <= 4096 { photo = image.data }
+        } else if let value = contact["photo"], !(value is NSNull) { throw CrossChAPPError.invalid }
+        let card = CrossChAPPVCard.encode(contact.compactMapValues { $0 as? String }, photo: photo)
+        guard document.count + card.count <= 16 * 1024 * 1024 else { throw CrossChAPPError.invalid }
+        document.append(card)
+      }
+      let folder = FileManager.default.temporaryDirectory.appendingPathComponent("CrossChAPP-contact-import", isDirectory: true)
+      try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+      let file = folder.appendingPathComponent(UUID().uuidString + ".vcf")
+      try document.write(to: file, options: [.atomic, .completeFileProtection])
+      if mode == "save" {
+        chapterDocument = (file, result)
+        let picker = UIDocumentPickerViewController(forExporting: [file], asCopy: true)
+        picker.delegate = self
+        host.present(picker, animated: true)
+      } else {
+        let share = UIActivityViewController(activityItems: [file], applicationActivities: nil)
+        share.popoverPresentationController?.sourceView = host.view
+        share.completionWithItemsHandler = { _, _, _, _ in try? FileManager.default.removeItem(at: file) }
+        host.present(share, animated: true) { result("opened") }
+      }
+    } catch { result(FlutterError(code: "chapter_export_unavailable", message: nil, details: nil)) }
+  }
+
+  func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+    finishChapterDocument(urls.isEmpty ? "cancelled" : "saved")
+  }
+  func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+    finishChapterDocument("cancelled")
+  }
+  private func finishChapterDocument(_ value: String) {
+    guard let pending = chapterDocument else { return }
+    chapterDocument = nil
+    try? FileManager.default.removeItem(at: pending.url)
+    pending.result(value)
+  }
+
   deinit {
+    if let pending = chapterDocument {
+      try? FileManager.default.removeItem(at: pending.url)
+      pending.result(FlutterError(code: "closed", message: nil, details: nil))
+    }
     observers.forEach(NotificationCenter.default.removeObserver)
     channels.forEach { $0.setMethodCallHandler(nil) }; events?.setStreamHandler(nil)
     location.stopUpdatingLocation()

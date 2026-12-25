@@ -11,7 +11,7 @@ Review and catalog publication remain pending.
 CrossChAPP displays BNI chapter meetings on an OpenStreetMap map and lets
 authorized members find and exchange released contact profiles with nearby
 members. Meeting filters combine weekday, early/late time and online format.
-Translations are bundled for offline startup and synchronized with AppBase.
+German, English and Spanish translations are bundled for offline startup and synchronized with AppBase.
 The account menu uses the owner's cached portrait when available. My Account
 offers an account-scoped availability choice stored locally; its option source
 can later be supplied by AppBase. All read-only Chapter and nearby profiles use one shared view for photos,
@@ -21,11 +21,11 @@ optional metadata from the existing authorized search or authenticated local
 connection. No full profiles are fetched for the map. Offline changes are queued
 locally.
 Individual nearby pins show the first displayed name and chapter with town,
-subject to the same zoom and overlap rules as chapter captions.
+subject to the same zoom and overlap rules as chapter captions. Person captions may overlap the own-location marker.
 
 Nearby discovery supports BLE, Wi-Fi Aware, local WLAN/mDNS and Wi-Fi Direct
 subject to device support and permissions. Optional mesh forwarding carries
-encrypted end-to-end traffic. Contact import opens the system contact handler;
+encrypted end-to-end traffic. Chapter headings offer a whole-roster vCard export or system contacts import, independently of the search filter. Member tiles offer the same contact actions below the name. Contact import opens the system contact handler;
 calling opens the telephone app. Released email addresses offer a mail action;
 recognized mobile numbers offer WhatsApp and Signal actions. These open the
 installed app for the selected recipient. Real radio behavior depends on actual devices.
@@ -33,7 +33,7 @@ installed app for the selected recipient. Real radio behavior depends on actual 
 The F-Droid build omits Google Nearby and the external Cloud update mechanism.
 It uses the same package ID, shared version source and developer certificate as
 the regular build. A signed Google-free reference APK and the submission recipe
-are available in [release 0.1.47](https://github.com/roere/CrossChAPP-App/releases/tag/v0.1.47).
+are available in [release 0.1.50](https://github.com/roere/CrossChAPP-App/releases/tag/v0.1.50).
 Starting with 0.1.45+46, releases use a new production signing certificate.
 Users of earlier versions must uninstall once and install the new APK, then
 sign in again. This deletes local app data; server accounts remain. Future

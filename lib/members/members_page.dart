@@ -5,10 +5,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_strings.dart';
 import '../l10n/translation_catalog.dart';
+import '../nearby/contact_import_button.dart';
 import 'member_profiles.dart';
 import 'member_directory_widgets.dart';
 import 'members_controller.dart';
 import 'profile_failure_message.dart';
+import 'chapter_contact_export.dart';
 
 class MembersPage extends StatefulWidget {
   const MembersPage({
@@ -145,6 +147,7 @@ class _MembersPageState extends State<MembersPage> with WidgetsBindingObserver {
   Widget _directory(AppLocalizations strings) {
     final controller = widget.controller;
     final snapshot = controller.snapshot;
+    final ownerToken = controller.session?.token;
     final members =
         snapshot?.members
             .where((m) => m.matches(_search.text))
@@ -176,9 +179,26 @@ class _MembersPageState extends State<MembersPage> with WidgetsBindingObserver {
               ],
               if (snapshot != null) ...[
                 const SizedBox(height: 16),
-                Text(
-                  snapshot.chapterName,
-                  style: Theme.of(context).textTheme.titleLarge,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        snapshot.chapterName,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                    ),
+                    ChapterContactExport(
+                      chapterName: snapshot.chapterName,
+                      members: snapshot.members,
+                      loadPhoto: controller.loadPhoto,
+                      isAllowed: () =>
+                          controller.authenticated &&
+                          controller.session?.token == ownerToken &&
+                          identical(controller.snapshot, snapshot) &&
+                          snapshot.members.every(controller.canUseProfile),
+                    ),
+                  ],
                 ),
                 if (snapshot.sourceState == 'partial' ||
                     !snapshot.complete) ...[
@@ -231,6 +251,7 @@ class _MembersPageState extends State<MembersPage> with WidgetsBindingObserver {
           members: members,
           onSelected: (member) => setState(() => _selected = member.id),
           loadPhoto: controller.loadPhoto,
+          canUseMember: controller.canUseProfile,
         ),
       ],
     );
@@ -241,5 +262,11 @@ class _MembersPageState extends State<MembersPage> with WidgetsBindingObserver {
         member: member,
         loadPhoto: widget.controller.loadPhoto,
         loadStatus: () => widget.controller.loadAvailability(member),
+        actionBelowName: true,
+        action: ContactImportButton(
+          member: member,
+          isAllowed: () => widget.controller.canUseProfile(member),
+          loadPhoto: () => widget.controller.loadPhoto(member),
+        ),
       );
 }

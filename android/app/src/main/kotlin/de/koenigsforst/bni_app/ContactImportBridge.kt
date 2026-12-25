@@ -18,13 +18,17 @@ import java.util.concurrent.Executors
 /** A narrow, temporary grant for exactly the contact explicitly exported by the user. */
 internal object ContactImportIntent {
     fun create(context:Context,payload:ContactInsertPayload):Intent {
+        val jpeg=payload.photo?.let(LocalProfilePhotoSource.Companion::thumbnail)
+        return createDocument(context,ContactVCard.encode(payload,jpeg))
+    }
+    fun createDocument(context:Context,document:ByteArray):Intent {
+        require(document.isNotEmpty() && document.size<=ChapterContactPayload.MAX_BYTES)
         val folder=File(context.cacheDir,"contact-import").also{check(it.isDirectory||it.mkdirs())}
         val oldest=System.currentTimeMillis()-30*60*1000
         folder.listFiles()?.filter{it.lastModified()<oldest}?.forEach{it.delete()}
         folder.listFiles()?.sortedByDescending{it.lastModified()}?.drop(15)?.forEach{it.delete()}
-        val jpeg=payload.photo?.let(LocalProfilePhotoSource.Companion::thumbnail)
         val file=File(folder,UUID.randomUUID().toString()+".vcf")
-        file.outputStream().use{it.write(ContactVCard.encode(payload,jpeg))}
+        file.outputStream().use{it.write(document)}
         val uri=FileProvider.getUriForFile(context,context.packageName+".contact-import",file)
         val app=context.applicationContext
         Handler(Looper.getMainLooper()).postDelayed({
@@ -65,8 +69,39 @@ internal class ContactImportBridge(private val activity:Activity,messenger:Binar
     private val executor=Executors.newSingleThreadExecutor()
     private val handler=Handler(Looper.getMainLooper())
     @Volatile private var closed=false
+    private data class PendingSave(val session:SearchSession,val document:ByteArray,val result:MethodChannel.Result)
+    private var pendingSave:PendingSave?=null
     init {
         channel.setMethodCallHandler { call,result ->
+            if(call.method=="exportChapter") {
+                executor.execute {
+                    try {
+                        val session=requireNotNull(SearchSession.read(activity))
+                        require(!closed && !MemberSearchPrefs(activity).blocked(session))
+                        val payload=ChapterContactPayload.read(requireNotNull(call.arguments as? Map<*,*>))
+                        val document=payload.encode(LocalProfilePhotoSource.Companion::thumbnail)
+                        val intent=if(payload.mode=="import")ContactImportIntent.createDocument(activity,document) else null
+                        handler.post {
+                            if(!allowed(session)){result.error("chapter_export_unavailable",null,null);return@post}
+                            try {
+                                if(intent!=null) {activity.startActivity(intent);result.success("opened")}
+                                else {
+                                    check(pendingSave==null)
+                                    pendingSave=PendingSave(session,document,result)
+                                    activity.startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                                        addCategory(Intent.CATEGORY_OPENABLE)
+                                        type="text/x-vcard";putExtra(Intent.EXTRA_TITLE,payload.filename)
+                                    },SAVE_DOCUMENT)
+                                }
+                            }catch(_:Exception){
+                                if(pendingSave?.result===result)pendingSave=null
+                                result.error("chapter_export_unavailable",null,null)
+                            }
+                        }
+                    }catch(_:Exception){handler.post{result.error("chapter_export_unavailable",null,null)}}
+                }
+                return@setMethodCallHandler
+            }
             if(call.method in setOf("email","whatsapp","signal")){
                 try {
                     val session=requireNotNull(SearchSession.read(activity))
@@ -107,5 +142,23 @@ internal class ContactImportBridge(private val activity:Activity,messenger:Binar
             }
         }
     }
-    fun close(){closed=true;channel.setMethodCallHandler(null);executor.shutdown()}
+    private fun allowed(session:SearchSession)=!closed && !activity.isFinishing &&
+        SearchSession.read(activity)==session && !MemberSearchPrefs(activity).blocked(session)
+    fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?):Boolean {
+        if(requestCode!=SAVE_DOCUMENT)return false
+        val pending=pendingSave;pendingSave=null
+        if(pending==null)return true
+        val uri=data?.data
+        if(resultCode!=Activity.RESULT_OK || uri==null) {pending.result.success("cancelled");return true}
+        executor.execute {
+            try {
+                require(allowed(pending.session) && uri.scheme=="content")
+                requireNotNull(activity.contentResolver.openOutputStream(uri,"wt")).use{it.write(pending.document)}
+                handler.post{pending.result.success("saved")}
+            }catch(_:Exception){handler.post{pending.result.error("chapter_export_unavailable",null,null)}}
+        }
+        return true
+    }
+    fun close(){closed=true;pendingSave?.result?.error("closed",null,null);pendingSave=null;channel.setMethodCallHandler(null);executor.shutdown()}
+    companion object { const val SAVE_DOCUMENT=4213 }
 }

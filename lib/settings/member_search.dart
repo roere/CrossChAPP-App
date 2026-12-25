@@ -115,7 +115,17 @@ abstract interface class NearbyAlertService {
   Future<void> foundPeople(String accountId, List<String> people);
 }
 
-class AndroidMemberSearch implements MemberSearchService, NearbyAlertService {
+abstract interface class SearchPermissionService {
+  /// False means the native window was not yet ready for a contextual request.
+  Future<bool> requestPermissions(String accountId, {required bool automatic});
+  Future<bool> openAppSettings();
+}
+
+class AndroidMemberSearch
+    implements
+        MemberSearchService,
+        NearbyAlertService,
+        SearchPermissionService {
   static const channel = MethodChannel('de.koenigsforst.bni_app/member_search');
   @override
   Future<SearchChoices> load(String accountId) async => SearchChoices.fromMap(
@@ -138,6 +148,21 @@ class AndroidMemberSearch implements MemberSearchService, NearbyAlertService {
   @override
   Future<void> foundPeople(String accountId, List<String> people) => channel
       .invokeMethod('foundPeople', {'accountId': accountId, 'people': people});
+  @override
+  Future<bool> requestPermissions(
+    String accountId, {
+    required bool automatic,
+  }) async {
+    final state = await channel.invokeMapMethod<Object?, Object?>(
+      'requestPermissions',
+      {'accountId': accountId, 'automatic': automatic},
+    );
+    return state?['deferred'] != true;
+  }
+
+  @override
+  Future<bool> openAppSettings() async =>
+      await channel.invokeMethod<bool>('openAppSettings') ?? false;
 }
 
 /// Saved account choices are intent; interrupted radio/GPS state never edits them.
@@ -161,6 +186,9 @@ class MemberSearchController extends ChangeNotifier {
   String? accountId, _token;
   bool loaded = false, saving = false, failed = false;
   bool _disposed = false, _reconciling = false;
+  bool requestingPermissions = false;
+  int? _mapPermissionsGeneration;
+  DateTime? _nextMapPermissionAttempt;
   int _generation = 0, _radius = 1000;
   Set<String> _alertPeople = const {};
   String? _alertAccount;
@@ -168,6 +196,16 @@ class MemberSearchController extends ChangeNotifier {
   SearchChoices choices = const SearchChoices();
   Map<Object?, Object?> runtime = const {};
   bool get authenticated => members.authenticated;
+  Map<Object?, Object?> get _permissions =>
+      runtime['permissions'] is Map ? runtime['permissions'] as Map : const {};
+  bool get missingPermissions =>
+      authenticated &&
+      loaded &&
+      _permissions['supported'] == true &&
+      (_permissions['missing'] as List? ?? const []).isNotEmpty;
+  bool get canRequestPermissions => _permissions['requestable'] == true;
+  bool get permissionSettingsRequired =>
+      _permissions['settingsRequired'] == true;
   List<Map<Object?, Object?>> get peers =>
       (runtime['peers'] as List? ?? const [])
           .whereType<Map>()
@@ -224,7 +262,13 @@ class MemberSearchController extends ChangeNotifier {
 
   Future<void> save(SearchChoices value) async {
     final id = accountId, token = _token, generation = _generation;
-    if (id == null || token == null || saving || !authenticated) return;
+    if (id == null ||
+        token == null ||
+        saving ||
+        requestingPermissions ||
+        !authenticated) {
+      return;
+    }
     saving = true;
     _notify();
     try {
@@ -239,6 +283,65 @@ class MemberSearchController extends ChangeNotifier {
       saving = false;
       _notify();
     }
+  }
+
+  /// Called only by the currently visible map. Polling/resume never prompts.
+  Future<void> mapOpened() async {
+    if (_mapPermissionsGeneration == _generation ||
+        !choices.any ||
+        (_nextMapPermissionAttempt?.isAfter(DateTime.now()) ?? false)) {
+      return;
+    }
+    await _requestPermissions(automatic: true);
+  }
+
+  Future<void> requestPermissions() => _requestPermissions(automatic: false);
+
+  Future<void> _requestPermissions({required bool automatic}) async {
+    final permissions = service;
+    final id = accountId, generation = _generation;
+    if (_disposed ||
+        permissions is! SearchPermissionService ||
+        !loaded ||
+        !authenticated ||
+        id == null ||
+        requestingPermissions ||
+        saving) {
+      return;
+    }
+    if ({
+      ProfileFailure.forbidden,
+      ProfileFailure.chapterSelection,
+      ProfileFailure.resetRequired,
+    }.contains(members.error)) {
+      return;
+    }
+    requestingPermissions = true;
+    if (automatic) _mapPermissionsGeneration = generation;
+    _notify();
+    try {
+      final completed = await (permissions as SearchPermissionService)
+          .requestPermissions(id, automatic: automatic);
+      if (_disposed || generation != _generation) return;
+      if (!completed && automatic) {
+        _mapPermissionsGeneration = null;
+        _nextMapPermissionAttempt = DateTime.now().add(
+          const Duration(seconds: 2),
+        );
+      }
+      if (completed) await resume();
+    } on MissingPluginException {
+      // iOS and older hosts do not implement Android search permissions.
+    } finally {
+      requestingPermissions = false;
+      _notify();
+    }
+  }
+
+  Future<bool> openPermissionSettings() async {
+    final permissions = service;
+    if (!authenticated || permissions is! SearchPermissionService) return false;
+    return (permissions as SearchPermissionService).openAppSettings();
   }
 
   Future<void> resume() async {

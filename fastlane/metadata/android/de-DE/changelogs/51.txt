@@ -1,0 +1,1 @@
+Spanisch mit vollständigem Offline-Sprachpaket. Alle freigegebenen Chapter-Kontakte als vCard speichern oder importieren. Kontaktaktionen unter Mitgliedsnamen. Grüne/rote Statushinterlegung, Personenbeschriftung über dem Standortmarker und stabile Profile bei kurzen Systemeinblendungen. Verbesserte Berechtigungsabfrage.

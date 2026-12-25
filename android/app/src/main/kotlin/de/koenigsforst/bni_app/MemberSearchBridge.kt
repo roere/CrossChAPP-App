@@ -3,6 +3,8 @@ package de.koenigsforst.bni_app
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import org.json.JSONObject
 import android.content.pm.PackageManager
 import android.os.*
@@ -15,13 +17,22 @@ internal class MemberSearchBridge(private val activity: Activity, messenger: Bin
     private val handler = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor()
     private val prefs = MemberSearchPrefs(activity)
+    private val permissionRequests = MemberSearchPermissions(activity)
     private var pending: MethodChannel.Result? = null
+    private var pendingSession:SearchSession? = null
+    private var pendingSave=false
     private var closed = false
     init {
         channel.setMethodCallHandler { call, result ->
             if (call.method == "markPublish") { MemberSearchRuntime.lastPublishNanos = SystemClock.elapsedRealtimeNanos(); RadioDiagnostics.event("server","publish_requested"); result.success(null); return@setMethodCallHandler }
             if (call.method == "markSearch") { MemberSearchRuntime.lastSearchNanos = SystemClock.elapsedRealtimeNanos(); RadioDiagnostics.event("server","search_requested"); result.success(null); return@setMethodCallHandler }
-            if (call.method !in setOf("load","save","reconcile","suspend","radius","profile","profileDetails","availability","photo","diagnostics","foundPeople")) { result.notImplemented(); return@setMethodCallHandler }
+            if(call.method=="openAppSettings") {
+                try {activity.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:${activity.packageName}")));result.success(true)}
+                catch(_:Exception){result.success(false)}
+                return@setMethodCallHandler
+            }
+            if (call.method !in setOf("load","save","requestPermissions","reconcile","suspend","radius","profile","profileDetails","availability","photo","diagnostics","foundPeople")) { result.notImplemented(); return@setMethodCallHandler }
             executor.execute {
                 try {
                     when (call.method) {
@@ -88,6 +99,13 @@ internal class MemberSearchBridge(private val activity: Activity, messenger: Bin
                             val value = prefs.choices(account).map()
                             handler.post { result.success(value) }
                         }
+                        "requestPermissions" -> {
+                            val session=requireNotNull(SearchSession.read(activity))
+                            require(session.account==call.argument<String>("accountId") && !prefs.blocked(session))
+                            val choices=prefs.choices(session.account)
+                            val automatic=call.argument<Boolean>("automatic")==true
+                            handler.post {requestPermissions(session,choices,automatic,result,false)}
+                        }
                         "save" -> {
                             val account = requireNotNull(call.argument<String>("accountId"))
                             val session = requireNotNull(SearchSession.read(activity))
@@ -96,14 +114,7 @@ internal class MemberSearchBridge(private val activity: Activity, messenger: Bin
                             prefs.save(account,choices)
                             if (!choices.notifications) NearbyNotifications.get(activity).cancel()
                             MemberSearchRecovery.schedule(activity,choices.any)
-                            handler.post {
-                                if (closed) { result.error("closed",null,null); return@post }
-                                val permissions = permissions(choices).filter { activity.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
-                                if (permissions.isNotEmpty() && pending == null) {
-                                    pending = result
-                                    activity.requestPermissions(permissions.toTypedArray(),REQUEST)
-                                } else { MemberSearchService.ensure(activity); result.success(null) }
-                            }
+                            handler.post {requestPermissions(session,choices,false,result,true)}
                         }
                         "reconcile" -> {
                             val session = SearchSession.read(activity)
@@ -116,7 +127,7 @@ internal class MemberSearchBridge(private val activity: Activity, messenger: Bin
                                 "foundNotificationsSupported" to true,
                                 "foundNotificationsPermitted" to alerts.permitted(),
                                 "foundNotificationMinimumSeconds" to alerts.minimumSeconds)
-                            handler.post { result.success(value) }
+                            handler.post { result.success(value+mapOf("permissions" to permissionRequests.snapshot(choices))) }
                         }
                         "foundPeople" -> {
                             val session = requireNotNull(SearchSession.read(activity))
@@ -138,14 +149,38 @@ internal class MemberSearchBridge(private val activity: Activity, messenger: Bin
             }
         }
     }
-    private fun permissions(choices: SearchChoices): List<String> =
-        MemberSearchPermissionPolicy.required(choices,Build.VERSION.SDK_INT,activity.applicationInfo.targetSdkVersion)
+    private fun requestPermissions(session:SearchSession,choices:SearchChoices,automatic:Boolean,
+        result:MethodChannel.Result,saved:Boolean) {
+        if(closed){result.error("closed",null,null);return}
+        if(SearchSession.read(activity)!=session){result.error("session_changed",null,null);return}
+        if(pending!=null){result.error("request_pending",null,null);return}
+        // A visible map or explicit settings action owns the request, never a worker.
+        if(activity.isFinishing || activity.isDestroyed || !MemberSearchRuntime.uiVisible || !activity.hasWindowFocus()) {
+            result.success(if(saved)null else mapOf("deferred" to true));return
+        }
+        try {
+            val permissions=permissionRequests.plan(choices,automatic)
+            if(permissions.isEmpty()) {
+                MemberSearchService.ensure(activity)
+                result.success(if(saved)null else permissionRequests.snapshot(choices));return
+            }
+            pending=result;pendingSession=session;pendingSave=saved
+            activity.requestPermissions(permissions.toTypedArray(),REQUEST)
+        }catch(_:Exception){pending=null;pendingSession=null;result.error("permissions_unavailable",null,null)}
+    }
     fun onPermissionResult(code: Int): Boolean {
         if (code != REQUEST) return false
         if (closed) return true
         val result = pending; pending = null
+        val session=pendingSession;pendingSession=null;val saved=pendingSave
         executor.execute {
-            try { MemberSearchService.ensure(activity); handler.post { result?.success(null) } }
+            try {
+                MemberSearchService.ensure(activity)
+                handler.post {
+                    if(session==null || SearchSession.read(activity)!=session)result?.error("session_changed",null,null)
+                    else result?.success(if(saved)null else permissionRequests.snapshot(prefs.choices(session.account)))
+                }
+            }
             catch (_: Exception) { handler.post { result?.error("member_search_unavailable",null,null) } }
         }
         return true

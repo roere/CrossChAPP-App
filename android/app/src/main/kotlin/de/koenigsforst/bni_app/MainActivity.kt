@@ -158,4 +158,9 @@ class MainActivity : FlutterActivity() {
         localBluetooth?.onPermissionResult(requestCode)
         memberSearch?.onPermissionResult(requestCode)
     }
+
+    override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?) {
+        if(contactImport?.onActivityResult(requestCode,resultCode,data)==true)return
+        super.onActivityResult(requestCode,resultCode,data)
+    }
 }

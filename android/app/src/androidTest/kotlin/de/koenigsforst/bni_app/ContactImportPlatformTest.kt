@@ -128,6 +128,25 @@ class ContactImportPlatformTest {
         ContactImportIntent.create(context,payload(name))
         assertTrue(ids(name).isEmpty())
     }
+    @Test fun systemImporterSavesAllChapterContactsFromOneFile(){
+        val names=listOf("CrossChAPP Batch Test 20261225 Alex","CrossChAPP Batch Test 20261225 Kim")
+        assertTrue(names.all{ids(it).isEmpty()})
+        val batch=ChapterContactPayload("Synthetic Chapter","import",names.map{payload(it)})
+        val document=batch.encode(LocalProfilePhotoSource.Companion::thumbnail)
+        context.startActivity(ContactImportIntent.createDocument(context,document).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        try {
+            waitFor("System importer writes every chapter contact") {
+                click("Device only","Nur auf dem Gerät")
+                click("Import all vCard files","Alle vCard-Dateien importieren")
+                click("Import","Importieren","Save","Speichern","OK")
+                names.all{ids(it).size==1}
+            }
+        } finally {
+            back()
+            for(name in names)for(id in ids(name))provider{context.contentResolver.delete(ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI,id),null,null)}
+            waitFor("Synthetic batch contacts removed"){names.all{ids(it).isEmpty()}}
+        }
+    }
     @Test fun phoneActionOnlyOpensDialerAndNeedsNoCallPermission(){
         val intent=ContactDialIntent.create(" +49 (123) 4567 ")
         assertEquals(Intent.ACTION_DIAL,intent.action)

@@ -1,3 +1,5 @@
+import 'support/language_selection.dart';
+
 import 'package:bni_app/l10n/app_strings.dart';
 import 'package:bni_app/main.dart';
 import 'package:bni_app/map/device_location.dart';
@@ -147,7 +149,7 @@ void main() {
         tester.getBottomLeft(find.byKey(const ValueKey('mapAttribution'))).dy,
         lessThanOrEqualTo(tester.getBottomLeft(realMap).dy),
       );
-      await tester.tap(find.text('EN'));
+      await selectLanguage(tester, 'en');
       await tester.pumpAndSettle();
       expect(tester.getSize(realMap).height, collapsed);
       await tester.tap(handle);
