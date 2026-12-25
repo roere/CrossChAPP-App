@@ -6,7 +6,7 @@ Android downloads: [release folder](https://cloud.roederstein.de/index.php/s/HCC
 The existing [own F-Droid repository](https://bni.crosschapp.de/fdroid/repo/) is
 separate from the official F-Droid catalog. Inclusion has been requested in
 [merge request 64027](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/64027).
-Review and catalog publication remain pending.
+The maintainer closed the request on 25 December 2026 because the app does not yet have more than six months of maintenance history. Cloud downloads and the own F-Droid repository remain available. The latest build recipe and signed reference are maintained in our fork.
 
 CrossChAPP displays BNI chapter meetings on an OpenStreetMap map and lets
 authorized members find and exchange released contact profiles with nearby
@@ -40,7 +40,7 @@ sign in again. This deletes local app data; server accounts remain. Future
 versions retain the new certificate. See the release validation report for
 completed build checks. Current independent CI results are linked from the
 [F-Droid submission](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/64027);
-official catalog review remains pending.
+the official catalog request is closed under the maintenance-history rule.
 
 ## Build and privacy
 
