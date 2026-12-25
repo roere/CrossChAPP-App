@@ -420,6 +420,15 @@ class AppLocalizations {
       _text("crosschapp.discovery.found_notification.text");
   String get memberSearchNotificationsTitle =>
       _text("crosschapp.discovery.notifications_title");
+  String get accountStatusLabel => _text("crosschapp.account.status.label");
+  String get accountStatusAvailable =>
+      _text("crosschapp.account.status.available");
+  String get accountStatusCoffee => _text("crosschapp.account.status.coffee");
+  String get accountStatusOneToOne =>
+      _text("crosschapp.account.status.one_to_one");
+  String get accountStatusLater => _text("crosschapp.account.status.later");
+  String get accountStatusSaveFailed =>
+      _text("crosschapp.account.status.save_failed");
   String weekdayShort(int day) => [
     weekdayMondayShort,
     weekdayTuesdayShort,

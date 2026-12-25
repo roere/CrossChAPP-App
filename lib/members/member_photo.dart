@@ -83,6 +83,7 @@ class MemberPhoto extends StatefulWidget {
     this.revision,
     this.bytesLoader,
     this.retainImageDuringRefresh = false,
+    this.placeholder,
   });
   final String? url;
   final Uint8List? bytes;
@@ -90,6 +91,7 @@ class MemberPhoto extends StatefulWidget {
   final String? revision;
   final Future<Uint8List?> Function()? bytesLoader;
   final bool retainImageDuringRefresh;
+  final Widget? placeholder;
 
   @override
   State<MemberPhoto> createState() => _MemberPhotoState();
@@ -148,13 +150,15 @@ class _MemberPhotoState extends State<MemberPhoto> {
     super.dispose();
   }
 
-  Widget _placeholder(BuildContext context) => Semantics(
-    label: AppLocalizations.of(context).memberPhotoUnavailable,
-    child: ColoredBox(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      child: const Center(child: Icon(Icons.person_outline, size: 48)),
-    ),
-  );
+  Widget _placeholder(BuildContext context) =>
+      widget.placeholder ??
+      Semantics(
+        label: AppLocalizations.of(context).memberPhotoUnavailable,
+        child: ColoredBox(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          child: const Center(child: Icon(Icons.person_outline, size: 48)),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) => _image == null

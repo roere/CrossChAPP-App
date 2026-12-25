@@ -6,35 +6,10 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/app_strings.dart';
 import '../l10n/translation_catalog.dart';
 import 'chapter_meetings.dart';
+import '../nearby/nearby_clusters.dart';
+import 'marker_labels.dart';
 
-/// Compact map name; the full official name remains in the details/tooltip.
-String chapterMapName(ChapterMeeting chapter) {
-  var name = chapter.name
-      // Connector display names append BNI (chapter town), which may differ
-      // from today's meeting venue. Keep only the actual chapter name here.
-      .replaceFirst(
-        RegExp(r'\s+BNI\s*\([^()]*\)\s*$', caseSensitive: false),
-        '',
-      )
-      .replaceAll(
-        RegExp(
-          r'(?<![\p{L}\p{N}_])BNI(?![\p{L}\p{N}_])',
-          unicode: true,
-          caseSensitive: false,
-        ),
-        ' ',
-      )
-      .replaceAll(RegExp(r'\(\s*\)'), ' ')
-      .replaceAll(RegExp(r'\s+'), ' ')
-      .trim();
-  final city = chapter.location?.city?.trim();
-  if (city != null &&
-      city.isNotEmpty &&
-      name.toLowerCase().endsWith('(${city.toLowerCase()})')) {
-    name = name.substring(0, name.length - city.length - 2).trim();
-  }
-  return name.replaceAll(RegExp(r'^[\s|–—-]+|[\s|–—-]+$'), '').trim();
-}
+export 'marker_labels.dart' show chapterMapName;
 
 /// No inferred positions. A label is admitted only after screen-space checks
 /// against every visible chapter pin, other markers and already admitted text.
@@ -45,17 +20,20 @@ class ChapterMarkers extends StatelessWidget {
     this.onOpenChapter,
     this.canOpenChapter,
     this.otherMarkerPositions = const [],
+    this.nearbyGroups = const [],
+    this.chapterDirectory = const [],
   });
-  static const labelMinZoom = 13.0;
+  static const labelMinZoom = MapMarkerLabels.minZoom;
   final List<ChapterMeeting> chapters;
   final ValueChanged<ChapterMeeting>? onOpenChapter;
   final bool Function(ChapterMeeting)? canOpenChapter;
   final List<LatLng> otherMarkerPositions;
+  final List<NearbyCluster> nearbyGroups;
+  final List<ChapterMeeting> chapterDirectory;
 
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
-    final camera = MapCamera.of(context);
     bool canOpen(ChapterMeeting chapter) =>
         onOpenChapter != null && (canOpenChapter?.call(chapter) ?? true);
     void showMeetingDetails(List<ChapterMeeting> chapters) {
@@ -77,137 +55,16 @@ class ChapterMarkers extends StatelessWidget {
           .putIfAbsent((location.latitude!, location.longitude!), () => [])
           .add(chapter);
     }
-    final viewport = Offset.zero & camera.nonRotatedSize;
-    Offset screenPoint(LatLng point) {
-      final offset = camera.latLngToScreenOffset(point);
-      final world = camera.getWorldWidthAtZoom();
-      return world > 0
-          ? offset.translate(
-              -((offset.dx - viewport.center.dx) / world).round() * world,
-              0,
-            )
-          : offset;
-    }
-
-    final visible = [
-      for (final entry in groups.entries)
-        (
-          key: entry.key,
-          point: LatLng(entry.key.$1, entry.key.$2),
-          offset: screenPoint(LatLng(entry.key.$1, entry.key.$2)),
-          chapters: entry.value,
-        ),
-    ].where((g) => viewport.inflate(180).contains(g.offset)).toList();
-    final chapterBounds = {
-      for (final group in visible)
-        group.key: Rect.fromLTWH(
-          group.offset.dx - 28,
-          group.offset.dy - 60,
-          56,
-          62,
-        ),
-    };
-    final occupied = <Rect>[
-      for (final point in otherMarkerPositions)
-        Rect.fromLTWH(
-          screenPoint(point).dx - 48,
-          screenPoint(point).dy - 80,
-          96,
-          120,
-        ),
-    ];
-    final labels = <Widget>[];
-    if (camera.zoom >= labelMinZoom) {
-      final scaler = MediaQuery.textScalerOf(context);
-      final direction = Directionality.of(context);
-      final baseStyle = DefaultTextStyle.of(context).style;
-      final nameStyle = baseStyle.copyWith(
-        color: Colors.black,
-        fontSize: 12,
-        fontWeight: FontWeight.w600,
-      );
-      final dayStyle = baseStyle.copyWith(
-        color: Colors.black,
-        fontSize: 12,
-        fontWeight: FontWeight.w700,
-        height: 1,
-      );
-      for (final group in visible) {
-        if (group.chapters.length != 1) continue;
-        final chapter = group.chapters.single;
-        final name = chapterMapName(chapter);
-        final day = chapter.weekday;
-        final weekday = day == null ? '' : strings.weekdayShort(day);
-        final candidates =
-            <({String kind, String text, TextStyle style, Rect rect})>[];
-        for (final (kind, text, style) in [
-          ('chapterWeekday', weekday, dayStyle),
-          ('chapterName', name, nameStyle),
-        ]) {
-          if (text.isEmpty) continue;
-          final painter = TextPainter(
-            text: TextSpan(text: text, style: style),
-            textDirection: direction,
-            textScaler: scaler,
-            maxLines: 1,
-            ellipsis: '…',
-          )..layout(maxWidth: 180);
-          final width = painter.width.ceilToDouble() + 2;
-          final height =
-              painter.height.ceilToDouble() +
-              (kind == 'chapterWeekday' ? 0 : 2);
-          final rect = Rect.fromLTWH(
-            group.offset.dx - width / 2,
-            kind == 'chapterWeekday'
-                ? group.offset.dy - ChapterPin.size.height - 2 - height
-                : group.offset.dy + 6,
-            width,
-            height,
-          );
-          painter.dispose();
-          candidates.add((kind: kind, text: text, style: style, rect: rect));
-        }
-        // The weekday sits 2 px above its own painted pin, rather than above
-        // its larger tap target. Keep the larger exclusion area for other pins.
-        // Admit the complete available pair together, fully inside the viewport.
-        if (candidates.isEmpty ||
-            candidates.any(
-              (c) =>
-                  !viewport.contains(c.rect.topLeft) ||
-                  !viewport.contains(c.rect.bottomRight) ||
-                  chapterBounds.entries.any(
-                    (entry) =>
-                        entry.key != group.key &&
-                        entry.value.overlaps(c.rect.inflate(4)),
-                  ) ||
-                  occupied.any((rect) => rect.overlaps(c.rect.inflate(4))),
-            )) {
-          continue;
-        }
-        for (final candidate in candidates) {
-          occupied.add(candidate.rect.inflate(4));
-          labels.add(
-            Positioned.fromRect(
-              rect: candidate.rect,
-              child: Text(
-                candidate.text,
-                key: ValueKey((candidate.kind, chapter.id)),
-                style: candidate.style,
-                textScaler: scaler,
-                maxLines: 1,
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          );
-        }
-      }
-    }
     return ClipRect(
       child: Stack(
         fit: StackFit.expand,
         children: [
-          IgnorePointer(child: Stack(children: labels)),
+          MapMarkerLabels(
+            chapters: chapters,
+            nearbyGroups: nearbyGroups,
+            otherMarkerPositions: otherMarkerPositions,
+            chapterDirectory: chapterDirectory,
+          ),
           MarkerLayer(
             markers: [
               for (final entry in groups.entries)

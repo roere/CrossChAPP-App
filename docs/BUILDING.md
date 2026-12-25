@@ -1,6 +1,6 @@
 # Android and F-Droid reference builds
 
-Version comes from pubspec.yaml: currently 0.1.45+46, package
+Version comes from pubspec.yaml: currently 0.1.46+47, package
 de.koenigsforst.bni_app. The regular Cloud release and Google-free F-Droid
 reference are separate build variants with the same developer certificate.
 The signed reference and exact recipe are attached to the GitHub release;
@@ -69,7 +69,7 @@ All BLE, LAN, Aware, Direct and mesh sources remain in the recipe.
 
 For byte-for-byte reproduction of the published reference, use the complete
 `de.koenigsforst.bni_app.yml` and `fdroid-build.patch` attached to release
-0.1.45. The patch also disables JNI build-ID generation before compilation.
+0.1.46. The patch also disables JNI build-ID generation before compilation.
 The recipe builds at `/tmp/crosschapp-fdroid-build` with its Pub cache inside
 that fixed directory. It removes unused package example projects and scans
 the remaining dependency sources. It does not patch compiled native binaries.

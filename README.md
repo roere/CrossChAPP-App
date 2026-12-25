@@ -12,6 +12,11 @@ CrossChAPP displays BNI chapter meetings on an OpenStreetMap map and lets
 authorized members find and exchange released contact profiles with nearby
 members. Meeting filters combine weekday, early/late time and online format.
 Translations are bundled for offline startup and synchronized with AppBase.
+The account menu uses the owner's cached portrait when available. My Account
+offers an account-scoped availability choice stored locally; its option source
+can later be supplied by AppBase. This status is not transmitted to other members.
+Individual nearby pins show the first displayed name and chapter with town,
+subject to the same zoom and overlap rules as chapter captions.
 
 Nearby discovery supports BLE, Wi-Fi Aware, local WLAN/mDNS and Wi-Fi Direct
 subject to device support and permissions. Optional mesh forwarding carries
@@ -21,15 +26,14 @@ calling opens the telephone app. Real radio behavior depends on actual devices.
 The F-Droid build omits Google Nearby and the external Cloud update mechanism.
 It uses the same package ID, shared version source and developer certificate as
 the regular build. A signed Google-free reference APK and the submission recipe
-are available in [release 0.1.45](https://github.com/roere/CrossChAPP-App/releases/tag/v0.1.45).
+are available in [release 0.1.46](https://github.com/roere/CrossChAPP-App/releases/tag/v0.1.46).
 Starting with 0.1.45+46, releases use a new production signing certificate.
 Users of earlier versions must uninstall once and install the new APK, then
 sign in again. This deletes local app data; server accounts remain. Future
 versions retain the new certificate. See the release validation report for
-completed build checks. All nine jobs in
-[F-Droid CI](https://gitlab.com/roere/fdroiddata/-/pipelines/3245307364) passed,
-including independent reference reproduction and the production-certificate
-APK check; official catalog review remains pending.
+completed build checks. Current independent CI results are linked from the
+[F-Droid submission](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/64027);
+official catalog review remains pending.
 
 ## Build and privacy
 

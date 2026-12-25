@@ -352,6 +352,12 @@ const bundledTranslations = {
         "crosschapp.discovery.found_notification.text":
             "Öffne CrossChAPP, um die gefundenen Personen zu sehen.",
         "crosschapp.discovery.notifications_title": "Benachrichtigungen",
+        "crosschapp.account.status.label": "Status:",
+        "crosschapp.account.status.available": "Verfügbar",
+        "crosschapp.account.status.coffee": "Zeit für einen Kaffee",
+        "crosschapp.account.status.one_to_one": "Zeit für ein 1-2-1",
+        "crosschapp.account.status.later": "Kontaktier mich gerne später",
+        "crosschapp.account.status.save_failed": "Dein Status konnte nicht lokal gespeichert werden. Bitte versuche es erneut.",
         "crosschapp.updates.update_download": "Herunterladen",
         "crosschapp.common.save": "Speichern",
         "crosschapp.common.close": "Schließen",
@@ -709,6 +715,13 @@ const bundledTranslations = {
         "crosschapp.discovery.found_notification.text":
             "Open CrossChAPP to see the people found nearby.",
         "crosschapp.discovery.notifications_title": "Notifications",
+        "crosschapp.account.status.label": "Status:",
+        "crosschapp.account.status.available": "Available",
+        "crosschapp.account.status.coffee": "Time for a coffee",
+        "crosschapp.account.status.one_to_one": "Time for a 1-2-1",
+        "crosschapp.account.status.later": "Feel free to contact me later",
+        "crosschapp.account.status.save_failed":
+            "Your status could not be saved locally. Please try again.",
         "crosschapp.updates.update_download": "Download",
         "crosschapp.common.save": "Save",
         "crosschapp.common.close": "Close",

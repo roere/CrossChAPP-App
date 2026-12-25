@@ -409,15 +409,14 @@ class _LocationMapState extends State<LocationMap> with WidgetsBindingObserver {
                   chapters: chapters,
                   onOpenChapter: widget.onOpenChapter,
                   canOpenChapter: widget.canOpenChapter,
-                  otherMarkerPositions: [
-                    ?point,
-                    if (widget.nearby case final nearby?)
-                      for (final group in clusterNearbyMembers(
-                        nearby.members,
-                        MapCamera.of(mapContext),
-                      ))
-                        group.point,
-                  ],
+                  otherMarkerPositions: [?point],
+                  chapterDirectory: widget.chapters,
+                  nearbyGroups: widget.nearby == null
+                      ? const []
+                      : clusterNearbyMembers(
+                          widget.nearby!.members,
+                          MapCamera.of(mapContext),
+                        ),
                 ),
               ),
               if (widget.nearby case final nearby?)

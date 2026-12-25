@@ -4,12 +4,16 @@ import 'dart:ui' as ui;
 import 'package:bni_app/l10n/app_strings.dart';
 import 'package:bni_app/map/chapter_markers.dart';
 import 'package:bni_app/map/chapter_meetings.dart';
+import 'package:bni_app/map/marker_labels.dart';
+import 'package:bni_app/nearby/nearby_clusters.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'support/nearby_fixtures.dart';
 
 // Synthetic records and a tile-free map: no directory requests, geolocation,
 // stored profiles, member sessions or invented positions are involved.
@@ -97,6 +101,8 @@ Future<MapController> _show(
   Size size = _mapSize,
   double textScale = 1,
   List<LatLng> otherMarkerPositions = const [],
+  List<NearbyCluster> nearbyGroups = const [],
+  List<ChapterMeeting> chapterDirectory = const [],
   ValueChanged<ChapterMeeting>? onOpenChapter,
 }) async {
   tester.view.physicalSize = size;
@@ -141,6 +147,8 @@ Future<MapController> _show(
               ChapterMarkers(
                 chapters: chapters,
                 otherMarkerPositions: otherMarkerPositions,
+                nearbyGroups: nearbyGroups,
+                chapterDirectory: chapterDirectory,
                 onOpenChapter: onOpenChapter,
               ),
             ],
@@ -404,6 +412,115 @@ void main() {
     expect(tester.getRect(_pin(chapter)), before);
     await _capture(tester, 'single-zoom-threshold');
   });
+
+  test(
+    'Person chapter labels retain the canonical town and never infer one',
+    () {
+      expect(
+        nearbyChapterMapName('Königsforst BNI (Overath)'),
+        'Königsforst (Overath)',
+      );
+      expect(
+        nearbyChapterMapName(
+          'BNI Alpha',
+          chapter: _chapter(
+            name: 'Königsforst BNI (Overath)',
+            city: 'Anderer Treffpunkt',
+          ),
+        ),
+        'Königsforst (Overath)',
+      );
+      expect(
+        nearbyChapterMapName(
+          'BNI Alpha',
+          chapter: _chapter(name: 'BNI Alpha', city: 'Köln'),
+        ),
+        'Alpha (Köln)',
+      );
+      expect(nearbyChapterMapName('BNI Alpha'), 'Alpha');
+      expect(nearbyChapterMapName('BNInnovation'), 'BNInnovation');
+      expect(nearbyMapFirstName('  René  Röderstein '), 'René');
+    },
+  );
+
+  testWidgets(
+    'Person captions share chapter styles and disappear below the same zoom',
+    (tester) async {
+      final person = nearbyMember(
+        clock: FakeNearbyClock(),
+        chapterName: 'Königsforst BNI (Overath)',
+      );
+      final group = NearbyCluster([person], _center);
+      final map = await _show(tester, [], zoom: 12.9, nearbyGroups: [group]);
+      final first = find.byKey(ValueKey(('personFirstName', person.id)));
+      final chapter = find.byKey(ValueKey(('personChapter', person.id)));
+      expect(first, findsNothing);
+      map.move(_center, 13);
+      await tester.pumpAndSettle();
+      expect(_text(tester, first), 'Nähe');
+      expect(_text(tester, chapter), 'Königsforst (Overath)');
+      expect(tester.widget<Text>(first).style?.fontSize, 12);
+      expect(tester.widget<Text>(first).style?.fontWeight, FontWeight.w700);
+      expect(tester.widget<Text>(chapter).style?.fontWeight, FontWeight.w600);
+      expect(
+        tester.getBottomLeft(first).dy,
+        lessThanOrEqualTo(_mapSize.height / 2 - 48 - 2),
+      );
+      expect(tester.getTopLeft(chapter).dy, _mapSize.height / 2 + 6);
+      await _capture(tester, 'person-captions-zoom13');
+    },
+  );
+
+  testWidgets(
+    'Person captions do not cover a chapter pin or the GPS exclusion area',
+    (tester) async {
+      final person = nearbyMember(
+        clock: FakeNearbyClock(),
+        chapterName: 'BNI Alpha (Musterstadt)',
+      );
+      final group = NearbyCluster([person], _center);
+      final first = find.byKey(ValueKey(('personFirstName', person.id)));
+      final caption = find.byKey(ValueKey(('personChapter', person.id)));
+      await _show(tester, [_chapter()], nearbyGroups: [group]);
+      expect(first, findsNothing);
+      expect(caption, findsNothing);
+      await _show(
+        tester,
+        [],
+        nearbyGroups: [group],
+        otherMarkerPositions: [_center],
+      );
+      expect(first, findsNothing);
+      expect(caption, findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Groups and viewport edges never acquire a misleading person caption',
+    (tester) async {
+      final person = nearbyMember(clock: FakeNearbyClock());
+      final second = nearbyMember(clock: FakeNearbyClock(), id: 'second');
+      final first = find.byKey(ValueKey(('personFirstName', person.id)));
+      await _show(
+        tester,
+        [],
+        nearbyGroups: [
+          NearbyCluster([person, second], _center),
+        ],
+      );
+      expect(first, findsNothing);
+      await _show(
+        tester,
+        [],
+        textScale: 2,
+        nearbyGroups: [
+          NearbyCluster([person], _offsetPoint(const Offset(385, 0))),
+        ],
+      );
+      expect(first, findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('Missing weekday keeps the name without inventing a schedule', (
     tester,

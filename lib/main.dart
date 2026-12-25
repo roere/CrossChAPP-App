@@ -18,6 +18,7 @@ import 'nearby/nearby_api.dart';
 import 'nearby/nearby_controller.dart';
 import 'members/appbase_api.dart';
 import 'members/account_page.dart';
+import 'members/member_photo.dart';
 import 'local_connect/self_profile.dart';
 import 'members/members_controller.dart';
 import 'members/members_page.dart';
@@ -337,6 +338,29 @@ class _BniHomePageState extends State<BniHomePage> with WidgetsBindingObserver {
     }
   }
 
+  Widget _accountIcon() {
+    const fallback = Icon(Icons.account_circle_outlined);
+    final own = _members.ownMember;
+    if (own == null || own.photoUrl == null) return fallback;
+    return Builder(
+      builder: (context) => SizedBox.square(
+        dimension: IconTheme.of(context).size ?? 24,
+        child: ClipOval(
+          child: MemberPhoto(
+            key: ValueKey(
+              'accountMenuPhoto-${_members.session!.accountId}-${own.id}',
+            ),
+            url: own.photoUrl,
+            revision: own.updatedAt,
+            bytesLoader: () => _members.loadPhoto(own),
+            retainImageDuringRefresh: true,
+            placeholder: fallback,
+          ),
+        ),
+      ),
+    );
+  }
+
   void _openAccount({bool replace = false}) {
     final route = MaterialPageRoute<void>(
       builder: (_) => AccountPage(
@@ -492,7 +516,7 @@ class _BniHomePageState extends State<BniHomePage> with WidgetsBindingObserver {
                             key: const ValueKey('accountMenu'),
                             tooltip: strings.myAccount,
                             onPressed: _openAccount,
-                            icon: const Icon(Icons.account_circle_outlined),
+                            icon: _accountIcon(),
                           ),
                           if (_members.authenticated)
                             IconButton(

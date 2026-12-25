@@ -1,5 +1,12 @@
 # Data flows for F-Droid review
 
+The availability choice in My Account is stored in the application's private
+support directory, separately for each canonical account ID. Only a schema
+version, account ID and status ID are saved. The option list is currently bundled;
+no status is sent to AppBase, nearby devices or other people. Account-menu photos
+reuse the existing owner-bound portrait cache. Map captions reuse already received
+discovery and chapter data without loading additional member profiles.
+
 CrossChAPP fetches public chapter meeting data from the configured AppBase
 service at https://it.roederstein.de. New OpenStreetMap map tiles are requested
 over HTTPS from OpenStreetMap servers; those services receive normal connection

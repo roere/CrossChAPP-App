@@ -264,4 +264,10 @@ const translationParameters = {
   "crosschapp.discovery.found_notification.title": [],
   "crosschapp.discovery.found_notification.text": [],
   "crosschapp.discovery.notifications_title": [],
+  "crosschapp.account.status.label": [],
+  "crosschapp.account.status.available": [],
+  "crosschapp.account.status.coffee": [],
+  "crosschapp.account.status.one_to_one": [],
+  "crosschapp.account.status.later": [],
+  "crosschapp.account.status.save_failed": [],
 };

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_strings.dart';
+import 'account_status.dart';
+import 'account_status_selector.dart';
 import 'members_controller.dart';
 import 'login_store.dart';
 import 'profile_failure_message.dart';
@@ -16,11 +18,15 @@ class AccountPage extends StatefulWidget {
     required this.loginStore,
     required this.onOpenChapter,
     this.loadOwnProfile,
+    this.statusSource = const LocalAccountStatusSource(),
+    this.statusStore,
   });
   final MembersController controller;
   final LoginStore loginStore;
   final VoidCallback onOpenChapter;
   final Future<void> Function()? loadOwnProfile;
+  final AccountStatusSource statusSource;
+  final AccountStatusStore? statusStore;
 
   @override
   State<AccountPage> createState() => _AccountPageState();
@@ -192,6 +198,15 @@ class _AccountPageState extends State<AccountPage> {
                         key: const ValueKey('accountName'),
                         style: Theme.of(context).textTheme.bodyLarge
                             ?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 8),
+                      AccountStatusSelector(
+                        key: ValueKey(
+                          'accountStatus-${controller.session!.accountId}',
+                        ),
+                        accountId: controller.session!.accountId,
+                        source: widget.statusSource,
+                        store: widget.statusStore,
                       ),
                       const SizedBox(height: 16),
                       Align(
