@@ -613,7 +613,8 @@ void openNearbyProfile(
               : null;
           final loading =
               controller.profileBusy ||
-              (current?.local == true &&
+              (controller.selectedId == member.id &&
+                  current?.local == true &&
                   profile == null &&
                   controller.profileError == null);
           return ConstrainedBox(

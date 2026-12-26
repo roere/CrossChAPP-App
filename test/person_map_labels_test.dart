@@ -124,6 +124,8 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(nearby.selectedProfile, isNull);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       await location.controller.close();

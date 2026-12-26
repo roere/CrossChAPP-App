@@ -112,7 +112,7 @@ void main() {
   );
 
   testWidgets(
-    'Each language has a 24px round flag instead of a check, including at large text',
+    'Only the current flag is visible until the accessible language menu opens, including at large text',
     (tester) async {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1;
@@ -123,6 +123,13 @@ void main() {
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         await tester.pumpWidget(app(locale: const Locale('de')));
         await tester.pumpAndSettle();
+        final selector = find.byKey(const ValueKey('languageSelection'));
+        final current = find.byKey(const ValueKey('selectedLanguageFlag'));
+        expect(find.byType(LanguageFlagIcon), findsOneWidget);
+        expect(tester.getSize(current), const Size(24, 24));
+        expect(tester.getSize(selector), const Size(48, 48));
+        expect(find.byTooltip('Sprache: Deutsch'), findsOneWidget);
+        expect(find.text('Deutsch'), findsNothing);
         await tester.tap(find.byKey(const ValueKey('languageSelection')));
         await tester.pumpAndSettle();
         expect(find.byType(CheckedPopupMenuItem<String>), findsNothing);
@@ -138,6 +145,10 @@ void main() {
         await tester.tap(find.text('English').last);
         await tester.pumpAndSettle();
         expect(find.text('My location'), findsOneWidget);
+        expect(find.byType(LanguageFlagIcon), findsOneWidget);
+        expect(find.byTooltip('Language: English'), findsOneWidget);
+        final flag = tester.widget<LanguageFlagIcon>(current).flag;
+        expect(flag, same(TranslationCatalog.bundled.flags['en']));
         await tester.pumpWidget(const SizedBox());
       }
     },

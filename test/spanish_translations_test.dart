@@ -49,7 +49,8 @@ void main() {
       await tester.pumpWidget(app());
       await tester.pumpAndSettle();
       expect(find.text('Mi ubicación'), findsOneWidget);
-      expect(find.text('Español'), findsOneWidget);
+      expect(find.text('Español'), findsNothing);
+      expect(find.byTooltip('Idioma: Español'), findsOneWidget);
       final original = tester.state(find.byType(FlutterMap));
       await selectLanguage(tester, 'en');
       expect(find.text('My location'), findsOneWidget);

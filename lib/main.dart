@@ -603,31 +603,10 @@ class _LanguageSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
     final catalog = strings.catalog;
-    if (catalog.languages.length == 2 &&
-        catalog.languages.containsKey('de') &&
-        catalog.languages.containsKey('en')) {
-      return SegmentedButton<String>(
-        key: const ValueKey('languageSelection'),
-        segments: [
-          ButtonSegment(
-            value: 'de',
-            label: Text(strings.germanCode),
-            tooltip: strings.germanLanguage,
-          ),
-          ButtonSegment(
-            value: 'en',
-            label: Text(strings.englishCode),
-            tooltip: strings.englishLanguage,
-          ),
-        ],
-        selected: {strings.localeName},
-        showSelectedIcon: false,
-        onSelectionChanged: (v) => onChanged(translationLocale(v.single)),
-      );
-    }
     return PopupMenuButton<String>(
       key: const ValueKey('languageSelection'),
-      tooltip: strings.translationLanguage,
+      tooltip:
+          '${strings.translationLanguage}: ${catalog.nativeName(strings.localeName)}',
       onSelected: (code) => onChanged(translationLocale(code)),
       itemBuilder: (context) => catalog.languages.keys
           .map(
@@ -658,13 +637,12 @@ class _LanguageSelector extends StatelessWidget {
             ),
           )
           .toList(),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 140),
-          child: Text(
-            catalog.nativeName(strings.localeName),
-            overflow: TextOverflow.ellipsis,
+      child: SizedBox.square(
+        dimension: 48,
+        child: Center(
+          child: LanguageFlagIcon(
+            key: const ValueKey('selectedLanguageFlag'),
+            flag: catalog.flags[strings.localeName]!,
           ),
         ),
       ),
