@@ -7,6 +7,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'l10n/app_strings.dart';
+import 'l10n/language_flag.dart';
 import 'l10n/translation_catalog.dart';
 import 'l10n/translation_sync.dart';
 import 'l10n/translation_overlay.dart';
@@ -630,10 +631,30 @@ class _LanguageSelector extends StatelessWidget {
       onSelected: (code) => onChanged(translationLocale(code)),
       itemBuilder: (context) => catalog.languages.keys
           .map(
-            (code) => CheckedPopupMenuItem(
+            (code) => PopupMenuItem(
               value: code,
-              checked: code == strings.localeName,
-              child: Text(catalog.nativeName(code)),
+              child: Semantics(
+                selected: code == strings.localeName,
+                child: Row(
+                  children: [
+                    LanguageFlagIcon(
+                      key: ValueKey('languageFlag-$code'),
+                      flag: catalog.flags[code]!,
+                    ),
+                    const SizedBox(width: 16),
+                    Flexible(
+                      child: Text(
+                        catalog.nativeName(code),
+                        style: TextStyle(
+                          fontWeight: code == strings.localeName
+                              ? FontWeight.bold
+                              : null,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           )
           .toList(),

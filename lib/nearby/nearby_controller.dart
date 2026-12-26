@@ -685,12 +685,12 @@ class NearbyController extends ChangeNotifier {
         final changed =
             selected != null && old[id]?.revision != selected.revision;
         _checkSelection();
-        if (!same || changed) {
+        if ((!same || changed) && id != null && !id.startsWith('local-')) {
           _selectionGeneration++;
           _profile = null;
           _profileExpiry = null;
           profileBusy = false;
-          if (selected != null && id != null) unawaited(loadProfile(selected));
+          if (selected != null) unawaited(loadProfile(selected));
         }
         if (!publishFailed) error = null;
       } on NearbyException catch (e) {
@@ -735,6 +735,16 @@ class NearbyController extends ChangeNotifier {
   }
 
   void _checkSelection() {
+    final selected = members.where((m) => m.id == selectedId).firstOrNull;
+    // A new authenticated fix renews presence, not the fetched contact fields.
+    // Refresh only the open profile when its original grant expires.
+    if (selected?.local == true &&
+        _profileExpiry != null &&
+        !_profileExpiry!.valid(_clock) &&
+        !profileBusy) {
+      unawaited(_loadLocalProfile(selected!));
+      return;
+    }
     if (selectedId != null &&
         (!members.any((m) => m.id == selectedId) ||
             (!selectedId.toString().startsWith('local-') &&
@@ -846,8 +856,9 @@ class NearbyController extends ChangeNotifier {
           !members.any((m) => m.id == member.id && m.expiry.valid(_clock))) {
         return;
       }
+      final current = members.where((m) => m.id == member.id).first;
       _profile = profile;
-      _profileExpiry = member.expiry;
+      _profileExpiry = current.expiry;
     } catch (_) {
       if (!_disposed && token == _token && selection == _selectionGeneration) {
         profileError = NearbyFailure.profileUnavailable;

@@ -143,7 +143,7 @@ void main() {
         find.byKey(const ValueKey('member-synthetic-kim')),
         findsOneWidget,
       );
-      expect(find.text('Gewerk nicht hinterlegt'), findsOneWidget);
+      expect(find.text('Gewerk nicht hinterlegt'), findsNothing);
       expect(find.text('Gestaltung'), findsOneWidget);
       await tester.ensureVisible(
         find.byKey(const ValueKey('member-synthetic-alex')),

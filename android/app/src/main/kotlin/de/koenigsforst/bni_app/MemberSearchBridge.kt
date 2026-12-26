@@ -67,7 +67,7 @@ internal class MemberSearchBridge(private val activity: Activity, messenger: Bin
                             val session=requireNotNull(SearchSession.read(activity))
                             val snapshot=MemberSearchRuntime.snapshot(session).toMutableMap()
                             val foreground=call.argument<Map<String,Any?>>("foreground")?:emptyMap()
-                            snapshot["foreground"]=foreground.filterKeys { it in setOf("fresh","error","count","radius") }
+                            snapshot["foreground"]=foreground.filterKeys { it in setOf("fresh","error","count","radius","profileError","profileBusy","profileLoaded") }
                             snapshot["markers"]=call.argument<List<Map<String,Any?>>>("markers")?:emptyList<Map<String,Any?>>()
                             val info=activity.packageManager.getPackageInfo(activity.packageName,0)
                             val bt=activity.getSystemService(android.bluetooth.BluetoothManager::class.java)?.adapter

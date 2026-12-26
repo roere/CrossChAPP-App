@@ -330,4 +330,5 @@ const translationParameters = {
   "crosschapp.contact_qr.save_failed": [],
   "crosschapp.contact_qr.share": [],
   "crosschapp.contact_qr.share_failed": [],
+  "crosschapp.language.flag": [],
 };

@@ -1,0 +1,145 @@
+import 'dart:convert';
+
+import 'package:bni_app/l10n/language_flag.dart';
+import 'package:bni_app/l10n/translation_catalog.dart';
+import 'package:bni_app/l10n/translation_sync.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'app_test.dart' show app;
+import 'translation_sync_test.dart' show bundle, Storage, Download, Release;
+
+void main() {
+  test(
+    'Offline language package contains Germany, Union Jack and Spain artwork',
+    () {
+      final flags = TranslationCatalog.bundled.flags;
+      expect(flags.keys, containsAll(['de', 'en', 'es']));
+      expect(flags['de']!.layers.map((l) => l.color.toARGB32()), [
+        0xff000000,
+        0xffdd0000,
+        0xffffce00,
+      ]);
+      expect(
+        flags['en']!.layers.map((l) => l.color.toARGB32()),
+        containsAll([0xff012169, 0xffffffff, 0xffc8102e]),
+      );
+      expect(
+        flags['es']!.layers.map((l) => l.color.toARGB32()),
+        containsAll([0xffaa151b, 0xfff1bf00]),
+      );
+    },
+  );
+
+  test('Centrally changed artwork is downloaded once and survives a restart with the texts', () async {
+    final data = bundle();
+    final art = jsonDecode(
+      data['languages']['de']['messages']['crosschapp.language.flag'] as String,
+    );
+    art['layers'][0]['color'] = '#010101';
+    data['languages']['de']['messages']['crosschapp.language.flag'] =
+        jsonEncode(art);
+    final store = Storage();
+    final fetch = Download()..response = () async => jsonEncode(data);
+    final first = TranslationSync(
+      release: Release(55),
+      storage: store,
+      download: fetch,
+    );
+    await first.start();
+    expect(
+      first.catalog.flags['de']!.layers.first.color.toARGB32(),
+      0xff010101,
+    );
+    first.dispose();
+    final second = TranslationSync(
+      release: Release(55),
+      storage: store,
+      download: fetch,
+    );
+    await second.start();
+    expect(fetch.calls, 1);
+    expect(
+      second.catalog.flags['de']!.layers.first.color.toARGB32(),
+      0xff010101,
+    );
+    second.dispose();
+  });
+
+  test('Malformed artwork rejects the whole download without replacing the usable offline package', () async {
+    final store = Storage();
+    final fetch = Download();
+    final sync = TranslationSync(
+      release: Release(55),
+      storage: store,
+      download: fetch,
+    );
+    final data = bundle();
+    data['languages']['en']['messages']['crosschapp.language.flag'] =
+        '{"url":"https://example.test/flag.svg"}';
+    fetch.response = () async => jsonEncode(data);
+    await sync.start();
+    expect(store.writes, 0);
+    expect(sync.catalog, same(TranslationCatalog.bundled));
+    fetch.response = () async => jsonEncode(bundle());
+    await sync.synchronize();
+    expect(store.writes, 1);
+    sync.dispose();
+  });
+
+  test(
+    'Flag decoder bounds vector sizes, coordinates and external content',
+    () {
+      final source = TranslationCatalog
+          .bundled
+          .languages['de']!['crosschapp.language.flag']!;
+      for (final mutate in <void Function(dynamic)>[
+        (j) => j['width'] = 0,
+        (j) => j['layers'] = [],
+        (j) => j['layers'] = List.filled(65, j['layers'][0]),
+        (j) => j['layers'][0]['points'][0] = [-1, 0],
+        (j) => j['layers'][0]['color'] = 'url(https://example.test)',
+        (j) => j['layers'][0]['url'] = 'https://example.test',
+      ]) {
+        final data = jsonDecode(source);
+        mutate(data);
+        expect(
+          () => LanguageFlag.decode(jsonEncode(data)),
+          throwsFormatException,
+        );
+      }
+    },
+  );
+
+  testWidgets(
+    'Each language has a 24px round flag instead of a check, including at large text',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      for (final scale in [1.0, 2.0]) {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await tester.pumpWidget(app(locale: const Locale('de')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('languageSelection')));
+        await tester.pumpAndSettle();
+        expect(find.byType(CheckedPopupMenuItem<String>), findsNothing);
+        for (final code in ['de', 'en', 'es']) {
+          final icon = find.byKey(ValueKey('languageFlag-$code'));
+          expect(icon, findsOneWidget);
+          expect(tester.getSize(icon), const Size(24, 24));
+          final rect = tester.getRect(icon);
+          expect(rect.left, greaterThanOrEqualTo(0));
+          expect(rect.right, lessThanOrEqualTo(360));
+        }
+        expect(tester.takeException(), isNull);
+        await tester.tap(find.text('English').last);
+        await tester.pumpAndSettle();
+        expect(find.text('My location'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+      }
+    },
+  );
+}

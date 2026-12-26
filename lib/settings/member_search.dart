@@ -525,6 +525,9 @@ class MemberSearchController extends ChangeNotifier {
       'foreground': {
         'fresh': nearby.fresh,
         'error': nearby.error?.name,
+        'profileError': nearby.profileError?.name,
+        'profileBusy': nearby.profileBusy,
+        'profileLoaded': nearby.selectedProfile != null,
         'count': nearby.members.length,
         'radius': nearby.radius,
       },

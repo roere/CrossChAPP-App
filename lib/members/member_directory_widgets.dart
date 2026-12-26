@@ -29,7 +29,6 @@ class MemberGridSliver extends StatelessWidget {
   final bool retainPhotosDuringRefresh;
   @override
   Widget build(BuildContext context) {
-    final strings = AppLocalizations.of(context);
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
       sliver: SliverLayoutBuilder(
@@ -90,19 +89,23 @@ class MemberGridSliver extends StatelessWidget {
                               loadPhoto: () => loadPhoto(member),
                               compact: true,
                             ),
-                            const SizedBox(height: 6),
-                            Text(
-                              member.category ?? strings.memberCategoryMissing,
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              member.email ?? strings.profileEmailMissing,
-                              key: ValueKey('memberEmail-${member.id}'),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                            if (member.category?.trim().isNotEmpty == true) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                member.category!,
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                            if (member.email?.trim().isNotEmpty == true) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                member.email!,
+                                key: ValueKey('memberEmail-${member.id}'),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -203,16 +206,10 @@ class MemberProfileDetails extends StatelessWidget {
           if (profile != null) ...[
             for (final (label, value) in [
               (strings.memberCompany, profile.company),
-              (
-                strings.memberCategory,
-                profile.category ?? strings.memberCategoryMissing,
-              ),
+              (strings.memberCategory, profile.category),
               (strings.memberDescription, profile.description),
               (strings.memberPhone, profile.phone),
-              (
-                strings.profileFieldsEmail,
-                profile.email ?? strings.profileNotSet,
-              ),
+              (strings.profileFieldsEmail, profile.email),
               (
                 strings.memberAddress,
                 profile.address.isEmpty ? null : profile.address,
@@ -220,7 +217,7 @@ class MemberProfileDetails extends StatelessWidget {
               (strings.memberWebsite, profile.website),
               (strings.memberProfileUrl, profile.profileUrl),
             ])
-              if (value != null) ...[
+              if (value != null && value.trim().isNotEmpty) ...[
                 const SizedBox(height: 24),
                 Text(label, style: Theme.of(context).textTheme.labelLarge),
                 const SizedBox(height: 4),

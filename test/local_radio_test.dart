@@ -149,6 +149,78 @@ void main() {
     nearby.tick();
     expect(nearby.selectedProfile, isNotNull);
   });
+  test('Selected local profile renews after its original fix expires while the peer remains fresh', () async {
+    var loads = 0;
+    final renewal = Completer<MemberProfile>();
+    nearby.localProfileLoader = (_) async {
+      loads++;
+      if (loads > 1) return renewal.future;
+      return const MemberProfile(id: 'member', name: 'Verified member');
+    };
+    nearby.updateLocalPeers([peer()], enabled: true);
+    await nearby.loadProfile(nearby.members.single);
+    clock.advance(const Duration(seconds: 45));
+    wall = wall.add(const Duration(seconds: 45));
+    fix();
+    nearby.updateLocalPeers([peer()], enabled: true);
+    clock.advance(const Duration(seconds: 6));
+    wall = wall.add(const Duration(seconds: 6));
+    fix();
+    nearby.tick();
+    await settle();
+    expect(nearby.members, hasLength(1));
+    expect(loads, 2);
+    expect(nearby.profileBusy, isTrue);
+    expect(nearby.profileError, isNull);
+    nearby.tick();
+    expect(loads, 2, reason: 'One in-flight renewal');
+    renewal.complete(const MemberProfile(id: 'member', name: 'Updated member'));
+    await settle();
+    expect(nearby.selectedProfile?.name, 'Updated member');
+    nearby.updateLocalPeers([], enabled: true);
+    nearby.tick();
+    expect(nearby.selectedProfile, isNull);
+    expect(nearby.profileError, NearbyFailure.profileUnavailable);
+  });
+
+  test('A profile response uses the current fix deadline instead of the stale clicked row', () async {
+    final pending = Completer<MemberProfile>();
+    nearby.localProfileLoader = (_) => pending.future;
+    nearby.updateLocalPeers([
+      peer()..['expiresNanos'] = clock.value! + 2000000000,
+    ], enabled: true);
+    final request = nearby.loadProfile(nearby.members.single);
+    clock.advance(const Duration(seconds: 1));
+    wall = wall.add(const Duration(seconds: 1));
+    nearby.updateLocalPeers([peer()], enabled: true);
+    pending.complete(
+      const MemberProfile(id: 'member', name: 'Verified member'),
+    );
+    await request;
+    clock.advance(const Duration(seconds: 2));
+    wall = wall.add(const Duration(seconds: 2));
+    fix();
+    expect(nearby.selectedProfile?.name, 'Verified member');
+  });
+
+  test('A new server search does not discard an independently loaded local profile', () async {
+    nearby.configureAutomatic(true, accountId: account.session!.accountId);
+    await settle();
+    nearby.localProfileLoader = (_) async =>
+        const MemberProfile(id: 'member', name: 'Verified member');
+    nearby.updateLocalPeers([peer()], enabled: true);
+    await nearby.loadProfile(nearby.members.single);
+    expect(nearby.selectedProfile, isNotNull);
+    clock.advance(const Duration(seconds: 31));
+    wall = wall.add(const Duration(seconds: 31));
+    fix();
+    await nearby.refresh(force: true);
+    await settle();
+    expect(api.searches, greaterThan(1));
+    expect(nearby.members, hasLength(1));
+    expect(nearby.selectedProfile?.name, 'Verified member');
+  });
+
   test('Wi-Fi alone and Bluetooth plus Wi-Fi produce one canonical member', () {
     nearby.updateLocalPeers([peer(channel: 'wifi')], enabled: true);
     expect(nearby.members.single.channels, {'wifi'});

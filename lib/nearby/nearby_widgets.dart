@@ -611,6 +611,11 @@ void openNearbyProfile(
           final profile = controller.selectedId == member.id
               ? controller.selectedProfile
               : null;
+          final loading =
+              controller.profileBusy ||
+              (current?.local == true &&
+                  profile == null &&
+                  controller.profileError == null);
           return ConstrainedBox(
             constraints: BoxConstraints(
               maxHeight: MediaQuery.sizeOf(context).height * .8,
@@ -639,7 +644,7 @@ void openNearbyProfile(
                           Text(s.nearbyApproximate),
                       ],
                     ),
-              loading: controller.profileBusy,
+              loading: loading,
               action: profile == null
                   ? null
                   : ContactImportButton(
@@ -647,7 +652,7 @@ void openNearbyProfile(
                       isAllowed: () =>
                           identical(controller.selectedProfile, profile),
                     ),
-              unavailable: controller.profileBusy
+              unavailable: loading
                   ? null
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

@@ -6,6 +6,7 @@ import 'package:intl/intl.dart' as intl;
 
 import 'bundled_translations.dart';
 import 'translation_contract.dart';
+import 'language_flag.dart';
 
 Locale translationLocale(String code) {
   final parts = code.split('-');
@@ -21,12 +22,13 @@ Locale translationLocale(String code) {
 
 /// One complete, validated snapshot. UI callers cannot mix languages or revisions.
 class TranslationCatalog {
-  TranslationCatalog._(this.data, this.languages, this.fallback);
+  TranslationCatalog._(this.data, this.languages, this.fallback, this.flags);
   static const maxBytes = 2097152;
   static final bundled = TranslationCatalog.parse(bundledTranslations);
   final Map<String, dynamic> data;
   final Map<String, Map<String, String>> languages;
   final String fallback;
+  final Map<String, LanguageFlag> flags;
   List<Locale> get locales => languages.keys.map(translationLocale).toList();
   String nativeName(String code) =>
       (data['languages'] as Map)[code]['native_name'] as String;
@@ -62,6 +64,7 @@ class TranslationCatalog {
       throw const FormatException('translation_languages');
     }
     final languages = <String, Map<String, String>>{};
+    final flags = <String, LanguageFlag>{};
     for (final entry in raw.entries) {
       if (entry.key is! String ||
           !RegExp(r'^[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|[0-9]{3}))?$')
@@ -90,11 +93,16 @@ class TranslationCatalog {
         }
       }
       languages[entry.key as String] = Map.unmodifiable(messages);
+      flags[entry.key as String] = LanguageFlag.decode(
+        messages['crosschapp.language.flag'] ??
+            (throw const FormatException('language_flag_missing')),
+      );
     }
     return TranslationCatalog._(
       Map.unmodifiable(data),
       Map.unmodifiable(languages),
       data['fallback'] as String,
+      Map.unmodifiable(flags),
     );
   }
   String text(

@@ -11,7 +11,7 @@ The maintainer closed the request on 25 December 2026 because the app does not y
 CrossChAPP displays BNI chapter meetings on an OpenStreetMap map and lets
 authorized members find and exchange released contact profiles with nearby
 members. Meeting filters combine weekday, early/late time and online format.
-German, English and Spanish translations are bundled for offline startup and synchronized with AppBase.
+German, English and Spanish translations and round flag artwork are bundled for offline startup and synchronized together with AppBase. The selected language remains bold; the language menu uses round flag icons with a subtle raised appearance.
 The account menu uses the owner's cached portrait when available. My Account
 offers an account-scoped availability choice stored locally; its option source
 can later be supplied by AppBase. All read-only Chapter and nearby profiles use one shared view for photos,
@@ -33,7 +33,7 @@ installed app for the selected recipient. Real radio behavior depends on actual 
 The F-Droid build omits Google Nearby and the external Cloud update mechanism.
 It uses the same package ID, shared version source and developer certificate as
 the regular build. A signed Google-free reference APK and the submission recipe
-are available in [release 0.1.53](https://github.com/roere/CrossChAPP-App/releases/tag/v0.1.53).
+are available in [release 0.1.54](https://github.com/roere/CrossChAPP-App/releases/tag/v0.1.54).
 Starting with 0.1.45+46, releases use a new production signing certificate.
 Users of earlier versions must uninstall once and install the new APK, then
 sign in again. This deletes local app data; server accounts remain. Future
@@ -72,3 +72,5 @@ mark replaces all previous tree/crown/chapter logo images. See
 the intended network; no trademark ownership or official endorsement is claimed.
 
 The map, My Account, My Chapter and Admin menu offer the signed-in owner’s contact QR action. The full-screen QR contains the released contact fields as an offline vCard, with a portrait URL. Cards exceeding QR capacity can be shared through the system share sheet or saved completely as VCF, without silent truncation. Private-only profile fields and app credentials are excluded.
+
+Empty fields are omitted from foreign profiles and member tiles. An open nearby profile is reloaded when its initial presence deadline expires while fresh authenticated local fixes keep the person available. Actual loss of presence or account access still removes the profile.

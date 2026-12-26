@@ -524,6 +524,7 @@ class AppLocalizations {
   String get contactQrShare => _text("crosschapp.contact_qr.share");
   String get contactQrShareFailed =>
       _text("crosschapp.contact_qr.share_failed");
+  String get languageFlagArtwork => _text("crosschapp.language.flag");
   String weekdayShort(int day) => [
     weekdayMondayShort,
     weekdayTuesdayShort,
