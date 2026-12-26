@@ -11,7 +11,7 @@ The maintainer closed the request on 25 December 2026 because the app does not y
 CrossChAPP displays BNI chapter meetings on an OpenStreetMap map and lets
 authorized members find and exchange released contact profiles with nearby
 members. Meeting filters combine weekday, early/late time and online format.
-German, English and Spanish translations and round flag artwork are bundled for offline startup and synchronized together with AppBase. The closed language selector shows only the current flag. Its menu lists language names with round flag icons and marks the selected language in bold. The icons have a subtle raised appearance.
+German, English and Spanish translations and round flag artwork are bundled for offline startup and synchronized together with AppBase. The closed language selector shows only the current flag. Its menu lists aligned language names, with a round flag only beside the active language, which is marked in bold. The icon has a subtle raised appearance.
 The account menu uses the owner's cached portrait when available. My Account
 offers an account-scoped availability choice stored locally; its option source
 can later be supplied by AppBase. All read-only Chapter and nearby profiles use one shared view for photos,
@@ -33,7 +33,7 @@ installed app for the selected recipient. Real radio behavior depends on actual 
 The F-Droid build omits Google Nearby and the external Cloud update mechanism.
 It uses the same package ID, shared version source and developer certificate as
 the regular build. A signed Google-free reference APK and the submission recipe
-are available in [release 0.1.55](https://github.com/roere/CrossChAPP-App/releases/tag/v0.1.55).
+are available in [release 0.1.56](https://github.com/roere/CrossChAPP-App/releases/tag/v0.1.56).
 Starting with 0.1.45+46, releases use a new production signing certificate.
 Users of earlier versions must uninstall once and install the new APK, then
 sign in again. This deletes local app data; server accounts remain. Future

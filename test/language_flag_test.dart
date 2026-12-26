@@ -112,7 +112,7 @@ void main() {
   );
 
   testWidgets(
-    'Only the current flag is visible until the accessible language menu opens, including at large text',
+    'Only the active language has a flag in the aligned menu, including after switching at large text',
     (tester) async {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1;
@@ -130,20 +130,37 @@ void main() {
         expect(tester.getSize(selector), const Size(48, 48));
         expect(find.byTooltip('Sprache: Deutsch'), findsOneWidget);
         expect(find.text('Deutsch'), findsNothing);
-        await tester.tap(find.byKey(const ValueKey('languageSelection')));
-        await tester.pumpAndSettle();
-        expect(find.byType(CheckedPopupMenuItem<String>), findsNothing);
-        for (final code in ['de', 'en', 'es']) {
-          final icon = find.byKey(ValueKey('languageFlag-$code'));
-          expect(icon, findsOneWidget);
+        const names = {'de': 'Deutsch', 'en': 'English', 'es': 'Español'};
+        for (final active in names.keys) {
+          await tester.tap(selector);
+          await tester.pumpAndSettle();
+          expect(find.byType(CheckedPopupMenuItem<String>), findsNothing);
+          double? textLeft;
+          for (final entry in names.entries) {
+            final icon = find.byKey(ValueKey('languageFlag-${entry.key}'));
+            expect(icon, entry.key == active ? findsOneWidget : findsNothing);
+            final label = find.text(entry.value).last;
+            final rect = tester.getRect(label);
+            textLeft ??= rect.left;
+            expect(rect.left, textLeft);
+            expect(rect.right, lessThanOrEqualTo(360));
+          }
+          final icon = find.byKey(ValueKey('languageFlag-$active'));
           expect(tester.getSize(icon), const Size(24, 24));
-          final rect = tester.getRect(icon);
-          expect(rect.left, greaterThanOrEqualTo(0));
-          expect(rect.right, lessThanOrEqualTo(360));
+          final next = active == 'de'
+              ? 'en'
+              : active == 'en'
+              ? 'es'
+              : 'en';
+          await tester.tap(find.text(names[next]!).last);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(find.byType(LanguageFlagIcon), findsOneWidget);
+          expect(
+            tester.widget<LanguageFlagIcon>(current).flag,
+            same(TranslationCatalog.bundled.flags[next]),
+          );
         }
-        expect(tester.takeException(), isNull);
-        await tester.tap(find.text('English').last);
-        await tester.pumpAndSettle();
         expect(find.text('My location'), findsOneWidget);
         expect(find.byType(LanguageFlagIcon), findsOneWidget);
         expect(find.byTooltip('Language: English'), findsOneWidget);

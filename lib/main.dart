@@ -616,10 +616,13 @@ class _LanguageSelector extends StatelessWidget {
                 selected: code == strings.localeName,
                 child: Row(
                   children: [
-                    LanguageFlagIcon(
-                      key: ValueKey('languageFlag-$code'),
-                      flag: catalog.flags[code]!,
-                    ),
+                    if (code == strings.localeName)
+                      LanguageFlagIcon(
+                        key: ValueKey('languageFlag-$code'),
+                        flag: catalog.flags[code]!,
+                      )
+                    else
+                      const SizedBox.square(dimension: 24),
                     const SizedBox(width: 16),
                     Flexible(
                       child: Text(
