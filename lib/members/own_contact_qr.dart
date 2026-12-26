@@ -59,7 +59,7 @@ class OwnContactQrPage extends StatefulWidget {
 
 class _OwnContactQrPageState extends State<OwnContactQrPage> {
   late final _token = widget.controller.session?.token;
-  bool _loading = true, _saving = false;
+  bool _loading = true, _exporting = false;
   String? _document;
   QrImage? _image;
   @override
@@ -86,27 +86,37 @@ class _OwnContactQrPageState extends State<OwnContactQrPage> {
     if (mounted) setState(() => _loading = false);
   }
 
-  Future<void> _save(MemberProfile profile, String document) async {
-    if (_saving || !identical(_profile, profile)) return;
-    setState(() => _saving = true);
+  Future<void> _export(
+    MemberProfile profile,
+    String document, {
+    required bool share,
+  }) async {
+    if (_exporting || !identical(_profile, profile)) return;
+    setState(() => _exporting = true);
     try {
       final result = await ContactImportButton.channel.invokeMethod<String>(
-        'saveContactVcard',
+        share ? 'shareContactVcard' : 'saveContactVcard',
         {'document': document},
       );
-      if (!{'saved', 'cancelled'}.contains(result)) {
-        throw StateError('save_contact');
+      if (!(share ? {'opened', 'cancelled'} : {'saved', 'cancelled'}).contains(
+        result,
+      )) {
+        throw StateError('export_contact');
       }
     } catch (_) {
       if (mounted && identical(_profile, profile)) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(AppLocalizations.of(context).contactQrSaveFailed),
+            content: Text(
+              share
+                  ? AppLocalizations.of(context).contactQrShareFailed
+                  : AppLocalizations.of(context).contactQrSaveFailed,
+            ),
           ),
         );
       }
     } finally {
-      if (mounted) setState(() => _saving = false);
+      if (mounted) setState(() => _exporting = false);
     }
   }
 
@@ -196,10 +206,21 @@ class _OwnContactQrPageState extends State<OwnContactQrPage> {
                           Text(strings.contactQrTooLarge),
                           const SizedBox(height: 24),
                           FilledButton.icon(
-                            key: const ValueKey('saveOwnContactVcard'),
-                            onPressed: _saving
+                            key: const ValueKey('shareOwnContactVcard'),
+                            onPressed: _exporting
                                 ? null
-                                : () => _save(profile, document!),
+                                : () =>
+                                      _export(profile, document!, share: true),
+                            icon: const Icon(Icons.share_outlined),
+                            label: Text(strings.contactQrShare),
+                          ),
+                          const SizedBox(height: 12),
+                          OutlinedButton.icon(
+                            key: const ValueKey('saveOwnContactVcard'),
+                            onPressed: _exporting
+                                ? null
+                                : () =>
+                                      _export(profile, document!, share: false),
                             icon: const Icon(Icons.file_download_outlined),
                             label: Text(strings.contactQrSave),
                           ),

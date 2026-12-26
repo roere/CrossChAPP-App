@@ -328,4 +328,6 @@ const translationParameters = {
   "crosschapp.contact_qr.too_large": [],
   "crosschapp.contact_qr.save": [],
   "crosschapp.contact_qr.save_failed": [],
+  "crosschapp.contact_qr.share": [],
+  "crosschapp.contact_qr.share_failed": [],
 };

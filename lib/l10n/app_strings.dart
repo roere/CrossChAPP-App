@@ -521,6 +521,9 @@ class AppLocalizations {
   String get contactQrTooLarge => _text("crosschapp.contact_qr.too_large");
   String get contactQrSave => _text("crosschapp.contact_qr.save");
   String get contactQrSaveFailed => _text("crosschapp.contact_qr.save_failed");
+  String get contactQrShare => _text("crosschapp.contact_qr.share");
+  String get contactQrShareFailed =>
+      _text("crosschapp.contact_qr.share_failed");
   String weekdayShort(int day) => [
     weekdayMondayShort,
     weekdayTuesdayShort,

@@ -1,0 +1,1 @@
+Zu große Kontakt-QR-Karten lassen sich jetzt als vollständige VCF über die Teilen-Auswahl des Handys weitergeben. Speichern bleibt verfügbar. Direkte Offline-vCard mit Foto-URL und ausschließlich freigegebenen eigenen Feldern.

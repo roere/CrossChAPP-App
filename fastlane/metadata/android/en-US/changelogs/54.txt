@@ -1,0 +1,1 @@
+Oversized contact QR cards can now share the complete VCF using the system share sheet. Saving remains available. Direct offline vCard with photo URL and only released owner fields.

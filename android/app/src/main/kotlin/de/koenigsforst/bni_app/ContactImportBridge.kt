@@ -21,7 +21,7 @@ internal object ContactImportIntent {
         val jpeg=payload.photo?.let(LocalProfilePhotoSource.Companion::thumbnail)
         return createDocument(context,ContactVCard.encode(payload,jpeg))
     }
-    fun createDocument(context:Context,document:ByteArray):Intent {
+    fun createDocument(context:Context,document:ByteArray,share:Boolean=false):Intent {
         require(document.isNotEmpty() && document.size<=ChapterContactPayload.MAX_BYTES)
         val folder=File(context.cacheDir,"contact-import").also{check(it.isDirectory||it.mkdirs())}
         val oldest=System.currentTimeMillis()-30*60*1000
@@ -35,8 +35,9 @@ internal object ContactImportIntent {
             app.revokeUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION)
             file.delete()
         },30*60*1000L)
-        return Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri,"text/x-vcard")
+        return Intent(if(share)Intent.ACTION_SEND else Intent.ACTION_VIEW).apply {
+            if(share) {type="text/x-vcard";putExtra(Intent.EXTRA_STREAM,uri)}
+            else setDataAndType(uri,"text/x-vcard")
             clipData=ClipData.newRawUri("contact",uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
@@ -73,7 +74,7 @@ internal class ContactImportBridge(private val activity:Activity,messenger:Binar
     private var pendingSave:PendingSave?=null
     init {
         channel.setMethodCallHandler { call,result ->
-            if(call.method=="exportChapter" || call.method=="saveContactVcard") {
+            if(call.method in setOf("exportChapter","saveContactVcard","shareContactVcard")) {
                 executor.execute {
                     try {
                         val session=requireNotNull(SearchSession.read(activity))
@@ -83,11 +84,15 @@ internal class ContactImportBridge(private val activity:Activity,messenger:Binar
                         val document=payload?.encode(LocalProfilePhotoSource.Companion::thumbnail)
                             ?: ContactVCardDocument.read(arguments)
                         val filename=payload?.filename ?: "CrossChAPP.vcf"
-                        val intent=if(payload?.mode=="import")ContactImportIntent.createDocument(activity,document) else null
+                        val share=call.method=="shareContactVcard"
+                        val intent=if(share || payload?.mode=="import")ContactImportIntent.createDocument(activity,document,share) else null
                         handler.post {
                             if(!allowed(session)){result.error("chapter_export_unavailable",null,null);return@post}
                             try {
-                                if(intent!=null) {activity.startActivity(intent);result.success("opened")}
+                                if(intent!=null) {
+                                    activity.startActivity(if(share)Intent.createChooser(intent,null) else intent)
+                                    result.success("opened")
+                                }
                                 else {
                                     check(pendingSave==null)
                                     pendingSave=PendingSave(session,document,result)

@@ -420,10 +420,13 @@ const bundledTranslations = {
         "crosschapp.contact_qr.title": "Mein Kontakt-QR-Code",
         "crosschapp.contact_qr.unavailable":
             "Deine freigegebenen Kontaktdaten sind gerade nicht verfügbar.",
-        "crosschapp.contact_qr.too_large": "Dieser Kontakt passt nicht vollständig in einen QR-Code. Speichere stattdessen die vollständige VCF-Datei.",
+        "crosschapp.contact_qr.too_large": "Diese Kontaktkarte passt nicht vollständig in einen QR-Code. Teile oder speichere stattdessen die vollständige VCF-Datei.",
         "crosschapp.contact_qr.save": "Kontaktdatei speichern",
         "crosschapp.contact_qr.save_failed":
             "Die Kontaktdatei konnte nicht gespeichert werden.",
+        "crosschapp.contact_qr.share": "VCF teilen",
+        "crosschapp.contact_qr.share_failed":
+            "Die Kontaktdatei konnte nicht geteilt werden.",
         "crosschapp.updates.update_download": "Herunterladen",
         "crosschapp.common.save": "Speichern",
         "crosschapp.common.close": "Schließen",
@@ -847,10 +850,13 @@ const bundledTranslations = {
         "crosschapp.contact_qr.title": "My contact QR code",
         "crosschapp.contact_qr.unavailable":
             "Your shared contact details are currently unavailable.",
-        "crosschapp.contact_qr.too_large": "This contact does not fit completely in a QR code. Save the complete VCF file instead.",
+        "crosschapp.contact_qr.too_large": "This contact does not fit completely in a QR code. Share or save the complete VCF file instead.",
         "crosschapp.contact_qr.save": "Save contact file",
         "crosschapp.contact_qr.save_failed":
             "The contact file could not be saved.",
+        "crosschapp.contact_qr.share": "Share VCF",
+        "crosschapp.contact_qr.share_failed":
+            "The contact file could not be shared.",
         "crosschapp.updates.update_download": "Download",
         "crosschapp.common.save": "Save",
         "crosschapp.common.close": "Close",
@@ -1278,10 +1284,13 @@ const bundledTranslations = {
         "crosschapp.profile.email_missing": "Correo no disponible",
         "crosschapp.contact_qr.title": "Mi código QR de contacto",
         "crosschapp.contact_qr.unavailable": "Tus datos de contacto compartidos no están disponibles en este momento.",
-        "crosschapp.contact_qr.too_large": "Este contacto no cabe completo en un código QR. Guarda el archivo VCF completo.",
+        "crosschapp.contact_qr.too_large": "Este contacto no cabe completo en un código QR. Comparte o guarda el archivo VCF completo.",
         "crosschapp.contact_qr.save": "Guardar archivo de contacto",
         "crosschapp.contact_qr.save_failed":
             "No se ha podido guardar el archivo de contacto.",
+        "crosschapp.contact_qr.share": "Compartir VCF",
+        "crosschapp.contact_qr.share_failed":
+            "No se pudo compartir el archivo de contacto.",
         "crosschapp.updates.update_download": "Descargar",
         "crosschapp.common.save": "Guardar",
         "crosschapp.common.close": "Cerrar",

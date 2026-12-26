@@ -235,6 +235,102 @@ void main() {
       ),
     );
   });
+  testWidgets(
+    'oversized VCF shares once, preserves full data and clears on logout',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final c = await owner(
+        MemberProfile(
+          id: 'x',
+          name: 'Alex',
+          description: 'é'.padRight(5000, 'é'),
+        ),
+      );
+      addTearDown(c.dispose);
+      final calls = <MethodCall>[];
+      final pending = Completer<String>();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(ContactImportButton.channel, (call) {
+            calls.add(call);
+            return pending.future;
+          });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(ContactImportButton.channel, null),
+      );
+      await tester.pumpWidget(
+        app(
+          OwnContactQrPage(controller: c, loadProfile: () async {}),
+          scale: 2,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final share = find.byKey(const ValueKey('shareOwnContactVcard'));
+      final save = find.byKey(const ValueKey('saveOwnContactVcard'));
+      expect(calls, isEmpty);
+      await tester.ensureVisible(share);
+      await tester.tap(share);
+      await tester.pump();
+      expect(calls.single.method, 'shareContactVcard');
+      expect(
+        (calls.single.arguments as Map)['document'],
+        releasedContactVcard(
+          c.ownReleasedProfile!,
+          chapterName: c.selfProfile?.card.chapter,
+        ),
+      );
+      expect(tester.widget<FilledButton>(share).onPressed, isNull);
+      expect(tester.widget<OutlinedButton>(save).onPressed, isNull);
+      expect(tester.takeException(), isNull);
+      await c.logout();
+      pending.complete('opened');
+      await tester.pumpAndSettle();
+      expect(share, findsNothing);
+      expect(save, findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
+    },
+  );
+  testWidgets('share failure is visible and permits another explicit attempt', (
+    tester,
+  ) async {
+    final c = await owner(
+      MemberProfile(
+        id: 'x',
+        name: 'Alex',
+        description: 'x'.padRight(5000, 'x'),
+      ),
+    );
+    addTearDown(c.dispose);
+    var calls = 0;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(ContactImportButton.channel, (call) async {
+          calls++;
+          if (calls == 1) throw PlatformException(code: 'unavailable');
+          return 'opened';
+        });
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(ContactImportButton.channel, null),
+    );
+    await tester.pumpWidget(
+      app(OwnContactQrPage(controller: c, loadProfile: () async {})),
+    );
+    await tester.pumpAndSettle();
+    final share = find.byKey(const ValueKey('shareOwnContactVcard'));
+    await tester.tap(share);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Die Kontaktdatei konnte nicht geteilt werden.'),
+      findsOneWidget,
+    );
+    expect(tester.widget<FilledButton>(share).onPressed, isNotNull);
+    await tester.tap(share);
+    await tester.pumpAndSettle();
+    expect(calls, 2);
+  });
   testWidgets('action is absent signed out, opens owner QR signed in', (
     tester,
   ) async {

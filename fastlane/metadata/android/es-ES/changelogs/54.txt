@@ -1,0 +1,1 @@
+Los contactos que no caben en un QR ahora se pueden compartir como VCF completo mediante el menú del sistema. Se mantiene la opción de guardar. vCard directa sin conexión, con URL de foto y solo campos propios autorizados.

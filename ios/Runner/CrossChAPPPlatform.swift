@@ -178,7 +178,7 @@ final class CrossChAPPPlatform: NSObject, FlutterStreamHandler, CLLocationManage
   private func contacts(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     guard hasSession && !discovery.blocked else { result(false); return }
     let args = call.arguments as? [String: Any] ?? [:]
-    if call.method == "saveContactVcard" {
+    if ["saveContactVcard", "shareContactVcard"].contains(call.method) {
       guard Set(args.keys) == ["document"], let value = args["document"] as? String,
         let document = value.data(using: .utf8), document.count <= 1024 * 1024,
         value.hasPrefix("BEGIN:VCARD\r\nVERSION:3.0\r\n"), value.hasSuffix("END:VCARD\r\n"), !value.contains("\0"),
@@ -190,10 +190,17 @@ final class CrossChAPPPlatform: NSObject, FlutterStreamHandler, CLLocationManage
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         let file = folder.appendingPathComponent(UUID().uuidString + ".vcf")
         try document.write(to: file, options: [.atomic, .completeFileProtection])
-        chapterDocument = (file, result)
-        let picker = UIDocumentPickerViewController(forExporting: [file], asCopy: true)
-        picker.delegate = self
-        host.present(picker, animated: true)
+        if call.method == "shareContactVcard" {
+          let share = UIActivityViewController(activityItems: [file], applicationActivities: nil)
+          share.popoverPresentationController?.sourceView = host.view
+          share.completionWithItemsHandler = { _, _, _, _ in try? FileManager.default.removeItem(at: file) }
+          host.present(share, animated: true) { result("opened") }
+        } else {
+          chapterDocument = (file, result)
+          let picker = UIDocumentPickerViewController(forExporting: [file], asCopy: true)
+          picker.delegate = self
+          host.present(picker, animated: true)
+        }
       } catch { result(FlutterError(code: "contact_save_unavailable", message: nil, details: nil)) }
       return
     }

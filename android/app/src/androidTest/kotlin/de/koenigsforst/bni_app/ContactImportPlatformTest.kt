@@ -26,6 +26,26 @@ class ContactImportPlatformTest {
         return try {image.eraseColor(Color.BLUE);ByteArrayOutputStream().also{image.compress(Bitmap.CompressFormat.JPEG,90,it)}.toByteArray()}finally{image.recycle()}
     }
     private fun payload(name:String)=ContactInsertPayload.read(mapOf("name" to name,"company" to "Synthetic Company","phone" to "+49 123 4567","email" to "synthetic@example.org","website" to "https://example.org","profileUrl" to "https://example.org/profile","street" to "Synthetic Street 1","postalCode" to "12345","city" to "Teststadt","country" to "DE","notes" to "Synthetic released note","photo" to photo()))
+    @Test fun sharingGrantsOnlyTheCompleteVcardWithoutCreatingContacts(){
+        val name="CrossChAPP Share Test 20261226"
+        val document=ContactVCard.encode(payload(name),null)
+        assertTrue(ids(name).isEmpty())
+        val intent=ContactImportIntent.createDocument(context,document,true)
+        assertEquals(Intent.ACTION_SEND,intent.action)
+        assertEquals("text/x-vcard",intent.type)
+        val uri=requireNotNull(intent.getParcelableExtra(Intent.EXTRA_STREAM,android.net.Uri::class.java))
+        assertEquals(context.packageName+".contact-import",uri.authority)
+        assertEquals(uri,intent.clipData!!.getItemAt(0).uri)
+        assertTrue(intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION !=0)
+        assertEquals(0,intent.flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        assertArrayEquals(document,context.contentResolver.openInputStream(uri)!!.use{it.readBytes()})
+        assertTrue(ids(name).isEmpty())
+        val chooser=Intent.createChooser(intent,null)
+        assertEquals(Intent.ACTION_CHOOSER,chooser.action)
+        assertTrue(chooser.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION !=0)
+        assertEquals(PackageManager.PERMISSION_DENIED,context.checkSelfPermission(Manifest.permission.READ_CONTACTS))
+        assertEquals(PackageManager.PERMISSION_DENIED,context.checkSelfPermission(Manifest.permission.WRITE_CONTACTS))
+    }
     @Test fun intentContainsReleasedStructuredFieldsAndBoundedPhotoWithoutPermissions(){
         val intent=ContactImportIntent.create(context,payload("Synthetic Contact"))
         assertEquals(Intent.ACTION_VIEW,intent.action);assertEquals("text/x-vcard",intent.type)

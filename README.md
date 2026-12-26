@@ -33,7 +33,7 @@ installed app for the selected recipient. Real radio behavior depends on actual 
 The F-Droid build omits Google Nearby and the external Cloud update mechanism.
 It uses the same package ID, shared version source and developer certificate as
 the regular build. A signed Google-free reference APK and the submission recipe
-are available in [release 0.1.52](https://github.com/roere/CrossChAPP-App/releases/tag/v0.1.52).
+are available in [release 0.1.53](https://github.com/roere/CrossChAPP-App/releases/tag/v0.1.53).
 Starting with 0.1.45+46, releases use a new production signing certificate.
 Users of earlier versions must uninstall once and install the new APK, then
 sign in again. This deletes local app data; server accounts remain. Future
@@ -71,4 +71,4 @@ mark replaces all previous tree/crown/chapter logo images. See
 [branding provenance and usage](docs/BRANDING.md). References to BNI identify
 the intended network; no trademark ownership or official endorsement is claimed.
 
-The map, My Account, My Chapter and Admin menu offer the signed-in owner’s contact QR action. The full-screen QR contains the released contact fields as an offline vCard, with a portrait URL. Cards exceeding QR capacity can be saved completely as VCF, without silent truncation. Private-only profile fields and app credentials are excluded.
+The map, My Account, My Chapter and Admin menu offer the signed-in owner’s contact QR action. The full-screen QR contains the released contact fields as an offline vCard, with a portrait URL. Cards exceeding QR capacity can be shared through the system share sheet or saved completely as VCF, without silent truncation. Private-only profile fields and app credentials are excluded.
