@@ -445,6 +445,77 @@ class AppLocalizations {
   String get chapterContactsSave => _text("crosschapp.chapters.contacts_save");
   String get chapterContactsExportFailed =>
       _text("crosschapp.chapters.contacts_export_failed");
+  String get profileFieldsNamePrefix =>
+      _text("crosschapp.profile.fields.name_prefix");
+  String get profileFieldsFirstName =>
+      _text("crosschapp.profile.fields.first_name");
+  String get profileFieldsLastName =>
+      _text("crosschapp.profile.fields.last_name");
+  String get profileFieldsNameSuffix =>
+      _text("crosschapp.profile.fields.name_suffix");
+  String get profileFieldsFullName =>
+      _text("crosschapp.profile.fields.full_name");
+  String get profileFieldsCompany => _text("crosschapp.profile.fields.company");
+  String get profileFieldsCategory =>
+      _text("crosschapp.profile.fields.category");
+  String get profileFieldsBusinessDescription =>
+      _text("crosschapp.profile.fields.business_description");
+  String get profileFieldsEmail => _text("crosschapp.profile.fields.email");
+  String get profileFieldsPhone => _text("crosschapp.profile.fields.phone");
+  String get profileFieldsMobilePhone =>
+      _text("crosschapp.profile.fields.mobile_phone");
+  String get profileFieldsDirectPhone =>
+      _text("crosschapp.profile.fields.direct_phone");
+  String get profileFieldsFax => _text("crosschapp.profile.fields.fax");
+  String get profileFieldsTollFreePhone =>
+      _text("crosschapp.profile.fields.toll_free_phone");
+  String get profileFieldsMessageUrl =>
+      _text("crosschapp.profile.fields.message_url");
+  String get profileFieldsSocialLinks =>
+      _text("crosschapp.profile.fields.social_links");
+  String get profileFieldsWebsiteUrl =>
+      _text("crosschapp.profile.fields.website_url");
+  String get profileFieldsLinkedinUrl =>
+      _text("crosschapp.profile.fields.linkedin_url");
+  String get profileFieldsStreet => _text("crosschapp.profile.fields.street");
+  String get profileFieldsPostalCode =>
+      _text("crosschapp.profile.fields.postal_code");
+  String get profileFieldsCity => _text("crosschapp.profile.fields.city");
+  String get profileFieldsRegion => _text("crosschapp.profile.fields.region");
+  String get profileFieldsCountry => _text("crosschapp.profile.fields.country");
+  String get profileFieldsAddressText =>
+      _text("crosschapp.profile.fields.address_text");
+  String get profileFieldsProfileUrl =>
+      _text("crosschapp.profile.fields.profile_url");
+  String get profileFieldsChapterRoles =>
+      _text("crosschapp.profile.fields.chapter_roles");
+  String get profileFieldsProfileChapterName =>
+      _text("crosschapp.profile.fields.profile_chapter_name");
+  String get profileFieldsProfileChapterUrl =>
+      _text("crosschapp.profile.fields.profile_chapter_url");
+  String get profileFieldsChapterName =>
+      _text("crosschapp.profile.fields.chapter_name");
+  String get profileFieldsBirthDate =>
+      _text("crosschapp.profile.fields.birth_date");
+  String get profileFieldsPhotoUrl =>
+      _text("crosschapp.profile.fields.photo_url");
+  String get profileFieldsCompanyLogoUrl =>
+      _text("crosschapp.profile.fields.company_logo_url");
+  String get profileGroupsIdentity =>
+      _text("crosschapp.profile.groups.identity");
+  String get profileGroupsBusiness =>
+      _text("crosschapp.profile.groups.business");
+  String get profileGroupsContact => _text("crosschapp.profile.groups.contact");
+  String get profileGroupsAddress => _text("crosschapp.profile.groups.address");
+  String get profileGroupsBni => _text("crosschapp.profile.groups.bni");
+  String get profileGroupsPersonal =>
+      _text("crosschapp.profile.groups.personal");
+  String get profileGroupsMedia => _text("crosschapp.profile.groups.media");
+  String get profileGroupsAdditional =>
+      _text("crosschapp.profile.groups.additional");
+  String get profilePublicPreview => _text("crosschapp.profile.public_preview");
+  String get profileNotSet => _text("crosschapp.profile.not_set");
+  String get profileEmailMissing => _text("crosschapp.profile.email_missing");
   String weekdayShort(int day) => [
     weekdayMondayShort,
     weekdayTuesdayShort,

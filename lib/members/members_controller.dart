@@ -92,7 +92,7 @@ class MembersController extends ChangeNotifier {
           }.contains(error)) {
         return;
       }
-      if (_selfProfile == null || _selfProfile!.chapterId == null) {
+      if (!offline || _selfProfile == null) {
         final revision = selfProfileRevision;
         final own = await api.read(session);
         if (!current() || revision != selfProfileRevision) return;

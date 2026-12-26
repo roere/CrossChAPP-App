@@ -34,7 +34,7 @@ class RadioTlsPipeTest {
         val tm=TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).also { it.init(trust) }
         return SSLContext.getInstance("TLS").also { it.init(km.keyManagers,tm.trustManagers,SecureRandom()) }
     }
-    private fun exchange(fragment:Int,protocol:String) {
+    private fun exchange(fragment:Int,protocol:String,payload:String="profile-request") {
         val ready=CountDownLatch(2);val received=LinkedBlockingQueue<String>()
         val a=context().createSSLEngine().also { it.useClientMode=true;it.enabledProtocols=arrayOf(protocol) }
         val b=context().createSSLEngine().also { it.useClientMode=false;it.needClientAuth=true;it.enabledProtocols=arrayOf(protocol) }
@@ -44,13 +44,14 @@ class RadioTlsPipeTest {
         val one=Thread{client.run()};val two=Thread{server.run()};one.start();two.start()
         try {
             assertTrue("both peers authenticate",ready.await(10,TimeUnit.SECONDS))
-            client.send("profile-request".toByteArray());server.send("measured-position".toByteArray())
-            assertEquals(setOf("server:profile-request","client:measured-position"),setOf(received.poll(5,TimeUnit.SECONDS),received.poll(5,TimeUnit.SECONDS)))
+            client.send(payload.toByteArray());server.send("measured-position".toByteArray())
+            assertEquals(setOf("server:"+payload,"client:measured-position"),setOf(received.poll(5,TimeUnit.SECONDS),received.poll(5,TimeUnit.SECONDS)))
         }finally{client.close();server.close();one.join(2000);two.join(2000)}
         assertFalse(one.isAlive);assertFalse(two.isAlive)
     }
     @Test fun reliableGattFragmentsTls12()=exchange(20,"TLSv1.2")
     @Test fun reliableGattFragmentsTls13()=exchange(244,"TLSv1.3")
+    @Test fun completePublicProfileCrossesMultipleTlsRecords()=exchange(244,"TLSv1.3",org.json.JSONObject().put("business_description","ä".repeat(16000)).toString())
     @Test fun tcpRecordsTls13()=exchange(16384,"TLSv1.3")
     @Test fun endToEndTls13ThroughAnOpaqueIntermediateRelay() {
         val first="8000000000000001";val middle="8000000000000002";val last="8000000000000003"

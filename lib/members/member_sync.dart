@@ -101,12 +101,15 @@ class MemberSyncResponse {
     final members = <MemberProfile>[];
     for (final row in rows) {
       if (row is! Map<String, dynamic> ||
-          row.keys.toSet().difference(profileFields).isNotEmpty ||
+          row.keys.toSet().difference({...profileFields, 'email'}).isNotEmpty ||
           !row.keys.toSet().containsAll(profileFields) ||
           !utcTime(row['updated_at'], microseconds: true)) {
         throw const FormatException('invalid_sync_profile');
       }
-      for (final key in profileFields.difference({'latitude', 'longitude'})) {
+      for (final key in {
+        ...profileFields,
+        if (row.containsKey('email')) 'email',
+      }.difference({'latitude', 'longitude'})) {
         final value = row[key];
         if (value != null && (value is! String || value.length > 32768)) {
           throw const FormatException('invalid_profile_text');

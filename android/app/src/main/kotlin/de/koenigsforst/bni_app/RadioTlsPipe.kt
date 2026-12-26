@@ -25,7 +25,7 @@ internal class RadioTlsPipe(
         if(!closed && !incoming.offer(bytes.copyOf()))close()
     }
     fun send(bytes:ByteArray) {
-        require(bytes.size in 1..16384)
+        require(bytes.size in 1..57344)
         val frame=ByteBuffer.allocate(bytes.size+4).putInt(bytes.size).put(bytes).array()
         check(!closed && outgoing.offer(frame))
     }
@@ -66,7 +66,7 @@ internal class RadioTlsPipe(
                     }
                     clear.flip()
                     while(clear.remaining()>=4) {
-                        clear.mark();val size=clear.int;require(size in 1..16384)
+                        clear.mark();val size=clear.int;require(size in 1..57344)
                         if(clear.remaining()<size){clear.reset();break}
                         val payload=ByteArray(size);clear.get(payload)
                         check(authenticated);message(payload)

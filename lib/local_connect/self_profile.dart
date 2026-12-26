@@ -2,12 +2,23 @@ import 'dart:convert';
 
 import '../members/appbase_api.dart';
 import '../members/member_profiles.dart';
+import '../members/private_profile.dart';
+import '../members/member_sync.dart' show profileFields;
 import '../network/personal_json.dart';
 import '../network/strict_json.dart';
 import 'local_card.dart';
 
 class SelfProfile {
-  const SelfProfile(this.accountId, this.memberId, this.card, {this.chapterId});
+  const SelfProfile(
+    this.accountId,
+    this.memberId,
+    this.card, {
+    this.chapterId,
+    this.publicProfile,
+    this.privateProfile,
+  });
+  final MemberProfile? publicProfile;
+  final PrivateProfile? privateProfile;
   final String accountId, memberId;
   final LocalCard card;
   final String? chapterId;
@@ -17,6 +28,8 @@ class SelfProfile {
     'member_id': memberId,
     'chapter_id': chapterId,
     'card': card.encode(),
+    if (publicProfile != null) 'public_profile': publicProfile!.toJson(),
+    if (privateProfile != null) 'private_profile': privateProfile!.toJson(),
   };
   factory SelfProfile.fromStored(Map<String, dynamic> value, String accountId) {
     exactFields(value, {
@@ -25,6 +38,8 @@ class SelfProfile {
       'member_id',
       'chapter_id',
       'card',
+      if (value.containsKey('public_profile')) 'public_profile',
+      if (value.containsKey('private_profile')) 'private_profile',
     });
     if (value['version'] != 1 ||
         value['account_id'] != accountId ||
@@ -39,6 +54,8 @@ class SelfProfile {
       id,
       LocalCard.decode(utf8.encode(value['card'] as String)),
       chapterId: chapter as String?,
+      publicProfile: _public(value['public_profile'], id),
+      privateProfile: _private(value['private_profile']),
     );
   }
 }
@@ -47,8 +64,7 @@ abstract interface class SelfProfileApi {
   Future<SelfProfile> read(AppBaseSession session);
 }
 
-/// Proposed dedicated read projection for the existing canonical account/member
-/// binding. The companion AppBase chat must implement/approve this addition.
+/// Owner-bound private fields are separate from the released public projection.
 /// Never guess an owner by name, eMail or selection from another person's profile.
 class AppBaseSelfProfile implements SelfProfileApi {
   AppBaseSelfProfile({PersonalJson? wire}) : _wire = wire ?? PersonalJson();
@@ -61,7 +77,8 @@ class AppBaseSelfProfile implements SelfProfileApi {
         'GET',
         path,
         token: session.token,
-        maximumBytes: 16384,
+        maximumBytes: 524288,
+        headers: const {'X-CrossChAPP-Own-Profile': '1'},
       );
       if (result.status != 200) {
         throw ProfileException(switch (result.status) {
@@ -81,6 +98,8 @@ class AppBaseSelfProfile implements SelfProfileApi {
         'account_id',
         'chapter',
         'profile',
+        if (json.containsKey('public_profile')) 'public_profile',
+        if (json.containsKey('private_profile')) 'private_profile',
       });
       if (json['ok'] != true ||
           json['schema_version'] is! int ||
@@ -127,6 +146,8 @@ class AppBaseSelfProfile implements SelfProfileApi {
         id,
         card,
         chapterId: chapter['id'] as String,
+        publicProfile: _public(json['public_profile'], id),
+        privateProfile: _private(json['private_profile']),
       );
     } on JsonWireException catch (e) {
       throw ProfileException(
@@ -138,4 +159,25 @@ class AppBaseSelfProfile implements SelfProfileApi {
       throw const ProfileException(ProfileFailure.invalidResponse);
     }
   }
+}
+
+MemberProfile? _public(Object? value, String id) {
+  if (value == null) return null;
+  if (value is! Map<String, dynamic>) {
+    throw const FormatException('invalid_public_profile');
+  }
+  exactFields(value, {
+    ...profileFields,
+    if (value.containsKey('email')) 'email',
+  });
+  if (value['id'] != id) throw const FormatException('wrong_public_owner');
+  return MemberProfile.fromJson(value);
+}
+
+PrivateProfile? _private(Object? value) {
+  if (value == null) return null;
+  if (value is! Map<String, dynamic>) {
+    throw const FormatException('invalid_private_profile');
+  }
+  return PrivateProfile.fromJson(value);
 }

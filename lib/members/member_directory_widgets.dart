@@ -48,7 +48,7 @@ class MemberGridSliver extends StatelessWidget {
               crossAxisCount: columns,
               crossAxisSpacing: 12,
               mainAxisSpacing: 12,
-              mainAxisExtent: width + scaler.scale(120) + 32 + 56,
+              mainAxisExtent: width + scaler.scale(168) + 32 + 56,
             ),
             itemBuilder: (context, index) {
               final member = members[index];
@@ -94,6 +94,13 @@ class MemberGridSliver extends StatelessWidget {
                             Text(
                               member.category ?? strings.memberCategoryMissing,
                               maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              member.email ?? strings.profileEmailMissing,
+                              key: ValueKey('memberEmail-${member.id}'),
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ],
@@ -196,9 +203,16 @@ class MemberProfileDetails extends StatelessWidget {
           if (profile != null) ...[
             for (final (label, value) in [
               (strings.memberCompany, profile.company),
-              (strings.memberCategory, profile.category),
+              (
+                strings.memberCategory,
+                profile.category ?? strings.memberCategoryMissing,
+              ),
               (strings.memberDescription, profile.description),
               (strings.memberPhone, profile.phone),
+              (
+                strings.profileFieldsEmail,
+                profile.email ?? strings.profileNotSet,
+              ),
               (
                 strings.memberAddress,
                 profile.address.isEmpty ? null : profile.address,

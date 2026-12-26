@@ -10,6 +10,8 @@ import 'login_store.dart';
 import 'profile_failure_message.dart';
 import 'appbase_api.dart';
 import 'member_photo.dart';
+import 'private_profile_view.dart';
+import 'member_directory_widgets.dart';
 
 class AccountPage extends StatefulWidget {
   const AccountPage({
@@ -194,7 +196,9 @@ class _AccountPageState extends State<AccountPage> {
                   children: [
                     if (controller.authenticated) ...[
                       Text(
-                        controller.name ?? '',
+                        controller.selfProfile?.publicProfile?.name ??
+                            controller.name ??
+                            '',
                         key: const ValueKey('accountName'),
                         style: Theme.of(context).textTheme.bodyLarge
                             ?.copyWith(fontWeight: FontWeight.bold),
@@ -230,6 +234,37 @@ class _AccountPageState extends State<AccountPage> {
                           ),
                         ),
                       ),
+                      if (controller.selfProfile?.publicProfile
+                          case final profile?) ...[
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          key: const ValueKey('publicProfilePreview'),
+                          onPressed: () => showModalBottomSheet<void>(
+                            context: context,
+                            isScrollControlled: true,
+                            showDragHandle: true,
+                            builder: (_) => SafeArea(
+                              child: SizedBox(
+                                height: MediaQuery.sizeOf(context).height * .85,
+                                child: MemberProfileDetails(
+                                  member: profile,
+                                  loadStatus: own == null
+                                      ? null
+                                      : () => controller.loadAvailability(own),
+                                  loadPhoto: own == null
+                                      ? null
+                                      : (_) => controller.loadPhoto(own),
+                                ),
+                              ),
+                            ),
+                          ),
+                          icon: const Icon(Icons.visibility_outlined),
+                          label: Text(strings.profilePublicPreview),
+                        ),
+                      ],
+                      if (controller.selfProfile?.privateProfile
+                          case final profile?)
+                        PrivateProfileView(profile: profile),
                       const SizedBox(height: 16),
                       Text(strings.accountSignedInHelp),
                       const SizedBox(height: 24),

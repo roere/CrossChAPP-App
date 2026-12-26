@@ -457,6 +457,7 @@ class HttpNearbyApi implements NearbyApi {
       headers: {
         'X-BNI-Nearby-Search': opaqueId(searchId),
         'X-CrossChAPP-Profile-Status': '1',
+        'X-CrossChAPP-Profile-Fields': '1',
       },
     );
     try {
@@ -480,17 +481,24 @@ class HttpNearbyApi implements NearbyApi {
           row is! Map<String, dynamic>) {
         throw const FormatException('invalid_detail');
       }
-      exactFields(row, profileFields);
+      exactFields(row, {
+        ...profileFields,
+        if (row.containsKey('email')) 'email',
+      });
       boundedText(row['id']);
       boundedText(row['full_name']);
       if (row['updated_at'] != null) strictUtc(row['updated_at']);
-      for (final key in profileFields.difference({
-        'latitude',
-        'longitude',
-        'id',
-        'full_name',
-        'updated_at',
-      })) {
+      for (final key
+          in {
+            ...profileFields,
+            if (row.containsKey('email')) 'email',
+          }.difference({
+            'latitude',
+            'longitude',
+            'id',
+            'full_name',
+            'updated_at',
+          })) {
         if (row[key] != null) boundedText(row[key], limit: 32768, empty: true);
       }
       for (final (key, limit) in [('latitude', 90), ('longitude', 180)]) {

@@ -407,12 +407,24 @@ class MemberSearchController extends ChangeNotifier {
     if (!authenticated || token == null) throw StateError('peer_unavailable');
     String? raw;
     String? availability;
+    Map<String, dynamic>? publicFields;
     try {
       final details = await AndroidMemberSearch.channel
           .invokeMapMethod<Object?, Object?>('profileDetails', {
             'peerId': peerId,
           });
       raw = details?['card'] as String?;
+      final fields = details?['fields'];
+      if (fields is String) {
+        if (utf8.encode(fields).length > 49152) {
+          throw const FormatException('profile_too_large');
+        }
+        final parsed = jsonDecode(fields);
+        if (parsed is! Map<String, dynamic>) {
+          throw const FormatException('invalid_public_profile');
+        }
+        publicFields = parsed;
+      }
       final status = details?['availabilityStatus'];
       if (status is String &&
           RegExp(r'^[a-z][a-z0-9_]{0,63}$').hasMatch(status)) {
@@ -459,14 +471,23 @@ class MemberSearchController extends ChangeNotifier {
     }
     return MemberProfile(
       id: 'local-$peerId',
-      photoUrl: photoUrl,
+      photoUrl: photoUrl ?? safeProfilePhotoAddress(publicFields?['photo_url']),
       photoBytes: photoBytes,
       availabilityStatus: availability,
-      name: card.name,
-      company: card.company,
-      phone: card.phone,
-      email: card.email,
-      website: card.website,
+      name: publicFields?['full_name'] as String? ?? card.name,
+      company: publicFields?['company'] as String? ?? card.company,
+      category: publicFields?['category'] as String?,
+      description: publicFields?['business_description'] as String?,
+      phone: publicFields?['phone'] as String? ?? card.phone,
+      email: publicFields?['email'] as String? ?? card.email,
+      website: publicFields == null
+          ? card.website
+          : safePublicProfileAddress(publicFields['website_url']),
+      profileUrl: safePublicProfileAddress(publicFields?['profile_url']),
+      street: publicFields?['street'] as String?,
+      postalCode: publicFields?['postal_code'] as String?,
+      city: publicFields?['city'] as String?,
+      country: publicFields?['country_code'] as String?,
     );
   }
 

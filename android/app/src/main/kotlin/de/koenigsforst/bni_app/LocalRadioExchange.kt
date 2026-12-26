@@ -159,6 +159,7 @@ internal class LocalRadioExchange(private val context:Context,
         @Volatile var remoteId:String?=null;private set
         @Volatile private var photoCapable=false
         @Volatile private var statusCapable=false
+        private var fieldsCapable=false
         @Volatile private var markerStatusCapable=false
         private var photoRequest:String?=null
         private var photoResult:CompletableFuture<LocalProfilePhoto>?=null
@@ -182,7 +183,7 @@ internal class LocalRadioExchange(private val context:Context,
             val person=LocalRadioCredentials.identity(cert)
             require(person.getString("peer_id")!=material.identity.getString("peer_id"))
             identity=person
-            emit(JSONObject().put("type","hello").put("id",ownId).put("photo_version",1).put("status_version",1).put("marker_status_version",1).put("mesh_version",if(channel!="mesh" && choices.mesh && meshSupported)1 else 0))
+            emit(JSONObject().put("type","hello").put("id",ownId).put("photo_version",1).put("status_version",1).put("profile_fields_version",1).put("marker_status_version",1).put("mesh_version",if(channel!="mesh" && choices.mesh && meshSupported)1 else 0))
         }
         @Synchronized fun tick() {
             if(!hello)return
@@ -210,6 +211,7 @@ internal class LocalRadioExchange(private val context:Context,
                     remoteId=other;hello=true;lastResponse=SystemClock.elapsedRealtimeNanos()
                     photoCapable=json.optInt("photo_version")==1
                     statusCapable=json.optInt("status_version")==1
+                    fieldsCapable=json.optInt("profile_fields_version")==1
                     markerStatusCapable=json.optInt("marker_status_version")==1
                     meshCapable=json.optInt("mesh_version")==1
                     if(!preferred(this)){close();return}
@@ -256,12 +258,17 @@ internal class LocalRadioExchange(private val context:Context,
                         RadioDiagnostics.event(channel,if(photo.bytes!=null)"photo_received" else "photo_unavailable",remoteId?:"")
                     }
                 }
-                "profile_request"->{require(hello);emit(ProfileStatusWire.response(material.card,LocalProfileStatus(context).read(session.account),statusCapable))}
+                "profile_request"->{
+                    require(hello)
+                    val response=ProfileStatusWire.response(material.card,LocalProfileStatus(context).read(session.account),statusCapable)
+                    if(fieldsCapable)runCatching{LocalPublicProfileSource(context).read(session,material.identity)}.getOrNull()?.let{response.put("profile_fields",JSONObject(it))}
+                    emit(response)
+                }
                 "profile"->{
                     require(hello);val card=json.getString("card")
                     require(card.toByteArray(Charsets.UTF_8).size<=4096 && LocalRadioCredentials.sha256(card)==person.getString("card_sha256"))
                     val pending=synchronized(this){profileResult.also { profileResult=null }}
-                    pending?.complete(ProfileStatusWire.read(json,statusCapable))
+                    pending?.complete(ProfileStatusWire.read(json,statusCapable,fieldsCapable,person.getString("member_id")))
                 }
                 "mesh"->{
                     require(hello && channel!="mesh" && meshCapable && choices.mesh)

@@ -33,7 +33,7 @@ installed app for the selected recipient. Real radio behavior depends on actual 
 The F-Droid build omits Google Nearby and the external Cloud update mechanism.
 It uses the same package ID, shared version source and developer certificate as
 the regular build. A signed Google-free reference APK and the submission recipe
-are available in [release 0.1.50](https://github.com/roere/CrossChAPP-App/releases/tag/v0.1.50).
+are available in [release 0.1.51](https://github.com/roere/CrossChAPP-App/releases/tag/v0.1.51).
 Starting with 0.1.45+46, releases use a new production signing certificate.
 Users of earlier versions must uninstall once and install the new APK, then
 sign in again. This deletes local app data; server accounts remain. Future
@@ -41,6 +41,11 @@ versions retain the new certificate. See the release validation report for
 completed build checks. Current independent CI results are linked from the
 [F-Droid submission](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/64027);
 the official catalog request is closed under the maintenance-history rule.
+
+My Account loads the owner-authorized profile fields into a private, grouped view.
+A separate public preview uses the same released field selection as Chapter member
+profiles, including contact email and category. Private-only values never enter
+contact exports or the local-radio profile extension.
 
 ## Build and privacy
 

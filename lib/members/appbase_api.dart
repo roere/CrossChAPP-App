@@ -325,7 +325,8 @@ class AppBaseProfileApi implements ProfileApi {
         final request = http.Request(method, Uri.https(host, path, query))
           ..followRedirects = false
           ..headers['Accept'] = 'application/json'
-          ..headers['Cache-Control'] = 'no-store';
+          ..headers['Cache-Control'] = 'no-store'
+          ..headers['X-CrossChAPP-Profile-Fields'] = '1';
         if (token != null) request.headers['Authorization'] = 'Bearer $token';
         final response = await client.send(request);
         if (response.statusCode != 200) {

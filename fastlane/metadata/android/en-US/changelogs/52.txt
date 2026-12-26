@@ -1,0 +1,1 @@
+Chapter members show contact email and category. Complete own profile in private grouped sections, with a separate preview of released Chapter profile fields. Compatible optional local public profile exchange.

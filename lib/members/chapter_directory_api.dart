@@ -99,18 +99,19 @@ class ChapterDirectorySnapshot {
       if (row is! Map<String, dynamic>) {
         throw const FormatException('invalid_chapter_member');
       }
-      exactFields(row, profileFields);
+      exactFields(row, {
+        ...profileFields,
+        if (row.containsKey('email')) 'email',
+      });
       if (row['id'] is! String ||
           !RegExp(r'^[a-f0-9]{64}$').hasMatch(row['id']) ||
           row['updated_at'] != null) {
         throw const FormatException('invalid_chapter_member_identity');
       }
-      for (final key in profileFields.difference({
-        'latitude',
-        'longitude',
-        'updated_at',
-        'id',
-      })) {
+      for (final key in {
+        ...profileFields,
+        if (row.containsKey('email')) 'email',
+      }.difference({'latitude', 'longitude', 'updated_at', 'id'})) {
         if (row[key] != null) boundedText(row[key], empty: true, limit: 32768);
       }
       boundedText(row['full_name']);
@@ -168,6 +169,7 @@ class HttpChapterDirectoryApi implements ChapterDirectoryApi {
         path,
         token: token,
         query: query,
+        headers: const {'X-CrossChAPP-Profile-Fields': '1'},
         maximumBytes: maximumBytes,
       );
       if (reply.status != 200) {

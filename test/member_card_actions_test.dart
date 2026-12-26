@@ -88,6 +88,7 @@ void main() {
       );
       expect(find.byKey(const ValueKey('callNearbyContact')), findsOneWidget);
       expect(find.byKey(const ValueKey('emailNearbyContact')), findsOneWidget);
+      expect(find.text('alex@example.org'), findsOneWidget);
       expect(find.byKey(const ValueKey('signalNearbyContact')), findsOneWidget);
       expect(
         find.byKey(const ValueKey('whatsappNearbyContact')),

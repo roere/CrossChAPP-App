@@ -29,8 +29,7 @@ class MemberProfile {
   final String? category;
   final String? description;
   final String? phone;
-  final String?
-  email; // Released local card field; server JSON contract unchanged.
+  final String? email;
   final String? website;
   final String? profileUrl;
   final String? photoUrl;
@@ -55,6 +54,7 @@ class MemberProfile {
     'category': category,
     'business_description': description,
     'phone': phone,
+    if (email != null) 'email': email,
     'website_url': website,
     'profile_url': profileUrl,
     'photo_url': photoUrl,
@@ -77,6 +77,7 @@ class MemberProfile {
     name,
     company,
     category,
+    email,
     city,
     postalCode,
   ].nonNulls.join(' ').toLowerCase().contains(query.trim().toLowerCase());
@@ -88,6 +89,7 @@ class MemberProfile {
     category: _text(json['category']),
     description: _text(json['business_description']),
     phone: _text(json['phone']),
+    email: _text(json['email']),
     website: _webAddress(json['website_url']),
     profileUrl: _webAddress(json['profile_url']),
     photoUrl: safeProfilePhotoAddress(json['photo_url']),
