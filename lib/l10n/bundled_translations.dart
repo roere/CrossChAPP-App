@@ -428,6 +428,17 @@ const bundledTranslations = {
         "crosschapp.contact_qr.share_failed":
             "Die Kontaktdatei konnte nicht geteilt werden.",
         "crosschapp.language.flag": "{\"version\":1,\"width\":60,\"height\":36,\"layers\":[{\"color\":\"#000000\",\"points\":[[0,0],[60,0],[60,12],[0,12]]},{\"color\":\"#DD0000\",\"points\":[[0,12],[60,12],[60,24],[0,24]]},{\"color\":\"#FFCE00\",\"points\":[[0,24],[60,24],[60,36],[0,36]]}]}",
+        "crosschapp.encounters.title": "Begegnungen",
+        "crosschapp.encounters.substitutions": "Vertretungen",
+        "crosschapp.encounters.today": "Heute",
+        "crosschapp.encounters.yesterday": "Gestern",
+        "crosschapp.encounters.empty": "Noch keine Begegnungen gespeichert.",
+        "crosschapp.encounters.unavailable":
+            "Diese Ansicht benötigt die persönliche Superadminfreigabe.",
+        "crosschapp.encounters.load_failed":
+            "Die Begegnungen konnten nicht geladen werden.",
+        "crosschapp.encounters.profile_unavailable": "Für diese Begegnung ist derzeit nur die gespeicherte Zusammenfassung verfügbar.",
+        "crosschapp.encounters.unread": "Begegnungen, neu: {count}",
         "crosschapp.updates.update_download": "Herunterladen",
         "crosschapp.common.save": "Speichern",
         "crosschapp.common.close": "Schließen",
@@ -859,6 +870,17 @@ const bundledTranslations = {
         "crosschapp.contact_qr.share_failed":
             "The contact file could not be shared.",
         "crosschapp.language.flag": "{\"version\":1,\"width\":60,\"height\":30,\"layers\":[{\"color\":\"#012169\",\"points\":[[0,0],[60,0],[60,30],[0,30]]},{\"color\":\"#FFFFFF\",\"points\":[[0,0],[6,0],[60,27],[60,30],[54,30],[0,3]]},{\"color\":\"#FFFFFF\",\"points\":[[54,0],[60,0],[60,3],[6,30],[0,30],[0,27]]},{\"color\":\"#C8102E\",\"points\":[[0,0],[4,0],[60,28],[60,30]]},{\"color\":\"#C8102E\",\"points\":[[60,0],[60,2],[4,30],[0,30]]},{\"color\":\"#FFFFFF\",\"points\":[[24,0],[36,0],[36,30],[24,30]]},{\"color\":\"#FFFFFF\",\"points\":[[0,9],[60,9],[60,21],[0,21]]},{\"color\":\"#C8102E\",\"points\":[[26,0],[34,0],[34,30],[26,30]]},{\"color\":\"#C8102E\",\"points\":[[0,11],[60,11],[60,19],[0,19]]}]}",
+        "crosschapp.encounters.title": "Encounters",
+        "crosschapp.encounters.substitutions": "Substitutions",
+        "crosschapp.encounters.today": "Today",
+        "crosschapp.encounters.yesterday": "Yesterday",
+        "crosschapp.encounters.empty": "No encounters saved yet.",
+        "crosschapp.encounters.unavailable":
+            "This view requires the personal superadmin grant.",
+        "crosschapp.encounters.load_failed": "Encounters could not be loaded.",
+        "crosschapp.encounters.profile_unavailable":
+            "Only the saved summary is currently available for this encounter.",
+        "crosschapp.encounters.unread": "Encounters, new: {count}",
         "crosschapp.updates.update_download": "Download",
         "crosschapp.common.save": "Save",
         "crosschapp.common.close": "Close",
@@ -1294,6 +1316,16 @@ const bundledTranslations = {
         "crosschapp.contact_qr.share_failed":
             "No se pudo compartir el archivo de contacto.",
         "crosschapp.language.flag": "{\"version\":1,\"width\":60,\"height\":40,\"layers\":[{\"color\":\"#AA151B\",\"points\":[[0,0],[60,0],[60,40],[0,40]]},{\"color\":\"#F1BF00\",\"points\":[[0,10],[60,10],[60,30],[0,30]]},{\"color\":\"#EEEEEE\",\"points\":[[13,17],[14.5,17],[14.5,27],[13,27]]},{\"color\":\"#EEEEEE\",\"points\":[[24,17],[25.5,17],[25.5,27],[24,27]]},{\"color\":\"#C8102E\",\"points\":[[12.5,20],[15.0,20],[15.0,21.2],[12.5,21.2]]},{\"color\":\"#C8102E\",\"points\":[[23.5,20],[26.0,20],[26.0,21.2],[23.5,21.2]]},{\"color\":\"#AA151B\",\"points\":[[16,17],[23,17],[23,24],[21,27],[18,27],[16,24]]},{\"color\":\"#F1BF00\",\"points\":[[17,18],[19,18],[19,21],[17,21]]},{\"color\":\"#EEEEEE\",\"points\":[[20,18],[22,18],[22,21],[20,21]]},{\"color\":\"#EEEEEE\",\"points\":[[17,22],[19,22],[19,25],[17,25]]},{\"color\":\"#F1BF00\",\"points\":[[20,22],[22,22],[22,25],[20,25]]},{\"color\":\"#012169\",\"points\":[[19,21],[21,21],[21,23],[19,23]]},{\"color\":\"#AA151B\",\"points\":[[18,14],[21,14],[21,16],[18,16]]},{\"color\":\"#F1BF00\",\"points\":[[16,16],[23,16],[23,17],[16,17]]}]}",
+        "crosschapp.encounters.title": "Encuentros",
+        "crosschapp.encounters.substitutions": "Sustituciones",
+        "crosschapp.encounters.today": "Hoy",
+        "crosschapp.encounters.yesterday": "Ayer",
+        "crosschapp.encounters.empty": "Todavía no hay encuentros guardados.",
+        "crosschapp.encounters.unavailable": "Esta vista requiere la autorización personal de superadministrador.",
+        "crosschapp.encounters.load_failed":
+            "No se han podido cargar los encuentros.",
+        "crosschapp.encounters.profile_unavailable": "Por ahora solo está disponible el resumen guardado de este encuentro.",
+        "crosschapp.encounters.unread": "Encuentros nuevos: {count}",
         "crosschapp.updates.update_download": "Descargar",
         "crosschapp.common.save": "Guardar",
         "crosschapp.common.close": "Cerrar",

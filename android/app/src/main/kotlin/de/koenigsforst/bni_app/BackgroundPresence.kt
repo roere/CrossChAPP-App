@@ -25,6 +25,7 @@ internal class BackgroundPresence(private val context: Context, private val sess
         try {
             connection.requestMethod = method; connection.instanceFollowRedirects = false
             connection.connectTimeout = 4000; connection.readTimeout = 5000; connection.useCaches = false
+            connection.setRequestProperty("X-CrossChAPP-Encounters","1")
             connection.setRequestProperty("Authorization", "Bearer ${session.token}")
             connection.setRequestProperty("Accept", "application/json")
             connection.setRequestProperty("Cache-Control", "no-store")
@@ -93,14 +94,24 @@ internal class BackgroundPresence(private val context: Context, private val sess
                 val json = reply.json
                 require(json.get("ok") == true && json.get("schema_version") == 2)
                 require(json.getJSONArray("members").length() <= 500)
-                if (prefs.choices(session.account).notifications) runCatching {
+                runCatching {
                     val people = NearbyAlertResults.parse(json, reply.started, SystemClock.elapsedRealtimeNanos(), radius)
                     if (current() && !MemberSearchRuntime.uiVisible && prefs.choices(session.account).enabled("server")) {
-                        NearbyNotifications.get(context).offer(session, people)
+                        val rows = org.json.JSONArray()
+                        val members = json.getJSONArray("members")
+                        for (i in 0 until members.length()) {
+                            val p = members.getJSONObject(i)
+                            if (!people.contains(p.optString("peer_id")) || !p.has("member_id")) continue
+                            rows.put(JSONObject().put("peerId",p.getString("peer_id")).put("memberId",p.getString("member_id"))
+                                .put("name",p.getString("full_name")).put("chapterId",p.getJSONObject("chapter").getString("id"))
+                                .put("chapterName",p.getJSONObject("chapter").getString("name")))
+                        }
+                        runCatching { EncounterJournal.command(context,session.account,"observe",JSONObject().put("people",rows).put("expectedFingerprint",session.fingerprint)) }
+                        if (prefs.choices(session.account).notifications) NearbyNotifications.get(context).offer(session, people)
                     }
                 }
                 // The foreground map loads its own short-lived search context.
-                // Background results are intentionally not retained on disk.
+                // Only identified encounter summaries are retained in the encrypted journal.
             }
             MemberSearchRuntime.error = null
         } catch (failure: Failure) {

@@ -149,6 +149,9 @@ class NearbyController extends ChangeNotifier {
           NearbyMember(
             id: 'local-$id',
             peerId: id,
+            memberId: peer['memberId'] is String
+                ? peer['memberId'] as String
+                : null,
             local: true,
             channels: channels,
             availabilityStatus:

@@ -331,4 +331,13 @@ const translationParameters = {
   "crosschapp.contact_qr.share": [],
   "crosschapp.contact_qr.share_failed": [],
   "crosschapp.language.flag": [],
+  "crosschapp.encounters.title": [],
+  "crosschapp.encounters.substitutions": [],
+  "crosschapp.encounters.today": [],
+  "crosschapp.encounters.yesterday": [],
+  "crosschapp.encounters.empty": [],
+  "crosschapp.encounters.unavailable": [],
+  "crosschapp.encounters.load_failed": [],
+  "crosschapp.encounters.profile_unavailable": [],
+  "crosschapp.encounters.unread": ["count"],
 };

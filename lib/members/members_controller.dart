@@ -441,6 +441,22 @@ class MembersController extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
+  static const automaticRefreshInterval = Duration(hours: 1);
+
+  /// Automatic roster checks reuse the committed account-bound projection for
+  /// one hour. Session validation is separate and never inherits this delay.
+  Future<void> refreshIfDue({DateTime? now}) async {
+    final current = now ?? DateTime.now();
+    final synced = lastSyncAt;
+    if (snapshot != null &&
+        snapshot?.accountId == _session?.accountId &&
+        synced != null) {
+      final age = current.difference(synced);
+      if (!age.isNegative && age < automaticRefreshInterval) return;
+    }
+    await refresh();
+  }
+
   Future<void> refresh({bool warmPhotos = true}) async {
     if (busy || _disposed || !authenticated) return;
     if (retryAt != null && DateTime.now().isBefore(retryAt!)) {

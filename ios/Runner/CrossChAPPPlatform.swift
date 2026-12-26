@@ -59,7 +59,7 @@ final class CrossChAPPPlatform: NSObject, FlutterStreamHandler, CLLocationManage
   }
 
   private func members(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-    let methods = ["read", "write", "clear", "readPhoto", "writePhoto", "readLogin", "writeLogin", "clearLogin"]
+    let methods = ["read", "write", "clear", "readPhoto", "writePhoto", "readLogin", "writeLogin", "clearLogin", "encounters"]
     guard methods.contains(call.method) else { result(FlutterMethodNotImplemented); return }
     let args = call.arguments as? [String: Any] ?? [:]
     if call.method == "clear" { hasSession = false; discovery.setSession(nil) }
@@ -70,6 +70,12 @@ final class CrossChAPPPlatform: NSObject, FlutterStreamHandler, CLLocationManage
         guard let vault = self.vault else { throw CrossChAPPError.unavailable }
         var value: Any?; var sessionValue: String?; var sessionChanged = false
         switch call.method {
+        case "encounters":
+          guard let account = args["account"] as? String, let operation = args["operation"] as? String else { throw CrossChAPPError.invalid }
+          let saved = try vault.read()
+          let json = saved.flatMap { $0.data(using: .utf8) }.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+          let currentAccount = (json?["session"] as? [String: Any])?["account_id"] as? String
+          value = try vault.encounters(account: account, operation: operation, arguments: args, currentAccount: currentAccount)
         case "read": sessionValue = try vault.read(); value = sessionValue; sessionChanged = true
         case "write":
           guard let state = args["value"] as? String, let keys = args["photoKeys"] as? [String] else { throw CrossChAPPError.invalid }

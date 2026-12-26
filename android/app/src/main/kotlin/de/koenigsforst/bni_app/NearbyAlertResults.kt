@@ -27,7 +27,8 @@ internal object NearbyAlertResults {
         for (i in 0 until rows.length()) {
             val row = rows.getJSONObject(i)
             val fields = setOf("id", "full_name", "chapter", "latitude", "longitude", "accuracy_m", "observed_at", "expires_at")
-            require(row.keys().asSequence().toSet() == if (row.has("peer_id")) fields + "peer_id" else fields)
+            require(row.keys().asSequence().toSet() == fields + (if (row.has("peer_id")) setOf("peer_id") else emptySet()) + (if (row.has("member_id")) setOf("member_id") else emptySet()))
+            if (row.has("member_id")) require(SearchSession.validAccount(row.getString("member_id")))
             val id = PresenceWire.opaque(row.getString("id")); require(ids.add(id))
             require(row.get("full_name") is String && row.getString("full_name").length in 1..8192)
             val chapter = row.getJSONObject("chapter")

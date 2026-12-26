@@ -48,3 +48,11 @@ Offen vor einer iOS-Freigabe:
 Build-Anleitung: [docs/ios-build.md](../docs/ios-build.md).
 Nachweise und klare Trennung ausgeführter/ausstehender Prüfungen:
 `verification/ios-port-2026-12-24/`. Es existiert keine geprüfte IPA.
+
+## Begegnungsverlauf im gemeinsamen Quellstand
+
+Der kontogebundene verschlüsselte Speicherkanal enthält jetzt auch das lokale
+Begegnungsjournal für Vordergrundmeldungen. Die gemeinsamen Flutteransichten
+verwenden dieselben Grant-, Frist- und Löschregeln wie Android. Dieser Swift-Code
+wurde mangels Mac/Xcode weiterhin nicht kompiliert oder nativ getestet;
+iOS-Funkerfassung und Hintergrundaufzeichnung bleiben offen.

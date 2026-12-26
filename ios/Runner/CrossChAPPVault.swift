@@ -105,7 +105,7 @@ final class CrossChAPPVault {
     // Destroy the member key first; saved optional login has its own key.
     try removeKey("members"); allowed = []; loaded = true
     for url in try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
-      where url.lastPathComponent == "state.bin" || url.lastPathComponent.hasPrefix("p_") {
+      where url.lastPathComponent == "state.bin" || url.lastPathComponent == "encounters.bin" || url.lastPathComponent.hasPrefix("p_") {
       try FileManager.default.removeItem(at: url)
     }
   }
@@ -133,6 +133,86 @@ final class CrossChAPPVault {
       let bytes = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
       try FileManager.default.removeItem(at: url); size -= bytes
     }
+  }
+
+  /// Account-bound local encounter journal. Android additionally records through
+  /// its existing foreground discovery service; iOS uses foreground observations.
+  func encounters(account: String, operation: String, arguments: [String: Any], currentAccount: String?) throws -> String {
+    guard operation == "clear" || currentAccount == account else { throw CrossChAPPError.invalid }
+    let raw = try encrypted("encounters.bin", keyName: "members", limit: 6 * 1024 * 1024)
+    var state = raw.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
+    if operation == "clear", let savedAccount = state["account"] as? String, savedAccount != account,
+      let raw = raw, let value = String(data: raw, encoding: .utf8) { return value }
+    if state["account"] as? String != account {
+      state = ["account": account, "enabled": false, "retention_days": 10,
+        "repeat_after_absence_minutes": 10, "maximum_people": 1000, "entries": [String: Any]()]
+    }
+    var entries = state["entries"] as? [String: [String: Any]] ?? [:]
+    let now = Int64(Date().timeIntervalSince1970 * 1000)
+    if operation == "configure" {
+      for (key, maximum) in [("retention_days", 365), ("repeat_after_absence_minutes", 1440), ("maximum_people", 2000)] {
+        guard let n = arguments[key] as? Int, n >= 1, n <= maximum else { throw CrossChAPPError.invalid }
+        state[key] = n
+      }
+      state["enabled"] = arguments["enabled"] as? Bool == true
+      if state["enabled"] as? Bool != true { entries = [:] }
+    }
+    if operation == "clear" { state["enabled"] = false; entries = [:] }
+    let cutoff = now - Int64(state["retention_days"] as? Int ?? 10) * 86400000
+    entries = entries.filter { let seen = ($0.value["lastSeen"] as? NSNumber)?.int64Value ?? 0; return seen >= cutoff && seen <= now + 10000 }
+    if state["enabled"] as? Bool == true {
+      switch operation {
+      case "observe":
+        guard let rows = arguments["people"] as? [[String: Any]], rows.count <= 1000 else { throw CrossChAPPError.invalid }
+        for row in rows {
+          let id = row["memberId"] as? String, peer = row["peerId"] as? String
+          guard id != nil || peer != nil, let name = row["name"] as? String, !name.isEmpty, name.count <= 8192,
+            let chapter = row["chapterId"] as? String, chapter.count <= 128,
+            let chapterName = row["chapterName"] as? String, chapterName.count <= 1024 else { throw CrossChAPPError.invalid }
+          if let id = id, id.range(of: "^[A-Za-z0-9_-]{1,128}$", options: .regularExpression) == nil { throw CrossChAPPError.invalid }
+          if let peer = peer, peer.range(of: "^[a-f0-9]{64}$", options: .regularExpression) == nil { throw CrossChAPPError.invalid }
+          let key = id.map { "member:" + $0 } ?? ("peer:" + (peer ?? ""))
+          let oldKey = entries.first { (_, e) in (id != nil && e["memberId"] as? String == id) || (peer != nil && e["peerId"] as? String == peer) }?.key
+          var entry = oldKey.flatMap { entries.removeValue(forKey: $0) } ?? ["seenAt": 0]
+          let last = (entry["lastSeen"] as? NSNumber)?.int64Value ?? 0
+          let repeatMeeting = entry["metAt"] == nil || now - last >= Int64(state["repeat_after_absence_minutes"] as? Int ?? 10) * 60000
+          entry["key"] = key; entry["memberId"] = id as Any? ?? NSNull(); entry["peerId"] = peer as Any? ?? NSNull()
+          entry["name"] = name; entry["chapterId"] = chapter; entry["chapterName"] = chapterName
+          if repeatMeeting { entry["metAt"] = now }
+          entry["lastSeen"] = repeatMeeting || now - last >= 30000 ? now : last
+          entries[key] = entry
+        }
+      case "ack":
+        guard let rows = arguments["entries"] as? [[String: Any]], rows.count <= 2000 else { throw CrossChAPPError.invalid }
+        for row in rows {
+          if let key = row["key"] as? String, let met = row["metAt"] as? NSNumber,
+            let entry = entries[key], (entry["metAt"] as? NSNumber) == met { entries[key]?["seenAt"] = met }
+        }
+      case "profile":
+        if let key = arguments["key"] as? String, let profile = arguments["profile"] as? [String: Any],
+          let entry = entries[key], profile["id"] as? String == entry["memberId"] as? String {
+          guard try JSONSerialization.data(withJSONObject: profile).count <= 512 * 1024 else { throw CrossChAPPError.invalid }
+          entries[key]?["profile"] = profile
+        }
+      case "forgetProfile":
+        if let key = arguments["key"] as? String { entries[key]?.removeValue(forKey: "profile") }
+      case "read", "configure", "clear": break
+      default: throw CrossChAPPError.invalid
+      }
+    }
+    while entries.count > (state["maximum_people"] as? Int ?? 1000) {
+      guard let key = entries.min(by: { (($0.value["lastSeen"] as? NSNumber)?.int64Value ?? 0) < (($1.value["lastSeen"] as? NSNumber)?.int64Value ?? 0) })?.key else { break }
+      entries.removeValue(forKey: key)
+    }
+    state["entries"] = entries
+    var data = try JSONSerialization.data(withJSONObject: state, options: [.sortedKeys])
+    if data.count > 5 * 1024 * 1024 {
+      for key in Array(entries.keys) { entries[key]?.removeValue(forKey: "profile") }
+      state["entries"] = entries; data = try JSONSerialization.data(withJSONObject: state, options: [.sortedKeys])
+    }
+    guard data.count <= 6 * 1024 * 1024, let value = String(data: data, encoding: .utf8) else { throw CrossChAPPError.invalid }
+    if data != raw { try writeEncrypted(data, name: "encounters.bin", keyName: "members") }
+    return value
   }
 
   func readLogin() throws -> String? {

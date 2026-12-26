@@ -60,11 +60,13 @@ class NearbyMember {
     required this.expiresAt,
     required this.expiry,
     this.peerId,
+    this.memberId,
     this.local = false,
     this.channels = const {},
     this.availabilityStatus,
   });
   final String? peerId;
+  final String? memberId;
   final bool local;
   final Set<String> channels;
   final String? availabilityStatus;
@@ -79,6 +81,7 @@ class NearbyMember {
   NearbyMember withExpiry(NearbyDeadline value, {Set<String>? via}) =>
       NearbyMember(
         peerId: peerId,
+        memberId: memberId,
         local: local,
         channels: via ?? channels,
         availabilityStatus: availabilityStatus,
@@ -328,6 +331,7 @@ class HttpNearbyApi implements NearbyApi {
       'search',
       headers: const {
         'X-BNI-Nearby-Peer-Ids': '1',
+        'X-CrossChAPP-Encounters': '1',
         'X-CrossChAPP-Marker-Status': '1',
       },
       body: {..._point(p), 'radius_m': radius},
@@ -370,11 +374,16 @@ class HttpNearbyApi implements NearbyApi {
           'observed_at',
           'expires_at',
           if (row.containsKey('peer_id')) 'peer_id',
+          if (row.containsKey('member_id')) 'member_id',
           if (row.containsKey('availability_status')) 'availability_status',
         });
         final availability = row['availability_status'];
         if (availability != null && !validAvailabilityStatus(availability)) {
           throw const FormatException('invalid_availability_status');
+        }
+        final memberId = row['member_id'];
+        if (memberId != null && !validAccountId(memberId)) {
+          throw const FormatException('invalid_member_id');
         }
         final peerId = row['peer_id'];
         if (peerId != null &&
@@ -409,6 +418,7 @@ class HttpNearbyApi implements NearbyApi {
           NearbyMember(
             id: opaqueId(row['id']),
             peerId: peerId as String?,
+            memberId: memberId as String?,
             channels: const {'server'},
             availabilityStatus: availability as String?,
             name: boundedText(row['full_name']),

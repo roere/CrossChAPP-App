@@ -525,6 +525,18 @@ class AppLocalizations {
   String get contactQrShareFailed =>
       _text("crosschapp.contact_qr.share_failed");
   String get languageFlagArtwork => _text("crosschapp.language.flag");
+  String get encountersTitle => _text("crosschapp.encounters.title");
+  String get substitutionsTitle => _text("crosschapp.encounters.substitutions");
+  String get encountersToday => _text("crosschapp.encounters.today");
+  String get encountersYesterday => _text("crosschapp.encounters.yesterday");
+  String get encountersEmpty => _text("crosschapp.encounters.empty");
+  String get encountersUnavailable =>
+      _text("crosschapp.encounters.unavailable");
+  String get encountersLoadFailed => _text("crosschapp.encounters.load_failed");
+  String get encountersProfileUnavailable =>
+      _text("crosschapp.encounters.profile_unavailable");
+  String encountersUnread(int count) =>
+      _text("crosschapp.encounters.unread", {"count": count});
   String weekdayShort(int day) => [
     weekdayMondayShort,
     weekdayTuesdayShort,

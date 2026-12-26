@@ -1,4 +1,7 @@
 import 'members/own_contact_qr.dart';
+import 'encounters/encounter_controller.dart';
+import 'encounters/encounter_store.dart';
+import 'encounters/encounters_page.dart';
 
 import 'dart:async';
 
@@ -60,6 +63,8 @@ class BniApp extends StatefulWidget {
     this.chapterSource,
     this.chapters = const [],
     this.memberSearchService,
+    this.encounterStore,
+    this.encounterConfig,
   });
 
   final Locale? initialLocale;
@@ -76,6 +81,8 @@ class BniApp extends StatefulWidget {
   final ChapterSource? chapterSource;
   final List<ChapterMeeting> chapters;
   final MemberSearchService? memberSearchService;
+  final EncounterStore? encounterStore;
+  final Future<EncounterConfig>? encounterConfig;
 
   @override
   State<BniApp> createState() => _BniAppState();
@@ -158,6 +165,8 @@ class _BniAppState extends State<BniApp> with WidgetsBindingObserver {
         chapterSource: widget.chapterSource,
         chapters: widget.chapters,
         memberSearchService: widget.memberSearchService,
+        encounterStore: widget.encounterStore,
+        encounterConfig: widget.encounterConfig,
         onLocaleChanged: (locale) => setState(() => _locale = locale),
       ),
     );
@@ -180,6 +189,8 @@ class BniHomePage extends StatefulWidget {
     this.chapterSource,
     this.chapters = const [],
     this.memberSearchService,
+    this.encounterStore,
+    this.encounterConfig,
   });
 
   final ValueChanged<Locale> onLocaleChanged;
@@ -195,6 +206,8 @@ class BniHomePage extends StatefulWidget {
   final ChapterSource? chapterSource;
   final List<ChapterMeeting> chapters;
   final MemberSearchService? memberSearchService;
+  final EncounterStore? encounterStore;
+  final Future<EncounterConfig>? encounterConfig;
 
   @override
   State<BniHomePage> createState() => _BniHomePageState();
@@ -209,6 +222,7 @@ class _BniHomePageState extends State<BniHomePage> with WidgetsBindingObserver {
   late final ChaptersController _chapters;
   Timer? _chapterTimer;
   late final NearbyController _nearby;
+  late final EncounterController _encounters;
   late final MemberSearchController _search;
   bool _chapterOpen = false;
   bool _foreground = true;
@@ -238,6 +252,15 @@ class _BniHomePageState extends State<BniHomePage> with WidgetsBindingObserver {
       enabled: false,
     );
     _nearby.addListener(_membersChanged);
+    _encounters = EncounterController(
+      _members,
+      _chapterDirectory,
+      _nearby,
+      widget.chapterDirectoryApi ?? HttpChapterDirectoryApi(),
+      store: widget.encounterStore,
+      config: widget.encounterConfig,
+    );
+    _encounters.addListener(_membersChanged);
     _search = MemberSearchController(
       widget.memberSearchService ?? AndroidMemberSearch(),
       _members,
@@ -463,6 +486,7 @@ class _BniHomePageState extends State<BniHomePage> with WidgetsBindingObserver {
   void dispose() {
     _accountStatus.dispose();
     _search.dispose();
+    _encounters.dispose();
     _nearby.dispose();
     _chapterDirectory.dispose();
     _members.dispose();
@@ -541,6 +565,43 @@ class _BniHomePageState extends State<BniHomePage> with WidgetsBindingObserver {
                               onPressed: _openChapter,
                               icon: const Icon(Icons.people_outline),
                             ),
+                          if (_encounters.available) ...[
+                            IconButton(
+                              key: const ValueKey('encountersMenu'),
+                              tooltip: _encounters.unreadCount == 0
+                                  ? strings.encountersTitle
+                                  : strings.encountersUnread(
+                                      _encounters.unreadCount,
+                                    ),
+                              onPressed: () => unawaited(
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) =>
+                                        EncountersPage(controller: _encounters),
+                                  ),
+                                ),
+                              ),
+                              icon: Badge(
+                                isLabelVisible: _encounters.unreadCount > 0,
+                                backgroundColor: bniRed,
+                                textColor: Colors.white,
+                                label: Text('${_encounters.unreadCount}'),
+                                child: const Icon(Icons.handshake_outlined),
+                              ),
+                            ),
+                            IconButton(
+                              key: const ValueKey('substitutionsMenu'),
+                              tooltip: strings.substitutionsTitle,
+                              onPressed: () => unawaited(
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => const SubstitutionsPage(),
+                                  ),
+                                ),
+                              ),
+                              icon: const Icon(Icons.swap_horiz),
+                            ),
+                          ],
                           IconButton(
                             key: const ValueKey('adminMenu'),
                             tooltip: strings.adminMenu,

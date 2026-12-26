@@ -77,3 +77,25 @@ Automatic discovery permission requests are remembered per installation without 
 The owner profile endpoint returns the complete available personal profile and current Chapter custom fields separately from its public member projection. The owner-only section is stored in the encrypted account vault and displayed in grouped private sections. It is not used for contact export, member tiles or radio payloads. The public projection follows the Chapter member release field selection, including contact email and category; email is never substituted from a login identifier. Compatible local peers negotiate an optional bounded public-fields extension when a profile is selected. Legacy contact-card and credential formats remain unchanged.
 
 The owner contact QR contains only released contact fields and a portrait URL. If the full card exceeds QR capacity, the owner can explicitly share the complete VCF using the system share sheet or save it. CrossChAPP does not select a recipient or send the file automatically. The share uses a temporary read-only FileProvider grant on Android and does not request address-book permissions.
+
+
+With the personal CrossChAPP superadmin grant, an on-device encounter timeline
+retains authenticated people for ten days (assets/config/encounters.json).
+It stores only the latest encounter per canonical person, the name and Chapter,
+last-seen time and a read marker. Continuous observations do not create repeated
+alerts; a new encounter is recognized after ten minutes without detection.
+Both intervals and the maximum retained person count are configurable.
+Unassigned radio devices never enter this history. Coordinates, session tokens
+and radio addresses are not written to the encounter journal. On Android the
+existing discovery service can record authenticated local or server observations
+while it is running in the background, independently of notification consent.
+The journal uses the existing device-bound encrypted member vault and is excluded
+from backup. Logout/account change or confirmed grant withdrawal clears it.
+Opening an encounter may fetch its current profile through the separately granted
+Chapter reader. Only that selected public projection is cached; private owner
+fields are excluded. Photo URLs can be fetched on display. The app does not fetch
+all nearby full profiles for recording encounters. This feature does not upload
+an encounter history to AppBase.
+Automatic My Chapter roster sync runs only when the last successful retrieval is
+at least one hour old. Session and access checks are independent, and manual
+refresh remains immediate.

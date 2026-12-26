@@ -9,6 +9,17 @@ import 'support/nearby_fixtures.dart';
 import 'support/map_fixtures.dart';
 import 'support/members_fixtures.dart';
 
+class SessionAwareProfiles extends FixtureProfiles {
+  ProfileFailure? sessionFailure;
+  int sessionChecks = 0;
+  @override
+  Future<AppBaseSession> currentSession(String token) async {
+    sessionChecks++;
+    if (sessionFailure case final failure?) throw ProfileException(failure);
+    return super.currentSession(token);
+  }
+}
+
 Future<void> openAccount(
   WidgetTester tester,
   FixtureProfiles api, {
@@ -121,7 +132,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(SliverGrid), findsOneWidget);
     expect(find.byType(TextFormField), findsNothing);
-    expect(api.reads, beforeChapter + 1);
+    expect(
+      api.reads,
+      beforeChapter,
+    ); // Fresh own roster is reused for one hour.
     await signOut(tester);
     expect(find.byType(TextFormField), findsNWidgets(2));
     await tester.tap(find.byType(BackButton));
@@ -297,30 +311,35 @@ void main() {
     },
   );
 
-  testWidgets('Reopening the directory rechecks revoked chapter access', (
-    tester,
-  ) async {
-    final api = FixtureProfiles();
-    await openAccount(tester, api);
-    await signIn(tester);
-    await tester.tap(find.byType(BackButton));
-    await tester.pumpAndSettle();
-    final previousReads = api.reads;
-    api.readFailure = ProfileFailure.forbidden;
-    await tester.tap(find.byKey(const ValueKey('membersMenu')));
-    await tester.pumpAndSettle();
-    expect(api.reads, previousReads + 1);
-    expect(find.text('Kim Muster'), findsNothing);
-    expect(find.textContaining('keine Lesefreigabe'), findsOneWidget);
-  });
+  testWidgets(
+    'Reopening reuses a fresh roster; explicit reload detects revoked chapter access',
+    (tester) async {
+      final api = FixtureProfiles();
+      await openAccount(tester, api);
+      await signIn(tester);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      final previousReads = api.reads;
+      api.readFailure = ProfileFailure.forbidden;
+      await tester.tap(find.byKey(const ValueKey('membersMenu')));
+      await tester.pumpAndSettle();
+      expect(api.reads, previousReads);
+      expect(find.text('Kim Muster'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('refreshMembers')));
+      await tester.pumpAndSettle();
+      expect(api.reads, previousReads + 1);
+      expect(find.text('Kim Muster'), findsNothing);
+      expect(find.textContaining('keine Lesefreigabe'), findsOneWidget);
+    },
+  );
 
   testWidgets('Resuming from background revalidates the personal session', (
     tester,
   ) async {
-    final api = FixtureProfiles();
+    final api = SessionAwareProfiles();
     await openAccount(tester, api);
     await signIn(tester);
-    api.readFailure = ProfileFailure.expired;
+    api.sessionFailure = ProfileFailure.expired;
     for (final state in [
       AppLifecycleState.inactive,
       AppLifecycleState.hidden,

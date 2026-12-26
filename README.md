@@ -33,7 +33,7 @@ installed app for the selected recipient. Real radio behavior depends on actual 
 The F-Droid build omits Google Nearby and the external Cloud update mechanism.
 It uses the same package ID, shared version source and developer certificate as
 the regular build. A signed Google-free reference APK and the submission recipe
-are available in [release 0.1.56](https://github.com/roere/CrossChAPP-App/releases/tag/v0.1.56).
+are available in [release 0.1.57](https://github.com/roere/CrossChAPP-App/releases/tag/v0.1.57).
 Starting with 0.1.45+46, releases use a new production signing certificate.
 Users of earlier versions must uninstall once and install the new APK, then
 sign in again. This deletes local app data; server accounts remain. Future
@@ -46,6 +46,14 @@ My Account loads the owner-authorized profile fields into a private, grouped vie
 A separate public preview uses the same released field selection as Chapter member
 profiles, including contact email and category. Private-only values never enter
 contact exports or the local-radio profile extension.
+
+With the personal CrossChAPP superadmin grant, two additional header actions
+open Encounters and the currently empty Substitutions view. The encrypted local
+encounter timeline keeps the latest meeting with each identified person for ten
+days, uses shared Chapter member cards and date separators, and marks new or
+repeated encounters with an unread count. Its retention and absence threshold
+are configured in assets/config/encounters.json. My Chapter automatically syncs
+at most once per hour; explicit refresh and session validation remain available.
 
 ## Build and privacy
 

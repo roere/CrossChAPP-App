@@ -40,7 +40,7 @@ class _MembersPageState extends State<MembersPage> with WidgetsBindingObserver {
     widget.controller.addListener(_sessionChanged);
     _refreshTimer = Timer.periodic(const Duration(minutes: 15), (_) {
       if (_foreground && widget.controller.authenticated) {
-        unawaited(widget.controller.refresh());
+        unawaited(_resumeMembers());
       }
     });
     // Revalidate access when returning to the directory instead of reusing a
@@ -48,7 +48,7 @@ class _MembersPageState extends State<MembersPage> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await widget.controller.restore(loadMembers: false);
       if (mounted && widget.controller.authenticated) {
-        unawaited(widget.controller.refresh());
+        unawaited(_resumeMembers());
       }
     });
   }
@@ -64,7 +64,14 @@ class _MembersPageState extends State<MembersPage> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _foreground = state == AppLifecycleState.resumed;
     if (_foreground && widget.controller.authenticated) {
-      unawaited(widget.controller.refresh());
+      unawaited(_resumeMembers());
+    }
+  }
+
+  Future<void> _resumeMembers() async {
+    await widget.controller.validateSession();
+    if (mounted && widget.controller.authenticated) {
+      await widget.controller.refreshIfDue();
     }
   }
 

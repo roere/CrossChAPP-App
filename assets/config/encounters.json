@@ -1,0 +1,5 @@
+{
+  "retention_days": 10,
+  "repeat_after_absence_minutes": 10,
+  "maximum_people": 1000
+}

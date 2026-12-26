@@ -52,6 +52,7 @@ class ChapterDirectoryController extends ChangeNotifier {
   String? _accountId;
   int? _grantRevision;
   bool _allowed = false;
+  bool? _personalGrant;
   NearbyDeadline? _accessUntil;
   NearbyDeadline? _retryUntil;
   String? _chapterId;
@@ -67,6 +68,10 @@ class ChapterDirectoryController extends ChangeNotifier {
       _owner.session?.token == _token &&
       _owner.session?.accountId == _accountId &&
       (_accessUntil?.valid(_clock) ?? false);
+
+  /// An authoritative grant decision; transient network/foreground loss is unknown.
+  bool? get personalGrant => _personalGrant;
+
   String? get chapterId => _chapterId;
   ChapterDirectorySnapshot? get snapshot => canOpen ? _visible : null;
   bool canUseProfile(MemberProfile member) =>
@@ -146,6 +151,7 @@ class ChapterDirectoryController extends ChangeNotifier {
     _accountId = session?.accountId;
     _allowed = false;
     _grantRevision = null;
+    _personalGrant = null;
     _setAccessDeadline(null);
     _retryUntil = null;
     busy = false;
@@ -239,6 +245,7 @@ class ChapterDirectoryController extends ChangeNotifier {
       }
       _grantRevision = capabilities.grantRevision;
       _allowed = capabilities.chapterMembersAllowed;
+      _personalGrant = _allowed;
       final deadline = NearbyDeadline(
         epoch,
         started + accessLifetime.inMicroseconds * 1000,
@@ -291,6 +298,12 @@ class ChapterDirectoryController extends ChangeNotifier {
     } on ProfileException catch (failure) {
       if (!_current(generation, session)) return;
       _clearPrivate();
+      _personalGrant =
+          failure.failure == ProfileFailure.expired ||
+              failure.failure == ProfileFailure.forbidden &&
+                  validatedAccess == null
+          ? false
+          : null;
       error = failure.failure;
       // An unavailable Chapter is distinct from a revoked account-wide grant.
       if (failure.failure == ProfileFailure.forbidden &&
@@ -320,6 +333,7 @@ class ChapterDirectoryController extends ChangeNotifier {
       _clearPrivate();
       _allowed = false;
       _setAccessDeadline(null);
+      _personalGrant = null;
       error = ProfileFailure.invalidResponse;
     } finally {
       if (!_disposed && generation == _generation) {

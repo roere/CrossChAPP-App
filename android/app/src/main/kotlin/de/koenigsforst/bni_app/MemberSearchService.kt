@@ -144,8 +144,11 @@ class MemberSearchService : Service(), LocationListener {
         if (closed) return
         val current = SearchSession.read(this) ?: return
         val choices = prefs.choices(current.account)
-        if (!choices.notifications || !choices.local || !choices.available) return
+        if (!choices.local || !choices.available) return
         val peers = MemberSearchRuntime.snapshot(current)["peers"] as? List<*> ?: return
+        // The journal is independent of notification permission and batching.
+        executor.execute { EncounterJournal.local(applicationContext, current, peers, choices) }
+        if (!choices.notifications) return
         val people = NearbyAlertResults.localPeople(peers, choices)
         NearbyNotifications.get(this).offer(current, people)
     }

@@ -450,7 +450,10 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('accountMenu')));
       await tester.pumpAndSettle();
       await signIn(tester);
-      expect(profiles.reads, 2);
+      expect(
+        profiles.reads,
+        1,
+      ); // The own roster was just fetched for the account portrait.
       final ownReads = profiles.reads;
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();

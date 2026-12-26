@@ -27,13 +27,14 @@ internal class MemberVaultBridge(context: Context, messenger: BinaryMessenger) {
 
     init {
         channel.setMethodCallHandler { call, result ->
-            if (call.method !in setOf("read", "write", "clear", "readPhoto", "writePhoto", "readLogin", "writeLogin", "clearLogin")) {
+            if (call.method !in setOf("read", "write", "clear", "readPhoto", "writePhoto", "readLogin", "writeLogin", "clearLogin", "encounters")) {
                 result.notImplemented()
                 return@setMethodCallHandler
             }
             executor.execute {
                 try {
                     val value: Any? = synchronized(MemberVault.accessLock) { when (call.method) {
+                        "encounters" -> EncounterJournal.command(context, requireNotNull(call.argument<String>("account")), requireNotNull(call.argument<String>("operation")), JSONObject(call.arguments as Map<*, *>))
                         "read" -> vault.read()
                         "write" -> { vault.write(requireNotNull(call.argument<String>("value")), requireNotNull(call.argument<List<String>>("photoKeys"))); null }
                         "clear" -> { vault.clear(); null }
@@ -118,6 +119,22 @@ internal class MemberVault(context: Context) {
         KeyStore.getInstance("AndroidKeyStore").also { it.load(null); it.deleteEntry(alias) }
         state.delete()
         root.listFiles()?.forEach { check(it.delete() || !it.exists()) }
+    }
+
+    fun readDocument(name: String): String? {
+        require(name == "encounters.bin")
+        val file = AtomicFile(File(root, name))
+        val backup = File(root, name + ".bak")
+        if (!file.baseFile.exists() && !backup.exists()) return null
+        require(file.baseFile.length() <= 6L * 1024 * 1024 + 29 && backup.length() <= 6L * 1024 * 1024 + 29)
+        return String(MemberVaultCrypto.decrypt(file.readFully(), key(), name), Charsets.UTF_8)
+    }
+
+    fun writeDocument(name: String, value: String) {
+        require(name == "encounters.bin")
+        val bytes = value.toByteArray(Charsets.UTF_8)
+        require(bytes.size <= 6 * 1024 * 1024)
+        atomicWrite(AtomicFile(File(root, name)), MemberVaultCrypto.encrypt(bytes, key(), name))
     }
 
     fun photoKeys(): Set<String> { if (!loaded) read(); return allowed.toSet() }
