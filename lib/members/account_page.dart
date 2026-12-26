@@ -1,3 +1,5 @@
+import 'own_contact_qr.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -184,7 +186,15 @@ class _AccountPageState extends State<AccountPage> {
       final controller = widget.controller;
       final own = controller.ownMember;
       return Scaffold(
-        appBar: AppBar(title: Text(strings.myAccount)),
+        appBar: AppBar(
+          title: Text(strings.myAccount),
+          actions: [
+            OwnContactQrAction(
+              controller: controller,
+              loadProfile: widget.loadOwnProfile,
+            ),
+          ],
+        ),
         body: SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),

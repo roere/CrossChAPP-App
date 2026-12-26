@@ -73,14 +73,17 @@ internal class ContactImportBridge(private val activity:Activity,messenger:Binar
     private var pendingSave:PendingSave?=null
     init {
         channel.setMethodCallHandler { call,result ->
-            if(call.method=="exportChapter") {
+            if(call.method=="exportChapter" || call.method=="saveContactVcard") {
                 executor.execute {
                     try {
                         val session=requireNotNull(SearchSession.read(activity))
                         require(!closed && !MemberSearchPrefs(activity).blocked(session))
-                        val payload=ChapterContactPayload.read(requireNotNull(call.arguments as? Map<*,*>))
-                        val document=payload.encode(LocalProfilePhotoSource.Companion::thumbnail)
-                        val intent=if(payload.mode=="import")ContactImportIntent.createDocument(activity,document) else null
+                        val arguments=requireNotNull(call.arguments as? Map<*,*>)
+                        val payload=if(call.method=="exportChapter")ChapterContactPayload.read(arguments) else null
+                        val document=payload?.encode(LocalProfilePhotoSource.Companion::thumbnail)
+                            ?: ContactVCardDocument.read(arguments)
+                        val filename=payload?.filename ?: "CrossChAPP.vcf"
+                        val intent=if(payload?.mode=="import")ContactImportIntent.createDocument(activity,document) else null
                         handler.post {
                             if(!allowed(session)){result.error("chapter_export_unavailable",null,null);return@post}
                             try {
@@ -90,7 +93,7 @@ internal class ContactImportBridge(private val activity:Activity,messenger:Binar
                                     pendingSave=PendingSave(session,document,result)
                                     activity.startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                                         addCategory(Intent.CATEGORY_OPENABLE)
-                                        type="text/x-vcard";putExtra(Intent.EXTRA_TITLE,payload.filename)
+                                        type="text/x-vcard";putExtra(Intent.EXTRA_TITLE,filename)
                                     },SAVE_DOCUMENT)
                                 }
                             }catch(_:Exception){

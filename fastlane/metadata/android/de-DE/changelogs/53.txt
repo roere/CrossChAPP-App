@@ -1,0 +1,1 @@
+Eigener Kontakt-QR-Code in Karte, Mein Konto, Mein Chapter und Admin-Menü. Freigegebene Kontaktdaten direkt als offline lesbare vCard, Foto als URL. Zu große Karten vollständig als VCF speichern. Reload direkt neben Mein Chapter. Texte in Deutsch, Englisch und Spanisch.

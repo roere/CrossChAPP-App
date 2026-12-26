@@ -1,3 +1,5 @@
+import 'members/own_contact_qr.dart';
+
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -330,6 +332,7 @@ class _BniHomePageState extends State<BniHomePage> with WidgetsBindingObserver {
           settings: _settings,
           updates: _updates,
           memberSearch: _search,
+          profileController: _members,
           onUpdateChanged: (update) {
             if (mounted) setState(() => _availableUpdate = update);
           },
@@ -497,24 +500,27 @@ class _BniHomePageState extends State<BniHomePage> with WidgetsBindingObserver {
                     alignment: WrapAlignment.spaceBetween,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Image.asset(
-                            'assets/branding/crosschapp_mark.png',
-                            key: const ValueKey('brandingLogo'),
-                            width: 76,
-                            height: 52,
-                            fit: BoxFit.contain,
-                            semanticLabel: 'CrossChAPP',
-                          ),
-                          const SizedBox(width: 24),
-                          const Flexible(
-                            child: CrossChAppWordmark(
-                              key: ValueKey('homeWordmark'),
+                      SizedBox(
+                        width: MediaQuery.sizeOf(context).width - 32,
+                        child: Row(
+                          children: [
+                            Image.asset(
+                              'assets/branding/crosschapp_mark.png',
+                              key: const ValueKey('brandingLogo'),
+                              width: 76,
+                              height: 52,
+                              fit: BoxFit.contain,
+                              semanticLabel: 'CrossChAPP',
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 24),
+                            const Expanded(
+                              child: CrossChAppWordmark(
+                                key: ValueKey('homeWordmark'),
+                              ),
+                            ),
+                            OwnContactQrAction(controller: _members),
+                          ],
+                        ),
                       ),
                       Wrap(
                         alignment: WrapAlignment.end,

@@ -1,6 +1,6 @@
 {
   "method": "heuristic detection from exact installed package LICENSE files; review results, not a legal clearance",
-  "runtimeDependencyCount": 59,
+  "runtimeDependencyCount": 60,
   "packages": [
     {
       "name": "archive",
@@ -316,6 +316,13 @@
       "version": "2.2.1",
       "licenseDetected": "BSD-3-Clause",
       "licenseFileSha256": "3c32b53167c7dae9190c38dab5dd9fe1789c53623ebc7d1babcb29914c5b3f16",
+      "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
+    },
+    {
+      "name": "qr",
+      "version": "4.0.1",
+      "licenseDetected": "BSD-3-Clause",
+      "licenseFileSha256": "1d6c0bc8208cd835577eeb9195dc646f092728b62803abd60c404d984524abf7",
       "scope": "runtime dependency graph; platform-specific packages may not ship in Android"
     },
     {

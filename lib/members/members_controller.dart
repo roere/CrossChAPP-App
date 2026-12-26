@@ -39,6 +39,26 @@ class MembersController extends ChangeNotifier {
   MemberSnapshot? snapshot;
   SelfProfile? _selfProfile;
   SelfProfile? get selfProfile => _selfProfile;
+  MemberProfile? get ownReleasedProfile {
+    final own = _selfProfile, account = _session?.accountId;
+    if (_disposed ||
+        account == null ||
+        own == null ||
+        own.accountId != account ||
+        {
+          ProfileFailure.forbidden,
+          ProfileFailure.expired,
+          ProfileFailure.chapterSelection,
+        }.contains(error)) {
+      return null;
+    }
+    // A current chapter projection takes precedence over an older self cache,
+    // including removed fields. Never fill gaps from the private owner record.
+    if (snapshot != null && own.chapterId != null) return ownMember;
+    final released = own.publicProfile;
+    return released?.id == own.memberId ? released : null;
+  }
+
   MemberProfile? get ownMember {
     final own = _selfProfile, state = snapshot, account = _session?.accountId;
     if (account == null ||

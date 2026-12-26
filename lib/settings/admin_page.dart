@@ -1,3 +1,6 @@
+import '../members/members_controller.dart';
+import '../members/own_contact_qr.dart';
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -23,6 +26,7 @@ class AdminPage extends StatefulWidget {
     this.onUpdateChanged,
     this.installedRelease,
     this.memberSearch,
+    this.profileController,
   });
 
   final AppSettingsStore settings;
@@ -30,6 +34,7 @@ class AdminPage extends StatefulWidget {
   final ValueChanged<AvailableUpdate?>? onUpdateChanged;
   final InstalledReleaseService? installedRelease;
   final MemberSearchController? memberSearch;
+  final MembersController? profileController;
 
   @override
   State<AdminPage> createState() => _AdminPageState();
@@ -436,7 +441,13 @@ class _AdminPageState extends State<AdminPage> {
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(strings.adminMenu)),
+      appBar: AppBar(
+        title: Text(strings.adminMenu),
+        actions: [
+          if (widget.profileController case final controller?)
+            OwnContactQrAction(controller: controller),
+        ],
+      ),
       body: SafeArea(
         child: _loading
             ? const Center(child: CircularProgressIndicator())

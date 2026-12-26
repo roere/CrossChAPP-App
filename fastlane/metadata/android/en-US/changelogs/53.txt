@@ -1,0 +1,1 @@
+Own contact QR in Map, My Account, My Chapter and Admin menu. Released contact fields directly encoded as an offline vCard, portrait as URL. Save complete VCF when a card exceeds QR capacity. Reload beside My Chapter. German, English and Spanish texts.

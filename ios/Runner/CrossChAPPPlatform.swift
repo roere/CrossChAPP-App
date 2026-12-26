@@ -178,6 +178,25 @@ final class CrossChAPPPlatform: NSObject, FlutterStreamHandler, CLLocationManage
   private func contacts(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     guard hasSession && !discovery.blocked else { result(false); return }
     let args = call.arguments as? [String: Any] ?? [:]
+    if call.method == "saveContactVcard" {
+      guard Set(args.keys) == ["document"], let value = args["document"] as? String,
+        let document = value.data(using: .utf8), document.count <= 1024 * 1024,
+        value.hasPrefix("BEGIN:VCARD\r\nVERSION:3.0\r\n"), value.hasSuffix("END:VCARD\r\n"), !value.contains("\0"),
+        let host = presenter(), host.presentedViewController == nil, chapterDocument == nil else {
+        result(FlutterError(code: "contact_save_unavailable", message: nil, details: nil)); return
+      }
+      do {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("CrossChAPP-contact-import", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        let file = folder.appendingPathComponent(UUID().uuidString + ".vcf")
+        try document.write(to: file, options: [.atomic, .completeFileProtection])
+        chapterDocument = (file, result)
+        let picker = UIDocumentPickerViewController(forExporting: [file], asCopy: true)
+        picker.delegate = self
+        host.present(picker, animated: true)
+      } catch { result(FlutterError(code: "contact_save_unavailable", message: nil, details: nil)) }
+      return
+    }
     if call.method == "exportChapter" { exportChapter(args, result: result); return }
     if ["email", "whatsapp", "signal"].contains(call.method) {
       let field = call.method == "email" ? "email" : "phone"

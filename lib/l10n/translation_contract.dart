@@ -323,4 +323,9 @@ const translationParameters = {
   "crosschapp.profile.public_preview": [],
   "crosschapp.profile.not_set": [],
   "crosschapp.profile.email_missing": [],
+  "crosschapp.contact_qr.title": [],
+  "crosschapp.contact_qr.unavailable": [],
+  "crosschapp.contact_qr.too_large": [],
+  "crosschapp.contact_qr.save": [],
+  "crosschapp.contact_qr.save_failed": [],
 };

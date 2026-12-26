@@ -161,4 +161,36 @@ class ContactImportPlatformTest {
             try{ContactDialIntent.create(invalid);fail("Invalid dial payload accepted")}catch(_:IllegalArgumentException){}
         }
     }
+    @Test fun systemImporterReadsTheUtf8QrVcard() {
+        val name="María Röderstein"
+        assertTrue("Only a previously absent synthetic contact is used",ids(name).isEmpty())
+        val document=ContactVCardDocument.read(mapOf("document" to "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:María Röderstein\r\nTEL;TYPE=WORK,VOICE:+34910000001\r\nEMAIL;TYPE=INTERNET,WORK:maria@example.org\r\nURL;TYPE=WORK:https://example.org/\r\nURL;TYPE=PROFILE:https://example.org/maria\r\nPHOTO;VALUE=uri:https://example.org/maria.jpg\r\nCATEGORIES:Diseño\r\nNOTE:Un café\\nSegunda línea 😀\r\nGEO:36.72;-4.42\r\nN:Röderstein;María;;;\r\nORG:Diseño\\; Café\\, SL\r\nADR;TYPE=WORK:;;Calle del Café 1;Málaga;;29001;ES\r\nEND:VCARD\r\n"))
+        context.startActivity(ContactImportIntent.createDocument(context,document).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        try {
+            waitFor("System importer writes UTF-8 QR contact") {
+                click("Device only","Nur auf dem Gerät","Device","Gerät")
+                click("Import","Importieren","Save","Speichern","OK")
+                ids(name).size==1
+            }
+            val contactId=ids(name).single()
+            provider {
+                val found=mutableMapOf<String,MutableList<String>>()
+                context.contentResolver.query(ContactsContract.Data.CONTENT_URI,null,ContactsContract.Data.CONTACT_ID+"=?",arrayOf(contactId.toString()),null)!!.use { cursor->
+                    while(cursor.moveToNext()) {
+                        val mime=cursor.getString(cursor.getColumnIndexOrThrow(ContactsContract.Data.MIMETYPE))
+                        found.getOrPut(mime){mutableListOf()}.add(cursor.getString(cursor.getColumnIndexOrThrow(ContactsContract.Data.DATA1))?:"")
+                    }
+                }
+                assertTrue(found[Email.CONTENT_ITEM_TYPE].orEmpty().contains("maria@example.org"))
+                assertTrue(found[Organization.CONTENT_ITEM_TYPE].orEmpty().contains("Diseño; Café, SL"))
+                assertTrue(found[StructuredPostal.CONTENT_ITEM_TYPE].orEmpty().any{it.contains("Málaga")})
+                assertTrue(found[Note.CONTENT_ITEM_TYPE].orEmpty().contains("Un café\nSegunda línea 😀"))
+            }
+        }finally {
+            back()
+            for(id in ids(name))provider{context.contentResolver.delete(ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI,id),null,null)}
+            waitFor("Synthetic QR contact removed"){ids(name).isEmpty()}
+        }
+    }
+
 }

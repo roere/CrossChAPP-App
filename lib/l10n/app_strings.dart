@@ -516,6 +516,11 @@ class AppLocalizations {
   String get profilePublicPreview => _text("crosschapp.profile.public_preview");
   String get profileNotSet => _text("crosschapp.profile.not_set");
   String get profileEmailMissing => _text("crosschapp.profile.email_missing");
+  String get contactQrTitle => _text("crosschapp.contact_qr.title");
+  String get contactQrUnavailable => _text("crosschapp.contact_qr.unavailable");
+  String get contactQrTooLarge => _text("crosschapp.contact_qr.too_large");
+  String get contactQrSave => _text("crosschapp.contact_qr.save");
+  String get contactQrSaveFailed => _text("crosschapp.contact_qr.save_failed");
   String weekdayShort(int day) => [
     weekdayMondayShort,
     weekdayTuesdayShort,

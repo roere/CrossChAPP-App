@@ -1,3 +1,5 @@
+import 'own_contact_qr.dart';
+
 import 'dart:async';
 
 import 'package:intl/intl.dart';
@@ -90,27 +92,34 @@ class _MembersPageState extends State<MembersPage> with WidgetsBindingObserver {
         },
         child: Scaffold(
           appBar: AppBar(
-            title: Text(
-              selected == null ? strings.myChapter : strings.memberDetails,
+            title: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    selected == null
+                        ? strings.myChapter
+                        : strings.memberDetails,
+                  ),
+                ),
+                if (controller.authenticated)
+                  IconButton(
+                    key: const ValueKey('refreshMembers'),
+                    tooltip: strings.refreshMembers,
+                    onPressed: controller.busy
+                        ? null
+                        : () {
+                            setState(() => _selected = null);
+                            unawaited(controller.refresh());
+                          },
+                    icon: const Icon(Icons.refresh),
+                  ),
+              ],
             ),
             leading: selected == null
                 ? null
                 : BackButton(onPressed: () => setState(() => _selected = null)),
-            actions: [
-              if (controller.authenticated) ...[
-                IconButton(
-                  key: const ValueKey('refreshMembers'),
-                  tooltip: strings.refreshMembers,
-                  onPressed: controller.busy
-                      ? null
-                      : () {
-                          setState(() => _selected = null);
-                          unawaited(controller.refresh());
-                        },
-                  icon: const Icon(Icons.refresh),
-                ),
-              ],
-            ],
+            actions: [OwnContactQrAction(controller: controller)],
           ),
           body: SafeArea(
             child: !controller.authenticated
