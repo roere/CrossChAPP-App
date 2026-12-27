@@ -103,7 +103,10 @@ class EncounterPlatformTest {
     @Test fun anEncryptionOrWriteFailureNeverReturnsASuccessfulContactReceipt(){
         val stateFile=File(context.noBackupFilesDir,"members-v1/encounters.bin")
         stateFile.delete();check(stateFile.mkdir())
-        try{EncounterJournal.contact(context,SearchSession.read(context)!!,identity());fail("unwritable contact was confirmed")}catch(error:Exception){assertNotNull(error)}finally{stateFile.delete()}
+        // AtomicFile can replace an empty directory successfully. A nonempty one
+        // makes the final rename fail and exercises the encrypted readback guard.
+        val blocker=File(stateFile,"synthetic-write-blocker").also{it.writeText("fixture")}
+        try{EncounterJournal.contact(context,SearchSession.read(context)!!,identity());fail("unwritable contact was confirmed")}catch(error:Exception){assertNotNull(error)}finally{blocker.delete();stateFile.delete()}
     }
 
 }
