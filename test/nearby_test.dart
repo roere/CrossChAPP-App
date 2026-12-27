@@ -435,6 +435,10 @@ void main() {
       'https://example.org/a?next=https%253A%252F%252Finternal.local',
       'https://example.org/a#x',
       'https://%2575ser%253Apw%2540example.org/a',
+      'https://example.org/a?value=%25',
+      'https://example.org/a?value=%FF',
+      'https://example.org/a?value=%C3%28',
+      'https://example.org/a%25',
     ]) {
       expect(safePublicProfileAddress(s), isNull, reason: s);
     }

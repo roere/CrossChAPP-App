@@ -1,0 +1,1 @@
+Los enlaces opcionales incorrectos ya no impiden mostrar el perfil y la foto. La información de la prueba beta aparece al tocar el icono de información.

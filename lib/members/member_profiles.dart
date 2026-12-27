@@ -210,6 +210,16 @@ String? _webAddress(Object? value) {
 String? safeProfilePhotoAddress(Object? value) {
   final text = _text(value);
   if (text == null) return null;
+  try {
+    return _safeProfilePhotoAddress(text);
+  } on FormatException {
+    return null;
+  } on ArgumentError {
+    return null;
+  }
+}
+
+String? _safeProfilePhotoAddress(String text) {
   final uri = Uri.tryParse(text);
   if (uri == null ||
       uri.scheme != 'https' ||
@@ -237,6 +247,18 @@ String? safeProfilePhotoAddress(Object? value) {
 String? safePublicProfileAddress(Object? value) {
   final text = _text(value);
   if (text == null || text.length > 4096) return null;
+  try {
+    return _safePublicProfileAddress(text);
+  } on FormatException {
+    return null;
+  } on ArgumentError {
+    // URI accessors and percent decoding can reject a syntactically parsed URI.
+    // An unusable optional link must not discard an otherwise valid profile.
+    return null;
+  }
+}
+
+String? _safePublicProfileAddress(String text) {
   var decoded = text;
   for (var i = 0; i < 6; i++) {
     final uri = Uri.tryParse(decoded);

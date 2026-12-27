@@ -418,6 +418,52 @@ void main() {
   );
 
   testWidgets(
+    'Malformed optional public URLs keep the received profile and photo usable',
+    (tester) async {
+      await start(tester, []);
+      await update(tester, [peer()]);
+      final photo = base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+      );
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        AndroidMemberSearch.channel,
+        (call) async {
+          if (call.method == 'photo') return {'bytes': photo};
+          return {
+            'card': const LocalCard(
+              name: 'Test Person',
+              chapter: 'Test Chapter',
+            ).encode(),
+            'fields': jsonEncode({
+              'id': identity,
+              'full_name': 'Test Person',
+              'company': 'Test Company',
+              'email': 'released@example.org',
+              'website_url': 'https://example.org/a?value=%25',
+              'profile_url': 'https://example.org/a?value=%FF',
+            }),
+          };
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          AndroidMemberSearch.channel,
+          null,
+        ),
+      );
+      final profile = await search.loadPeerProfile(identity);
+      expect(profile.name, 'Test Person');
+      expect(profile.company, 'Test Company');
+      expect(profile.email, 'released@example.org');
+      expect(profile.photoBytes, photo);
+      expect(profile.website, isNull);
+      expect(profile.profileUrl, isNull);
+      expect(search.profileReadDiagnostics['lastProfileOutcome'], 'loaded');
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
     'Successful profile read replaces the retained failure category',
     (tester) async {
       await start(tester, []);

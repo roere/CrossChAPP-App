@@ -42,6 +42,7 @@ class AdminPage extends StatefulWidget {
 
 class _AdminPageState extends State<AdminPage> {
   final _form = GlobalKey<FormState>();
+  final _betaTestHelpTooltip = GlobalKey<TooltipState>();
   final _address = TextEditingController();
   bool _loading = true;
   bool _loadFailed = false;
@@ -308,13 +309,29 @@ class _AdminPageState extends State<AdminPage> {
       ],
       const Divider(height: 24),
       label(s.developmentTitle),
-      choice(
-        'memberSearchBetaTest',
-        s.betaTest,
-        _draft.betaTest,
-        (v) => _draft.copyWith(betaTest: v),
+      Row(
+        children: [
+          Expanded(
+            child: choice(
+              'memberSearchBetaTest',
+              s.betaTest,
+              _draft.betaTest,
+              (v) => _draft.copyWith(betaTest: v),
+            ),
+          ),
+          Tooltip(
+            key: _betaTestHelpTooltip,
+            message: s.betaTestHelp,
+            showDuration: const Duration(seconds: 20),
+            child: IconButton(
+              key: const ValueKey('betaTestInfo'),
+              icon: const Icon(Icons.info_outline),
+              onPressed: () =>
+                  _betaTestHelpTooltip.currentState?.ensureTooltipVisible(),
+            ),
+          ),
+        ],
       ),
-      Text(s.betaTestHelp, style: Theme.of(context).textTheme.bodySmall),
       const SizedBox(height: 12),
       MemberSearchPermissionNotice(search: search),
       FilledButton.icon(

@@ -1,0 +1,1 @@
+Malformed optional profile links no longer prevent contact details and photos from displaying. Beta test information is available from the info icon tooltip.

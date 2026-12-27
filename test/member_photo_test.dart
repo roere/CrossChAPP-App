@@ -43,6 +43,8 @@ void main() {
       'https://localhost/a',
       'https://127.0.0.1/a',
       'https://example.org/a?token=private',
+      'https://example.org/a?value=%FF',
+      'https://example.org/a?value=%C3%28',
     ]) {
       final json = profileJson();
       json['members'][0]['photo_url'] = url;
