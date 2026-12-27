@@ -48,8 +48,9 @@ downloads retain the previous complete catalog or bundled fallback.
 
 The F-Droid edition contains no Google Nearby SDK and performs no Cloud APK
 update checks or downloads. Software updates are handled by F-Droid. Technical
-diagnostic exports are shared explicitly. Separately, the voluntary Betatest option
-(default off) enables bounded technical diagnostic uploads as described below.
+diagnostic exports are shared explicitly. Separately, the optional Betatest setting
+(currently enabled by default unless a choice was already saved) controls bounded
+technical diagnostic uploads as described below.
 There is no analytics or advertising SDK intentionally included.
 
 The member service is currently tied to this AppBase instance. The server and
@@ -110,17 +111,19 @@ address, are limited to 1000 entries and expire after 24 hours when the journal 
 next accessed. Logout clears them. They do not grant access to the separately
 restricted encounter timeline and are not uploaded to AppBase.
 
-## Voluntary beta diagnostics (Android)
+## Optional beta diagnostics (Android)
 
-Admin → Development → Betatest is off by default, stored per account on this
-installation and never enabled by an update. Opting in permits technical event
+Admin → Development → Betatest is currently enabled by default where no beta
+setting has been saved. A saved disabled setting stays disabled across updates.
+The setting is stored per account on this installation and can be disabled at any
+time. When enabled it permits technical event
 categories, relative timings, app/build/Android version, manufacturer/model and
 permission/channel booleans to be sent over authenticated HTTPS to AppBase.
 There is no third-party telemetry SDK or automatic transfer to an AI service.
 Names, contacts, photos, coordinates, radio/network addresses and raw exception
 messages are excluded. Authentication can associate a report with its account;
 these reports are pseudonymous, not anonymous. Rotating random device IDs and
-per-connection operation IDs allow comparison only where both phones opt in.
+per-connection operation IDs allow comparison only where both phones have beta diagnostics enabled.
 The report and configuration use the same AppBase app-session authentication;
 no common upload secret is included in the APK.
 

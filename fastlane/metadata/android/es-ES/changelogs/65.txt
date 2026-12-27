@@ -1,0 +1,1 @@
+La prueba beta está activada de forma predeterminada si aún no hay una opción guardada. Se mantiene una desactivación guardada.

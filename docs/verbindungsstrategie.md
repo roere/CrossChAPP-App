@@ -16,6 +16,8 @@ Technik: ContactFirstPolicy, LocalRadioExchange, MemberSearchRadios, MemberSearc
 
 Unbekannte Funkkennungen verfallen nach zwei Minuten ohne neue Sichtung. Die bisherigen Handshake-Fristen bleiben bestehen. Die kurze Wartung im Sekundentakt läuft nur bei noch ungesicherten Treffern; vorhandene Datenverbindungen behalten den 15-Sekunden-Abfragetakt. Android-Scanstartbudget, sichere gegenseitige Authentifizierung und alle gespeicherten Kanalfreigaben bleiben verbindlich. Profile und Fotos werden weiterhin erst nach Auswahl geladen.
 
-Die Diagnose erfasst im freiwilligen Betatest technische Ereignisse und Zeiten bis zur Authentifizierung beziehungsweise erfolgreichen Speicherung, keine Namen, Kontaktdaten oder Koordinaten. Bestehende Uploadgrenzen und bestätigte Ereignisdeduplizierung bleiben erhalten.
+Die Diagnose erfasst bei eingeschaltetem Betatest technische Ereignisse und Zeiten bis zur Authentifizierung beziehungsweise erfolgreichen Speicherung, keine Namen, Kontaktdaten oder Koordinaten. Bestehende Uploadgrenzen und bestätigte Ereignisdeduplizierung bleiben erhalten.
 
 Der erste Bluetooth-GATT-Verbindungsversuch lässt den Scanner weiterlaufen. Nach einem gescheiterten Controlleraufbau kann eine Wiederholung vorübergehend pausieren; diese Kompatibilitätspause endet bereits beim GATT-Verbindungsereignis, spätestens beim bisherigen 20-Sekunden-Aufbauabbruch. Überlappende Pausen werden gemeinsam verwaltet und das Android-Scanstartbudget wird eingehalten.
+
+Seit Build65 ist Betatest vorläufig standardmäßig aktiv, sofern für das Konto noch kein Wert gespeichert ist. Eine gespeicherte Abwahl bleibt erhalten. Abschalten ist im Admin-Menü unter Entwicklung möglich.

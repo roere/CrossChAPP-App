@@ -22,7 +22,7 @@ class SearchChoices {
     this.mesh = false,
     this.google = false,
     this.notifications = false,
-    this.betaTest = false,
+    this.betaTest = true,
     this.available = true,
     this.strategy = 'parallel',
   });
@@ -77,7 +77,7 @@ class SearchChoices {
     mesh: value['mesh'] == true,
     google: value['google'] == true,
     notifications: value['notifications'] == true,
-    betaTest: value['betaTest'] == true,
+    betaTest: !value.containsKey('betaTest') || value['betaTest'] == true,
     available: !value.containsKey('available') || value['available'] == true,
     strategy: value['strategy'] == 'automatic' ? 'automatic' : 'parallel',
   ).withoutWifiConflict();

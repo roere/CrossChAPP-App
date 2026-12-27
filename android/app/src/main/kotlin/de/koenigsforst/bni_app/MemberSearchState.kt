@@ -10,7 +10,7 @@ import java.security.MessageDigest
 internal data class SearchChoices(val server: Boolean = false, val wifi: Boolean = false, val bluetooth: Boolean = false,
     val lan:Boolean=false, val aware:Boolean=false, val mesh:Boolean=false, val google:Boolean=false,
     val available:Boolean=true, val strategy:String="parallel", val notifications:Boolean=false,
-    val betaTest:Boolean=false) {
+    val betaTest:Boolean=true) {
     /** NAN and P2P may share one radio; existing conflicts keep Aware. */
     fun withoutWifiConflict() = if(wifi && aware)copy(wifi=false) else this
     val local get() = wifi || bluetooth || lan || aware || google
@@ -26,11 +26,11 @@ internal data class SearchChoices(val server: Boolean = false, val wifi: Boolean
         /** Only accounts without a saved choice receive the new defaults. */
         fun fresh() = SearchChoices(bluetooth=true,lan=true,aware=true,mesh=true,strategy="automatic")
         fun forAccount(root:JSONObject?,account:String):SearchChoices {
-            if(root==null)return SearchChoices(available=false)
+            if(root==null)return SearchChoices(available=false,betaTest=false)
             val accounts=root.optJSONObject("accounts")
-            if(root.has("accounts") && accounts==null)return SearchChoices(available=false)
+            if(root.has("accounts") && accounts==null)return SearchChoices(available=false,betaTest=false)
             if(accounts==null || !accounts.has(account))return fresh()
-            val saved=accounts.optJSONObject(account)?:return SearchChoices(available=false)
+            val saved=accounts.optJSONObject(account)?:return SearchChoices(available=false,betaTest=false)
             return parse(saved)
         }
         fun parse(json: JSONObject) = SearchChoices(
@@ -38,7 +38,7 @@ internal data class SearchChoices(val server: Boolean = false, val wifi: Boolean
             json.opt("lan")==true,json.opt("aware")==true,json.opt("mesh")==true,json.opt("google")==true,
             if(json.has("available"))json.opt("available")==true else true,
             if(json.opt("strategy")=="automatic")"automatic" else "parallel",json.opt("notifications")==true,
-            json.opt("betaTest")==true).withoutWifiConflict()
+            (!json.has("betaTest") || json.opt("betaTest")==true)).withoutWifiConflict()
     }
 }
 

@@ -1,0 +1,1 @@
+Betatest ist vorläufig standardmäßig aktiv, wenn noch keine Auswahl gespeichert wurde. Eine gespeicherte Abwahl bleibt erhalten.

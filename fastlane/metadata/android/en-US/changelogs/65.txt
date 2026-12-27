@@ -1,0 +1,1 @@
+Beta testing is currently enabled by default when no choice has been saved. A saved disabled setting is preserved.

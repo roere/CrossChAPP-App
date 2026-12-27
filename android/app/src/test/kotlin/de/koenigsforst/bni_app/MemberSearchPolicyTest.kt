@@ -50,10 +50,13 @@ class MemberSearchPolicyTest {
             try { PresenceWire.utc(time); fail("Invalid timestamp accepted") } catch (_: Exception) { }
         }
     }
-    @Test fun preferencesDefaultOffAndNeverCoerceStringsIntoConsent() {
+    @Test fun missingBetaChoiceDefaultsOnWhileSavedOptOutAndMalformedValuesStayOff() {
         assertFalse(SearchChoices.parse(JSONObject()).any)
-        assertFalse(SearchChoices.fresh().betaTest)
-        assertFalse(SearchChoices.parse(JSONObject()).betaTest)
+        assertTrue(SearchChoices().betaTest)
+        assertTrue(SearchChoices.fresh().betaTest)
+        assertTrue(SearchChoices.parse(JSONObject()).betaTest)
+        assertFalse(SearchChoices.parse(JSONObject().put("betaTest",false)).betaTest)
+        assertFalse(SearchChoices.forAccount(null,"1001").betaTest)
         assertFalse(SearchChoices.parse(JSONObject().put("betaTest","true")).betaTest)
         val beta = SearchChoices(betaTest=true)
         assertEquals(beta,SearchChoices.parse(beta.json()))

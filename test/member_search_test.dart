@@ -43,35 +43,43 @@ class SwitchingAccounts extends FixtureProfiles {
 }
 
 void main() {
-  test('Legacy choices migrate without new consent and extended choices round trip', () {
-    final legacy = SearchChoices.fromMap({
-      'server': true,
-      'wifi': true,
-      'bluetooth': true,
-    });
-    expect(legacy.strategy, 'parallel');
-    expect(legacy.available, isTrue);
-    expect(legacy.betaTest, isFalse);
-    expect(legacy.lan || legacy.aware || legacy.mesh || legacy.google, isFalse);
-    final all = legacy.copyWith(
-      wifi: false,
-      lan: true,
-      aware: true,
-      mesh: true,
-      google: true,
-      notifications: true,
-      betaTest: true,
-      strategy: 'automatic',
-    );
-    expect(SearchChoices.fromMap(all.toMap()).toMap(), all.toMap());
-    expect(all.copyWith(server: false).lan, isTrue);
-    expect(SearchChoices.fromMap({'betaTest': 'true'}).betaTest, isFalse);
-    expect(all.copyWith(available: false).any, isFalse);
-    expect(
-      SearchChoices.fromMap({'bluetooth': true, 'available': 'true'}).any,
-      isFalse,
-    );
-  });
+  test(
+    'Missing beta choice uses current default and saved choices round trip',
+    () {
+      final legacy = SearchChoices.fromMap({
+        'server': true,
+        'wifi': true,
+        'bluetooth': true,
+      });
+      expect(legacy.strategy, 'parallel');
+      expect(legacy.available, isTrue);
+      expect(const SearchChoices().betaTest, isTrue);
+      expect(legacy.betaTest, isTrue);
+      expect(SearchChoices.fromMap({'betaTest': false}).betaTest, isFalse);
+      expect(
+        legacy.lan || legacy.aware || legacy.mesh || legacy.google,
+        isFalse,
+      );
+      final all = legacy.copyWith(
+        wifi: false,
+        lan: true,
+        aware: true,
+        mesh: true,
+        google: true,
+        notifications: true,
+        betaTest: true,
+        strategy: 'automatic',
+      );
+      expect(SearchChoices.fromMap(all.toMap()).toMap(), all.toMap());
+      expect(all.copyWith(server: false).lan, isTrue);
+      expect(SearchChoices.fromMap({'betaTest': 'true'}).betaTest, isFalse);
+      expect(all.copyWith(available: false).any, isFalse);
+      expect(
+        SearchChoices.fromMap({'bluetooth': true, 'available': 'true'}).any,
+        isFalse,
+      );
+    },
+  );
 
   test(
     'Stored Aware and Direct conflict keeps Aware and all other choices',
@@ -157,7 +165,10 @@ void main() {
           wifi: true,
           betaTest: true,
         )
-        ..accounts['1002'] = const SearchChoices(bluetooth: true);
+        ..accounts['1002'] = const SearchChoices(
+          bluetooth: true,
+          betaTest: false,
+        );
       final search = MemberSearchController(service, accounts, nearby);
       await settleSearch();
       expect(search.choices.wifi, isTrue);
@@ -342,6 +353,7 @@ void main() {
           wifi: true,
           bluetooth: true,
           available: false,
+          betaTest: false,
         );
       final search = MemberSearchController(service, accounts, nearby);
       await tester.pumpWidget(
