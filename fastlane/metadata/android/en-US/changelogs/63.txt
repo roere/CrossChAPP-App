@@ -1,0 +1,1 @@
+App diagnostics use central AppBase logging. Confirmed events are excluded from later uploads on the device; retry bodies remain unchanged.

@@ -1,0 +1,1 @@
+App-Diagnosen werden zentral in AppBase protokolliert. Bereits bestätigte Ereignisse werden auf dem Gerät von weiteren Uploads ausgeschlossen; Wiederholungsversuche bleiben unverändert.

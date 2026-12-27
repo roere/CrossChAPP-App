@@ -1,0 +1,1 @@
+Los diagnósticos se guardan en el registro central de AppBase. El dispositivo omite eventos ya confirmados en envíos posteriores; los reintentos conservan el contenido original.

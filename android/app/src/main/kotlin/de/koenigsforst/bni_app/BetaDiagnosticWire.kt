@@ -27,14 +27,21 @@ internal object BetaDiagnosticQueue {
     fun fresh(account:String,fingerprint:String,now:Long)=JSONObject().put("account",account).put("fingerprint",fingerprint)
         .put("device",java.util.UUID.randomUUID().toString().replace("-",""))
         .put("created",now).put("day",now/86400000L).put("count",0).put("queue",JSONArray())
-        .put("configAt",0L).put("serverEnabled",true)
+        .put("configAt",0L).put("serverEnabled",true).put("overlapVersion",1).put("started",JSONObject())
     fun owned(old:JSONObject?,account:String,fingerprint:String,now:Long):JSONObject {
         if(old==null||old.optString("account")!=account||old.optString("fingerprint")!=fingerprint||
             now<old.optLong("created")||now-old.optLong("created")>=14*86400000L)return fresh(account,fingerprint,now)
         if(old.optLong("day")!=now/86400000L){old.put("day",now/86400000L).put("count",0)}
         val retained=JSONArray();val q=old.getJSONArray("queue")
         for(i in 0 until q.length()){val item=q.getJSONObject(i);val captured=item.getLong("captured_ms");if(captured<=now+300000L&&now-captured<=7*86400000L&&retained.length()<64)retained.put(item)}
-        old.put("queue",retained);return old
+        old.put("queue",retained)
+        if(!old.has("overlapVersion")){
+            val started=JSONObject();for(i in 0 until retained.length())started.put(retained.getJSONObject(i).getString("id"),true)
+            old.put("started",started).put("overlapVersion",1)
+        }
+        val started=old.optJSONObject("started")?:JSONObject();val ids=(0 until retained.length()).map{retained.getJSONObject(it).getString("id")}.toSet()
+        for(id in started.keys().asSequence().toList())if(id !in ids)started.remove(id)
+        old.put("started",started);return old
     }
     fun offer(state:JSONObject,report:JSONObject,now:Long):Boolean {
         require(report.toString().toByteArray(Charsets.UTF_8).size<=BetaDiagnosticWire.MAX_BYTES)
@@ -46,7 +53,48 @@ internal object BetaDiagnosticQueue {
         val queue=state.getJSONArray("queue");if(queue.length()>=64)queue.remove(0)
         queue.put(report);state.put("count",state.getInt("count")+1);return true
     }
-    fun ack(state:JSONObject,id:String){val old=state.getJSONArray("queue");val q=JSONArray();for(i in 0 until old.length()){val report=old.getJSONObject(i);if(report.getString("id")!=id)q.put(report)};state.put("queue",q)}
+    /** Exact confirmed sequences, not a high-water mark: omitted snapshot gaps stay sendable. */
+    private fun confirmed(state:JSONObject,report:JSONObject,sequence:Int):Boolean {
+        val ranges=state.optJSONObject("confirmed")?.optJSONArray(report.optString("run"))?:return false
+        for(i in 0 until ranges.length()){val range=ranges.getJSONArray(i);if(sequence in range.getInt(0)..range.getInt(1))return true}
+        return false
+    }
+    private fun pruneConfirmed(state:JSONObject,report:JSONObject):JSONObject {
+        if(!report.optString("run").matches(Regex("[a-f0-9]{32}")))return report
+        val rows=report.optJSONArray("events")?:return report;val retained=JSONArray()
+        for(i in 0 until rows.length()){val row=rows.getJSONArray(i);if(!confirmed(state,report,row.getInt(7)))retained.put(row)}
+        return JSONObject(report.toString()).put("events",retained)
+    }
+    /** Freeze the exact body before the first attempt. Retries reuse it, even after an APK update. */
+    fun prepare(state:JSONObject):JSONObject? {
+        val queue=state.getJSONArray("queue");if(queue.length()==0)return null
+        val report=queue.getJSONObject(0);val id=report.getString("id")
+        val started=state.optJSONObject("started")?:JSONObject().also{state.put("started",it)}
+        if(started.optBoolean(id))return report
+        val pruned=pruneConfirmed(state,report)
+        if(pruned.getJSONArray("events").length()==0){ack(state,id);return null}
+        queue.put(0,pruned);started.put(id,true);return pruned
+    }
+    fun ack(state:JSONObject,id:String){
+        val old=state.getJSONArray("queue");val q=JSONArray()
+        for(i in 0 until old.length()){
+            val report=old.getJSONObject(i)
+            if(report.getString("id")!=id){q.put(report);continue}
+            val run=report.optString("run");if(!run.matches(Regex("[a-f0-9]{32}")))continue
+            val all=state.optJSONObject("confirmed")?:JSONObject().also{state.put("confirmed",it)}
+            val values=sortedSetOf<Int>();val previous=all.optJSONArray(run)?:JSONArray()
+            val ranges=mutableListOf<Pair<Int,Int>>()
+            for(j in 0 until previous.length()){val range=previous.getJSONArray(j);ranges.add(range.getInt(0) to range.getInt(1))}
+            val rows=report.optJSONArray("events")?:JSONArray()
+            for(j in 0 until rows.length())values.add(rows.getJSONArray(j).getInt(7))
+            ranges.addAll(values.map{it to it});ranges.sortBy{it.first}
+            val merged=mutableListOf<Pair<Int,Int>>()
+            for(range in ranges){val last=merged.lastOrNull();if(last!=null&&range.first.toLong()<=last.second.toLong()+1)merged[merged.lastIndex]=last.first to maxOf(last.second,range.second) else merged.add(range)}
+            all.remove(run);all.put(run,JSONArray(merged.takeLast(128).map{listOf(it.first,it.second)}))
+            while(all.length()>32)all.remove(all.keys().next())
+        }
+        state.put("queue",q);state.optJSONObject("started")?.remove(id)
+    }
 }
 
 /** RAM-only lookup: simultaneous radios must never replace each other's trace. */

@@ -140,7 +140,12 @@ internal object BetaDiagnostics {
         if(!saved.optBoolean("serverEnabled",true))return true
         repeat(4){
             if(!current(context,session))return true;saved=state();val queue=saved.getJSONArray("queue");if(queue.length()==0)return true
-            val report=queue.getJSONObject(0);val response=call("diagnostics",report);require(response.opt("accepted")==true&&response.optString("id")==report.getString("id"))
+            val report=synchronized(MemberVault.accessLock){
+                if(!current(context,session))return true
+                val updated=state();val prepared=BetaDiagnosticQueue.prepare(updated)
+                MemberVault(context).writeDocument(DOCUMENT,updated.toString());prepared
+            }?:return@repeat
+            val response=call("diagnostics",report);require(response.opt("accepted")==true&&response.optString("id")==report.getString("id"))
             synchronized(MemberVault.accessLock){if(!current(context,session))return true;val updated=state();BetaDiagnosticQueue.ack(updated,report.getString("id"));MemberVault(context).writeDocument(DOCUMENT,updated.toString())}
         }
         return state().getJSONArray("queue").length()==0

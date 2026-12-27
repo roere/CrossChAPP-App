@@ -62,4 +62,45 @@ class BetaDiagnosticQueueTest {
   traces.clear();assertNull(traces.find("profile","peer"))
  }
 
+ private fun snapshot(id:String,run:String="a".repeat(32),vararg sequences:Int):JSONObject = report(id)
+  .put("run",run).put("events",JSONArray(sequences.map{listOf(-1,1,1,0,-1,0,0,it)}))
+ private fun sequences(r:JSONObject)=r.getJSONArray("events").let{rows->(0 until rows.length()).map{rows.getJSONArray(it).getInt(7)}}
+ @Test fun onlyAcknowledgedEventsAreRemovedFromLaterSnapshots(){
+  var state=BetaDiagnosticQueue.fresh("1001","s",now)
+  BetaDiagnosticQueue.offer(state,snapshot("one",sequences=intArrayOf(1,2,4)),now)
+  BetaDiagnosticQueue.offer(state,snapshot("two",sequences=intArrayOf(2,3,4,5)),now)
+  assertEquals(listOf(1,2,4),sequences(BetaDiagnosticQueue.prepare(state)!!))
+  BetaDiagnosticQueue.ack(state,"one");state=JSONObject(state.toString())
+  assertEquals(listOf(3,5),sequences(BetaDiagnosticQueue.prepare(state)!!))
+ }
+ @Test fun retriesKeepTheIdenticalBodyUntilServerAcknowledgesIt(){
+  val state=BetaDiagnosticQueue.fresh("1001","s",now)
+  BetaDiagnosticQueue.offer(state,snapshot("one",sequences=intArrayOf(1,2)),now)
+  val first=BetaDiagnosticQueue.prepare(state)!!.toString()
+  val restored=BetaDiagnosticQueue.owned(JSONObject(state.toString()),"1001","s",now)
+  assertEquals(first,BetaDiagnosticQueue.prepare(restored)!!.toString())
+  assertFalse(restored.has("confirmed"));assertEquals(1,restored.getJSONArray("queue").length())
+ }
+ @Test fun alreadyQueuedOverlapsDisappearWithoutAnotherRequest(){
+  val state=BetaDiagnosticQueue.fresh("1001","s",now)
+  BetaDiagnosticQueue.offer(state,snapshot("one",sequences=intArrayOf(1,2)),now)
+  BetaDiagnosticQueue.offer(state,snapshot("two",sequences=intArrayOf(1,2)),now)
+  BetaDiagnosticQueue.prepare(state);BetaDiagnosticQueue.ack(state,"one")
+  assertNull(BetaDiagnosticQueue.prepare(state));assertEquals(0,state.getJSONArray("queue").length())
+ }
+ @Test fun restartedRunsAndAccountsKeepTheirEvents(){
+  val state=BetaDiagnosticQueue.fresh("1001","s",now)
+  BetaDiagnosticQueue.offer(state,snapshot("one",sequences=intArrayOf(1)),now);BetaDiagnosticQueue.prepare(state);BetaDiagnosticQueue.ack(state,"one")
+  BetaDiagnosticQueue.offer(state,snapshot("two",run="b".repeat(32),sequences=intArrayOf(1)),now)
+  assertEquals(listOf(1),sequences(BetaDiagnosticQueue.prepare(state)!!))
+  assertFalse(BetaDiagnosticQueue.owned(state,"1002","s",now).has("confirmed"))
+ }
+ @Test fun pendingReportsFromOlderApksStayByteIdentical(){
+  val state=BetaDiagnosticQueue.fresh("1001","s",now);state.remove("overlapVersion");state.remove("started")
+  BetaDiagnosticQueue.offer(state,snapshot("old",sequences=intArrayOf(1,3)),now)
+  val original=state.getJSONArray("queue").getJSONObject(0).toString()
+  val upgraded=BetaDiagnosticQueue.owned(JSONObject(state.toString()),"1001","s",now)
+  assertEquals(original,BetaDiagnosticQueue.prepare(upgraded)!!.toString())
+ }
+
 }
