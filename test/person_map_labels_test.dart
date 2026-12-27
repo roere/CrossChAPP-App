@@ -125,7 +125,8 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
       expect(find.byType(CircularProgressIndicator), findsNothing);
-      expect(nearby.selectedProfile, isNull);
+      expect(nearby.selectedProfile?.name, 'Alex Beispiel');
+      expect(find.textContaining('Dieses Profil ist nicht mehr'), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       await location.controller.close();

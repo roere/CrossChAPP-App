@@ -1,0 +1,1 @@
+Open nearby profiles reload after a brief background or own-location interruption once fresh authenticated presence returns. Improved technical profile diagnostics.

@@ -384,6 +384,80 @@ void main() {
   );
 
   testWidgets(
+    'Last local profile failure survives closing and contains no contact values',
+    (tester) async {
+      await start(tester, []);
+      await update(tester, [peer()]);
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        AndroidMemberSearch.channel,
+        (call) async => {'card': 'invalid PRIVATE CONTACT VALUE'},
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          AndroidMemberSearch.channel,
+          null,
+        ),
+      );
+      await expectLater(
+        search.loadPeerProfile(identity),
+        throwsFormatException,
+      );
+      nearby.clearSelection();
+      expect(search.profileReadDiagnostics, {
+        'lastProfileStage': 'contact_card',
+        'lastProfileOutcome': 'invalid_data',
+      });
+      expect(
+        jsonEncode(search.profileReadDiagnostics),
+        isNot(contains('PRIVATE')),
+      );
+      await account.logout();
+      expect(search.profileReadDiagnostics.values, everyElement(isNull));
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'Successful profile read replaces the retained failure category',
+    (tester) async {
+      await start(tester, []);
+      await update(tester, [peer()]);
+      var valid = false;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        AndroidMemberSearch.channel,
+        (call) async {
+          if (call.method == 'photo') return <String, Object?>{};
+          return {
+            'card': valid
+                ? const LocalCard(
+                    name: 'Test Person',
+                    chapter: 'Test Chapter',
+                  ).encode()
+                : 'invalid',
+          };
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          AndroidMemberSearch.channel,
+          null,
+        ),
+      );
+      await expectLater(
+        search.loadPeerProfile(identity),
+        throwsFormatException,
+      );
+      valid = true;
+      await search.loadPeerProfile(identity);
+      expect(search.profileReadDiagnostics, {
+        'lastProfileStage': 'public_projection',
+        'lastProfileOutcome': 'loaded',
+      });
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
     'English singular and plural labels, unpositioned identity and logout stay consistent',
     (tester) async {
       await start(tester, [], language: 'en');

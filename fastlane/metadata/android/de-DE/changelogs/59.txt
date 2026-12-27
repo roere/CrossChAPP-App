@@ -1,0 +1,1 @@
+Geöffnete Personenprofile werden nach einer kurzen Hintergrund- oder Standortunterbrechung bei erneut bestätigter Nähe wieder geladen. Verbesserte technische Profildiagnose.

@@ -33,7 +33,7 @@ installed app for the selected recipient. Real radio behavior depends on actual 
 The F-Droid build omits Google Nearby and the external Cloud update mechanism.
 It uses the same package ID, shared version source and developer certificate as
 the regular build. A signed Google-free reference APK and the submission recipe
-are available in [release 0.1.57](https://github.com/roere/CrossChAPP-App/releases/tag/v0.1.57).
+are available in [release 0.1.58](https://github.com/roere/CrossChAPP-App/releases/tag/v0.1.58).
 Starting with 0.1.45+46, releases use a new production signing certificate.
 Users of earlier versions must uninstall once and install the new APK, then
 sign in again. This deletes local app data; server accounts remain. Future

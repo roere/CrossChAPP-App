@@ -190,6 +190,12 @@ class MemberSearchController extends ChangeNotifier {
   int? _mapPermissionsGeneration;
   DateTime? _nextMapPermissionAttempt;
   int _generation = 0, _radius = 1000;
+  int _profileReadGeneration = 0;
+  String? _lastProfileStage, _lastProfileOutcome;
+  Map<String, Object?> get profileReadDiagnostics => {
+    'lastProfileStage': _lastProfileStage,
+    'lastProfileOutcome': _lastProfileOutcome,
+  };
   Set<String> _alertPeople = const {};
   String? _alertAccount;
   DateTime? _alertReportAt;
@@ -232,6 +238,9 @@ class MemberSearchController extends ChangeNotifier {
     accountId = id;
     _token = token;
     _generation++;
+    _profileReadGeneration++;
+    _lastProfileStage = null;
+    _lastProfileOutcome = null;
     loaded = false;
     failed = false;
     choices = const SearchChoices();
@@ -403,17 +412,48 @@ class MemberSearchController extends ChangeNotifier {
   }
 
   Future<MemberProfile> loadPeerProfile(String peerId) async {
+    final request = ++_profileReadGeneration;
+    void stage(String value) {
+      if (request == _profileReadGeneration) _lastProfileStage = value;
+    }
+
+    _lastProfileOutcome = 'loading';
+    try {
+      final profile = await _readPeerProfile(peerId, stage);
+      if (request == _profileReadGeneration) _lastProfileOutcome = 'loaded';
+      return profile;
+    } catch (error) {
+      if (request == _profileReadGeneration) {
+        // Fixed categories only; exception messages may contain contact values.
+        _lastProfileOutcome = switch (error) {
+          PlatformException() => 'platform_error',
+          FormatException() => 'invalid_data',
+          StateError() => 'identity_unavailable',
+          _ => 'unexpected_error',
+        };
+      }
+      rethrow;
+    }
+  }
+
+  Future<MemberProfile> _readPeerProfile(
+    String peerId,
+    void Function(String) stage,
+  ) async {
+    stage('identity_before');
     final token = _token;
     if (!authenticated || token == null) throw StateError('peer_unavailable');
     String? raw;
     String? availability;
     Map<String, dynamic>? publicFields;
     try {
+      stage('native_profile');
       final details = await AndroidMemberSearch.channel
           .invokeMapMethod<Object?, Object?>('profileDetails', {
             'peerId': peerId,
           });
       raw = details?['card'] as String?;
+      stage('public_fields');
       final fields = details?['fields'];
       if (fields is String) {
         if (utf8.encode(fields).length > 49152) {
@@ -435,9 +475,11 @@ class MemberSearchController extends ChangeNotifier {
         'peerId': peerId,
       });
     }
+    stage('legacy_profile');
     raw ??= await AndroidMemberSearch.channel.invokeMethod<String>('profile', {
       'peerId': peerId,
     });
+    stage('identity_after_profile');
     if (!authenticated ||
         token != _token ||
         !peers.any(
@@ -448,10 +490,12 @@ class MemberSearchController extends ChangeNotifier {
         )) {
       throw StateError('peer_unavailable');
     }
+    stage('contact_card');
     final card = LocalCard.decode(utf8.encode(raw!));
     String? photoUrl;
     Uint8List? photoBytes;
     try {
+      stage('photo');
       final photo = await AndroidMemberSearch.channel
           .invokeMapMethod<Object?, Object?>('photo', {'peerId': peerId});
       photoUrl = safeProfilePhotoAddress(photo?['url']);
@@ -464,11 +508,13 @@ class MemberSearchController extends ChangeNotifier {
     } on MissingPluginException {
       // Existing contact-only clients remain usable.
     }
+    stage('identity_after_photo');
     if (!authenticated ||
         token != _token ||
         !nearbyLocalIdentityAllowed(peerId)) {
       throw StateError('peer_unavailable');
     }
+    stage('public_projection');
     return MemberProfile(
       id: 'local-$peerId',
       photoUrl: photoUrl ?? safeProfilePhotoAddress(publicFields?['photo_url']),
@@ -528,6 +574,8 @@ class MemberSearchController extends ChangeNotifier {
         'profileError': nearby.profileError?.name,
         'profileBusy': nearby.profileBusy,
         'profileLoaded': nearby.selectedProfile != null,
+        ...nearby.profileDiagnostics,
+        ...profileReadDiagnostics,
         'count': nearby.members.length,
         'radius': nearby.radius,
       },

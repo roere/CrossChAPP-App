@@ -1,0 +1,1 @@
+Los perfiles cercanos abiertos se vuelven a cargar tras una breve interrupción de la aplicación o de la ubicación, cuando se confirma de nuevo la presencia. Diagnóstico de perfiles mejorado.

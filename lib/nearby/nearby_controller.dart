@@ -54,7 +54,7 @@ class NearbyController extends ChangeNotifier {
     if (changed) {
       _generation++;
       _stopSharing();
-      _clearResults();
+      _clearResults(reason: 'configuration');
       _notify();
     }
     _ensureAutomatic();
@@ -174,6 +174,7 @@ class NearbyController extends ChangeNotifier {
       }
     }
     _localRows = rows;
+    _checkSelection();
     _notify();
   }
 
@@ -190,6 +191,14 @@ class NearbyController extends ChangeNotifier {
   NearbyDeadline? _profileExpiry;
   NearbyFailure? profileError;
   bool profileBusy = false;
+  bool _restoreOpenProfile = false;
+  String? _profileResetReason;
+  Map<String, Object?> get profileDiagnostics => {
+    'profileSelected': selectedId != null,
+    'profileResumePending': _restoreOpenProfile,
+    'profileResetReason': _profileResetReason,
+    'profileForeground': _foreground,
+  };
 
   bool get fresh {
     final p = position, now = _clock.nowNanos;
@@ -292,10 +301,21 @@ class NearbyController extends ChangeNotifier {
     }
   }
 
-  void _clearResults() {
+  void _clearResults({
+    String reason = 'context',
+    String? restoreOpenProfileAfter,
+  }) {
+    final selected = selectedId;
     _rows = const [];
     _search = null;
-    clearSelection(notify: false);
+    clearSelection(notify: false, reason: restoreOpenProfileAfter ?? reason);
+    if (restoreOpenProfileAfter != null && selected != null) {
+      // Keep only the user's open target, never its contact fields or a request.
+      // The next fresh, authorized presence must validate it again.
+      selectedId = selected;
+      _restoreOpenProfile = true;
+      _profileResetReason = restoreOpenProfileAfter;
+    }
   }
 
   void _stopSharing({bool cleanup = true}) {
@@ -332,7 +352,7 @@ class NearbyController extends ChangeNotifier {
               _profile != null)) {
         _generation++;
         _stopSharing();
-        _clearResults();
+        _clearResults(reason: 'permission');
         _localRows = const [];
         error = NearbyFailure.forbidden;
         _notify();
@@ -347,7 +367,7 @@ class NearbyController extends ChangeNotifier {
     _token = next;
     _localRows = const [];
     _generation++;
-    _clearResults();
+    _clearResults(reason: 'session');
     _lastSearch = null;
     _lastPublish = null;
     _lastPublishedFix = null;
@@ -384,10 +404,10 @@ class NearbyController extends ChangeNotifier {
   }
 
   void _losePosition() {
-    final changed = requestedVisible || _rows.isNotEmpty || _profile != null;
+    final changed = requestedVisible || _rows.isNotEmpty || selectedId != null;
     _generation++;
     _stopSharing();
-    _clearResults();
+    _clearResults(restoreOpenProfileAfter: 'position');
     if (changed) _notify();
   }
 
@@ -408,7 +428,8 @@ class NearbyController extends ChangeNotifier {
     } else {
       _stopSharing();
     }
-    _clearResults();
+    _clearResults(restoreOpenProfileAfter: 'lifecycle');
+    if (active) _checkSelection();
     if (!_automatic) _lastSearch = null;
     // An open login attempt must not survive a backgrounded confirmation UI.
     if (!active) _members.cancelReplacement();
@@ -425,7 +446,7 @@ class NearbyController extends ChangeNotifier {
     error = null;
     if (!enabled) {
       final token = _token!;
-      _clearResults();
+      _clearResults(reason: 'visibility');
       _stopSharing(cleanup: false);
       _markPending(token);
       _notify();
@@ -501,7 +522,7 @@ class NearbyController extends ChangeNotifier {
     if (radius == value) return;
     radius = value;
     _generation++;
-    _clearResults();
+    _clearResults(reason: 'radius');
     if (!_automatic) _lastSearch = null;
     _notify();
     unawaited(refresh(force: true));
@@ -658,7 +679,7 @@ class NearbyController extends ChangeNotifier {
             ? previous!.expiry.earlier(result.expiry)
             : result.expiry;
         if (!deadline.valid(_clock)) {
-          _clearResults();
+          _clearResults(reason: 'search_expired');
           error = NearbyFailure.searchExpired;
           return;
         }
@@ -726,7 +747,7 @@ class NearbyController extends ChangeNotifier {
         e.failure == NearbyFailure.chapterSelection) {
       _generation++;
       _stopSharing(cleanup: e.failure != NearbyFailure.expired);
-      _clearResults();
+      _clearResults(reason: 'permission');
       await _members.rejectSession(
         e.failure == NearbyFailure.expired
             ? ProfileFailure.expired
@@ -739,6 +760,10 @@ class NearbyController extends ChangeNotifier {
 
   void _checkSelection() {
     final selected = members.where((m) => m.id == selectedId).firstOrNull;
+    if (_restoreOpenProfile && selected?.local == true && !profileBusy) {
+      unawaited(loadProfile(selected!));
+      return;
+    }
     // A new authenticated fix renews presence, not the fetched contact fields.
     // Refresh only the open profile when its original grant expires.
     if (selected?.local == true &&
@@ -778,6 +803,7 @@ class NearbyController extends ChangeNotifier {
       return;
     }
     final g = _generation, token = _token!, selection = ++_selectionGeneration;
+    _restoreOpenProfile = false;
     selectedId = member.id;
     _profile = null;
     _profileExpiry = null;
@@ -845,6 +871,7 @@ class NearbyController extends ChangeNotifier {
       return;
     }
     final token = _token, selection = ++_selectionGeneration;
+    _restoreOpenProfile = false;
     selectedId = member.id;
     _profile = null;
     _profileExpiry = null;
@@ -874,13 +901,15 @@ class NearbyController extends ChangeNotifier {
     }
   }
 
-  void clearSelection({bool notify = true}) {
+  void clearSelection({bool notify = true, String reason = 'closed'}) {
     _selectionGeneration++;
     selectedId = null;
     _profile = null;
     _profileExpiry = null;
     profileError = null;
     profileBusy = false;
+    _restoreOpenProfile = false;
+    _profileResetReason = reason;
     if (notify) _notify();
   }
 

@@ -221,6 +221,135 @@ void main() {
     expect(nearby.selectedProfile?.name, 'Verified member');
   });
 
+  test('An open local profile reloads after background handoff without another tap', () async {
+    var loads = 0;
+    nearby.localProfileLoader = (_) async {
+      loads++;
+      return MemberProfile(id: 'member', name: 'Profile $loads');
+    };
+    nearby.updateLocalPeers([peer(channel: 'aware')], enabled: true);
+    await nearby.loadProfile(nearby.members.single);
+    nearby.setForeground(false);
+    expect(nearby.selectedProfile, isNull);
+    expect(loads, 1, reason: 'No contact request while hidden');
+    nearby.setForeground(true);
+    await settle();
+    expect(nearby.members, hasLength(1));
+    expect(nearby.selectedProfile?.name, 'Profile 2');
+    expect(nearby.profileError, isNull);
+  });
+
+  test(
+    'A temporary own GPS outage reloads only the still-open local profile',
+    () async {
+      var loads = 0;
+      nearby.localProfileLoader = (_) async {
+        loads++;
+        return MemberProfile(id: 'member', name: 'Profile $loads');
+      };
+      nearby.updateLocalPeers([peer(channel: 'aware')], enabled: true);
+      await nearby.loadProfile(nearby.members.single);
+      nearby.updatePosition(null);
+      expect(nearby.selectedProfile, isNull);
+      expect(loads, 1);
+      fix();
+      await settle();
+      expect(nearby.selectedProfile?.name, 'Profile 2');
+    },
+  );
+
+  test('Resume waits for an authenticated fresh peer and loads once when it returns', () async {
+    var loads = 0;
+    nearby.localProfileLoader = (_) async {
+      loads++;
+      return const MemberProfile(id: 'member', name: 'Verified member');
+    };
+    nearby.updateLocalPeers([peer()], enabled: true);
+    await nearby.loadProfile(nearby.members.single);
+    nearby.setForeground(false);
+    nearby.updateLocalPeers([], enabled: true);
+    nearby.setForeground(true);
+    nearby.tick();
+    await settle();
+    expect(loads, 1);
+    expect(nearby.selectedProfile, isNull);
+    nearby.updateLocalPeers([peer(channel: 'aware')], enabled: true);
+    nearby.updateLocalPeers([peer(channel: 'aware')], enabled: true);
+    await settle();
+    expect(loads, 2);
+    expect(nearby.selectedProfile, isNotNull);
+    expect(nearby.profileDiagnostics['profileResetReason'], 'lifecycle');
+  });
+
+  test('Closing an open profile or logging out cancels pending automatic restoration', () async {
+    var loads = 0;
+    nearby.localProfileLoader = (_) async {
+      loads++;
+      return const MemberProfile(id: 'member', name: 'Verified member');
+    };
+    nearby.updateLocalPeers([peer()], enabled: true);
+    await nearby.loadProfile(nearby.members.single);
+    nearby.setForeground(false);
+    nearby.clearSelection();
+    nearby.setForeground(true);
+    await settle();
+    expect(loads, 1);
+    await nearby.loadProfile(nearby.members.single);
+    nearby.setForeground(false);
+    await account.logout();
+    nearby.setForeground(true);
+    nearby.updateLocalPeers([peer()], enabled: true);
+    await settle();
+    expect(loads, 2);
+    expect(nearby.selectedId, isNull);
+    expect(nearby.selectedProfile, isNull);
+  });
+
+  test(
+    'A response from before handoff cannot overwrite the resumed selection',
+    () async {
+      final old = Completer<MemberProfile>();
+      var loads = 0;
+      nearby.localProfileLoader = (_) async {
+        loads++;
+        if (loads == 1) return old.future;
+        return const MemberProfile(id: 'member', name: 'Current profile');
+      };
+      nearby.updateLocalPeers([peer()], enabled: true);
+      final request = nearby.loadProfile(nearby.members.single);
+      nearby.setForeground(false);
+      nearby.setForeground(true);
+      await settle();
+      expect(nearby.selectedProfile?.name, 'Current profile');
+      old.complete(const MemberProfile(id: 'member', name: 'Obsolete profile'));
+      await request;
+      expect(nearby.selectedProfile?.name, 'Current profile');
+    },
+  );
+
+  test('A failed resumed request requires explicit retry and never loops on polling', () async {
+    var loads = 0;
+    nearby.localProfileLoader = (_) async {
+      loads++;
+      if (loads == 2) throw StateError('unavailable');
+      return const MemberProfile(id: 'member', name: 'Verified member');
+    };
+    nearby.updateLocalPeers([peer()], enabled: true);
+    await nearby.loadProfile(nearby.members.single);
+    nearby.setForeground(false);
+    nearby.setForeground(true);
+    await settle();
+    for (var i = 0; i < 5; i++) {
+      nearby.updateLocalPeers([peer()], enabled: true);
+      nearby.tick();
+    }
+    expect(loads, 2);
+    expect(nearby.profileError, NearbyFailure.profileUnavailable);
+    await nearby.loadProfile(nearby.members.single);
+    expect(loads, 3);
+    expect(nearby.selectedProfile, isNotNull);
+  });
+
   test('Wi-Fi alone and Bluetooth plus Wi-Fi produce one canonical member', () {
     nearby.updateLocalPeers([peer(channel: 'wifi')], enabled: true);
     expect(nearby.members.single.channels, {'wifi'});
