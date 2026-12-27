@@ -23,9 +23,10 @@ internal object BetaDiagnostics {
     private val io=java.util.concurrent.Executors.newSingleThreadExecutor()
     private var context:Context?=null
     @Volatile private var enabled=false
+    @Volatile private var enabledChannels=0
     @Volatile private var fingerprint:String?=null
     private var reconciled:String?=null
-    private data class Event(val time:Long,val channel:Int,val stage:Int,val reason:Int,val trace:String,val operation:Int,val duration:Int,val sequence:Int)
+    private data class Event(val time:Long,val channel:Int,val stage:Int,val reason:Int,val trace:String,val operation:Int,val duration:Int,val sequence:Int,val flags:Int,val channels:Int)
     private val traces=BetaDiagnosticTraces()
     private val events=ArrayDeque<Event>()
     private val cooldown=linkedMapOf<String,Long>()
@@ -41,6 +42,7 @@ internal object BetaDiagnostics {
     private fun applyReconcile(input:Context,force:Boolean){
         val app=input.applicationContext;context=app
         val session=SearchSession.read(app);val consent=session!=null&&MemberSearchPrefs(app).choices(session.account).betaTest
+        enabledChannels=if(consent)channelFlags(MemberSearchPrefs(app).choices(session!!.account))else 0
         val key=if(consent)session!!.account+":"+session.fingerprint else "off"
         val changed=synchronized(lock){if(!force&&reconciled==key)return;val changed=reconciled!=key;reconciled=key;if(changed){enabled=false;fingerprint=null;events.clear();traces.clear();cooldown.clear();sampleCount=0;sequence=0;runId=java.util.UUID.randomUUID().toString().replace("-","");pending=false};changed}
         if(changed)handler.removeCallbacksAndMessages(null)
@@ -63,16 +65,32 @@ internal object BetaDiagnostics {
         if(!enabled)return
         val c=BetaDiagnosticWire.channels.indexOf(channel);val s=BetaDiagnosticWire.events.indexOf(stage);if(c<0||s<0)return
         val now=SystemClock.elapsedRealtime();var trigger:String?=null;val run=fingerprint
+        val flags=context?.let(::environmentFlags)?:0;val channels=enabledChannels
         synchronized(lock){
             if(!enabled||run!=fingerprint)return
             val trace=if(traceId==null)traces.find(channel,peer)else if(traceId.isEmpty())null else traces.byId(traceId)?:BetaDiagnosticTraces.Trace(traceId);if(events.size>=300)events.removeFirst()
-            events.addLast(Event(now,c,s,BetaDiagnosticWire.reason(reason),trace?.id?:"",operation?:trace?.operation?:0,duration.coerceIn(0,120000),++sequence))
+            events.addLast(Event(now,c,s,BetaDiagnosticWire.reason(reason),trace?.id?:"",operation?:trace?.operation?:0,duration.coerceIn(0,120000),++sequence,flags,channels))
             val failed=stage.contains("timeout")||stage.contains("failed")||stage in setOf("profile_error","platform_error","invalid_data","identity_unavailable","unexpected_error")
             if(failed){val key="$c:$s";if(now-(cooldown[key]?:-600000L)>=600000L){cooldown[key]=now;trigger="error"}}
             else if(stage in setOf("profile_displayed","profile_response_queued")){sampleCount++;if(sampleCount%20==1)trigger="sample"}
             if(trigger=="error")pendingKind="error"
             if(trigger!=null&&!pending){pending=true;if(trigger!="error")pendingKind="sample";handler.postDelayed({io.execute{runCatching{capture(run,synchronized(lock){pendingKind})}}},10000L)}
         }
+    }
+    private fun channelFlags(choices:SearchChoices):Int {
+        var result=0
+        listOf(choices.wifi,choices.bluetooth,choices.lan,choices.aware,choices.google,choices.mesh,choices.server).forEachIndexed{i,v->if(v)result=result or(1 shl i)}
+        return result
+    }
+    private fun environmentFlags(app:Context):Int {
+        var result=0
+        // Fixed booleans only; no identifiers, addresses, contact fields or free text.
+        listOf(MemberSearchService.blePermission(app),MemberSearchService.wifiPermission(app),MemberSearchService.locationPermission(app),MemberSearchRuntime.uiVisible,
+            runCatching{app.getSystemService(android.os.PowerManager::class.java).isInteractive}.getOrDefault(false),
+            runCatching{app.getSystemService(android.bluetooth.BluetoothManager::class.java).adapter?.isEnabled==true}.getOrDefault(false),
+            runCatching{app.applicationContext.getSystemService(android.net.wifi.WifiManager::class.java).isWifiEnabled}.getOrDefault(false))
+            .forEachIndexed{i,v->if(v)result=result or(1 shl i)}
+        return result
     }
     private fun capture(run:String?,trigger:String){
         val app=context?:return;val now=System.currentTimeMillis();val elapsed=SystemClock.elapsedRealtime()
@@ -83,11 +101,10 @@ internal object BetaDiagnostics {
             val vault=MemberVault(app);val old=runCatching{vault.readDocument(DOCUMENT)?.let(::JSONObject)}.getOrNull();val state=BetaDiagnosticQueue.owned(old,session.account,session.fingerprint,now)
             val choices=MemberSearchPrefs(app).choices(session.account);val info=app.packageManager.getPackageInfo(app.packageName,0)
             fun safe(s:String,max:Int)=s.replace(Regex("[^A-Za-z0-9._ -]"),"").take(max).ifEmpty{"unknown"}
-            var flags=0;listOf(MemberSearchService.blePermission(app),MemberSearchService.wifiPermission(app),MemberSearchService.locationPermission(app),MemberSearchRuntime.uiVisible,app.getSystemService(android.os.PowerManager::class.java).isInteractive,runCatching{app.getSystemService(android.bluetooth.BluetoothManager::class.java).adapter?.isEnabled==true}.getOrDefault(false),app.applicationContext.getSystemService(android.net.wifi.WifiManager::class.java).isWifiEnabled).forEachIndexed{i,v->if(v)flags=flags or(1 shl i)}
-            var channels=0;listOf(choices.wifi,choices.bluetooth,choices.lan,choices.aware,choices.google,choices.mesh,choices.server).forEachIndexed{i,v->if(v)channels=channels or(1 shl i)}
+            val flags=environmentFlags(app);val channels=channelFlags(choices)
             val ids=rows.map{it.trace}.filter{it.isNotEmpty()}.distinct().take(16)
-            val data=JSONArray();rows.forEach{e->data.put(JSONArray(listOf(e.time-elapsed,e.channel,e.stage,e.reason,ids.indexOf(e.trace),e.operation,e.duration,e.sequence)))}
-            val report=JSONObject().put("schema_version",1).put("id",java.util.UUID.randomUUID().toString().replace("-",""))
+            val data=JSONArray();rows.forEach{e->data.put(JSONArray(listOf(e.time-elapsed,e.channel,e.stage,e.reason,ids.indexOf(e.trace),e.operation,e.duration,e.sequence,e.flags,e.channels)))}
+            val report=JSONObject().put("schema_version",2).put("id",java.util.UUID.randomUUID().toString().replace("-",""))
                 .put("device",state.getString("device")).put("run",runId).put("captured_ms",now).put("trigger",trigger)
                 .put("environment",JSONObject().put("platform","android").put("manufacturer",safe(Build.MANUFACTURER,32)).put("model",safe(Build.MODEL,64)).put("os",Build.VERSION.SDK_INT).put("version",safe(info.versionName?:"0.0.0",32)).put("build",if(Build.VERSION.SDK_INT>=28)info.longVersionCode else info.versionCode.toLong()).put("flags",flags).put("channels",channels))
                 .put("traces",JSONArray(ids)).put("events",data)

@@ -25,6 +25,17 @@ class BetaDiagnosticQueueTest {
   state=BetaDiagnosticQueue.owned(state,"1001","s",now+86400000L);assertEquals(0,state.getInt("count"));assertTrue(BetaDiagnosticQueue.offer(state,report(time=now+86400000L),now+86400000L))
  }
  @Test fun serverSwitchPreventsQueueing(){val state=BetaDiagnosticQueue.fresh("1001","s",now).put("serverEnabled",false);assertFalse(BetaDiagnosticQueue.offer(state,report(),now));assertEquals(0,state.getJSONArray("queue").length())}
+ @Test fun pendingLegacyReportsKeepTheirVersionWhileNewReportsKeepEventState(){
+  val state=BetaDiagnosticQueue.fresh("1001","s",now)
+  val old=report("old").put("schema_version",1).put("environment",JSONObject().put("version","0.1.60").put("build",61))
+  val fresh=report("new").put("schema_version",2).put("environment",JSONObject().put("version","0.1.61").put("build",62))
+   .put("events",JSONArray().put(JSONArray(listOf(-1,1,7,2,-1,1,0,1,103,46))))
+  assertTrue(BetaDiagnosticQueue.offer(state,old,now));assertTrue(BetaDiagnosticQueue.offer(state,fresh,now))
+  val restored=BetaDiagnosticQueue.owned(JSONObject(state.toString()),"1001","s",now)
+  val queue=restored.getJSONArray("queue")
+  assertEquals(1,queue.getJSONObject(0).getInt("schema_version"));assertEquals(61,queue.getJSONObject(0).getJSONObject("environment").getInt("build"))
+  assertEquals(2,queue.getJSONObject(1).getInt("schema_version"));assertEquals(103,queue.getJSONObject(1).getJSONArray("events").getJSONArray(0).getInt(8))
+ }
  @Test fun expiredAndFutureQueueEntriesDisappear(){
   val state=BetaDiagnosticQueue.fresh("1001","s",now);val q=state.getJSONArray("queue");q.put(report("old",now-8*86400000L));q.put(report("future",now+600000));q.put(report("current"));
   val result=BetaDiagnosticQueue.owned(state,"1001","s",now);assertEquals(1,result.getJSONArray("queue").length());assertEquals("current",result.getJSONArray("queue").getJSONObject(0).getString("id"))

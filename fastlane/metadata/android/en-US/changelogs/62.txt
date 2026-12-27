@@ -1,0 +1,1 @@
+Protect Bluetooth reconnections from stale callbacks. Distinguish cancelled writes, rejected confirmations and actual timeouts. Beta diagnostics retain the app version and state for each event.

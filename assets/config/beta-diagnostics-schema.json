@@ -123,5 +123,21 @@
     "operation",
     "duration_ms",
     "sequence"
+  ],
+  "supported_schema_versions": [
+    1,
+    2
+  ],
+  "eventFieldsV2": [
+    "relative_ms",
+    "channel",
+    "event",
+    "reason",
+    "trace",
+    "operation",
+    "duration_ms",
+    "sequence",
+    "flags",
+    "channels"
   ]
 }

@@ -1,0 +1,1 @@
+Bluetooth-Wiederverbindungen gegen verspätete Rückmeldungen abgesichert. Schreibabbrüche und echte Zeitüberschreitungen getrennt. Betatest-Diagnose mit App-Version und Zustand je Ereignis.

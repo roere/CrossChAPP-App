@@ -78,7 +78,7 @@ internal class RadioTlsPipe(
                 }
                 network.compact()
             }
-        } catch (error:Exception) { failure(error.javaClass.simpleName) }
+        } catch (error:Exception) { if(!closed && error !is java.util.concurrent.CancellationException)failure(error.javaClass.simpleName) }
         finally {
             closed=true;incoming.clear();outgoing.clear()
             try{engine.closeOutbound()}catch(_:Exception){}

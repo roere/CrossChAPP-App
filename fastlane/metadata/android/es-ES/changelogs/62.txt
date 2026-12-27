@@ -1,0 +1,1 @@
+Reconexiones Bluetooth protegidas frente a respuestas antiguas. Se distinguen cancelaciones, rechazos y tiempos de espera. Diagnóstico beta con versión y estado por evento.

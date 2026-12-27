@@ -53,6 +53,18 @@ class RadioTlsPipeTest {
     @Test fun reliableGattFragmentsTls13()=exchange(244,"TLSv1.3")
     @Test fun completePublicProfileCrossesMultipleTlsRecords()=exchange(244,"TLSv1.3",org.json.JSONObject().put("business_description","ä".repeat(16000)).toString())
     @Test fun tcpRecordsTls13()=exchange(16384,"TLSv1.3")
+    @Test fun cancelledTransportDoesNotProduceStreamFailure() {
+        val engine=context().createSSLEngine().also{it.useClientMode=true}
+        val failures=mutableListOf<String>();var ended=false
+        RadioTlsPipe(engine,{throw CancellationException("transport closed")},{},{},{ended=true},failure={failures.add(it)}).run()
+        assertTrue(ended);assertTrue(failures.isEmpty())
+    }
+    @Test fun actualTransportFailureRemainsDiagnosable() {
+        val engine=context().createSSLEngine().also{it.useClientMode=true}
+        val failures=mutableListOf<String>()
+        RadioTlsPipe(engine,{throw java.io.IOException("synthetic")},{},{},{},failure={failures.add(it)}).run()
+        assertEquals(listOf("IOException"),failures)
+    }
     @Test fun endToEndTls13ThroughAnOpaqueIntermediateRelay() {
         val first="8000000000000001";val middle="8000000000000002";val last="8000000000000003"
         val stream="f".repeat(32);val ready=CountDownLatch(2);val received=LinkedBlockingQueue<String>()
