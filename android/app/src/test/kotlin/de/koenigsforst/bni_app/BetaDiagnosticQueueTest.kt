@@ -43,4 +43,12 @@ class BetaDiagnosticQueueTest {
   assertTrue(BetaDiagnosticQueue.offer(restored,failure("different",now+600001L,16),now+600001L))
  }
 
+ @Test fun parallelRadiosKeepSeparateConnectionsAndSelectedProfileOperation(){
+  val traces=BetaDiagnosticTraces();traces.connect("bluetooth","alias","peer","a".repeat(32));traces.connect("aware","alias","peer","b".repeat(32))
+  assertEquals("a".repeat(32),traces.find("bluetooth","alias")!!.id);assertEquals("b".repeat(32),traces.find("aware","peer")!!.id);assertNull(traces.find("profile","peer"))
+  traces.operation("bluetooth","peer",3);assertEquals("a".repeat(32),traces.find("profile","peer")!!.id);assertEquals(3,traces.find("profile","peer")!!.operation)
+  traces.operation("aware","peer",-4);assertEquals("b".repeat(32),traces.find("profile","peer")!!.id);assertEquals(3,traces.find("bluetooth","peer")!!.operation);assertEquals(-4,traces.byId("b".repeat(32))!!.operation)
+  traces.clear();assertNull(traces.find("profile","peer"))
+ }
+
 }

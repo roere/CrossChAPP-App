@@ -48,3 +48,15 @@ internal object BetaDiagnosticQueue {
     }
     fun ack(state:JSONObject,id:String){val old=state.getJSONArray("queue");val q=JSONArray();for(i in 0 until old.length()){val report=old.getJSONObject(i);if(report.getString("id")!=id)q.put(report)};state.put("queue",q)}
 }
+
+/** RAM-only lookup: simultaneous radios must never replace each other's trace. */
+internal class BetaDiagnosticTraces {
+    data class Trace(val id:String,var operation:Int=0)
+    private val values=linkedMapOf<String,Trace>()
+    private fun remember(key:String,value:Trace){values[key]=value;while(values.size>96)values.remove(values.keys.first())}
+    fun connect(channel:String,alias:String,peer:String,id:String){val trace=Trace(id);remember("$channel:$alias",trace);remember("$channel:$peer",trace)}
+    fun operation(channel:String,peer:String,operation:Int){val trace=find(channel,peer)?:return;trace.operation=operation;remember("profile:$peer",trace)}
+    fun find(channel:String,peer:String):Trace?=values["$channel:$peer"]
+    fun byId(id:String):Trace?=values.values.firstOrNull{it.id==id}
+    fun clear(){values.clear()}
+}

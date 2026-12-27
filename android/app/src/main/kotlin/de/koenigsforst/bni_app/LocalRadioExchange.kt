@@ -163,6 +163,9 @@ internal class LocalRadioExchange(private val context:Context,
         private val diagnosticOffer=java.util.UUID.randomUUID().toString().replace("-","")
         private var diagnosticTrace:String?=null
         private var diagnosticOperation=0
+        private fun diagnostic(stage:String,peer:String,reason:String="",operation:Int?=null,duration:Int=0){
+            BetaDiagnostics.offer("profile",stage,peer,reason,operation,duration,if(choices.betaTest)diagnosticTrace?:""else "")
+        }
         @Volatile private var markerStatusCapable=false
         private var photoRequest:String?=null
         private var photoResult:CompletableFuture<LocalProfilePhoto>?=null
@@ -214,7 +217,7 @@ internal class LocalRadioExchange(private val context:Context,
                     require(!hello);val other=json.getString("id");require(other.matches(Regex("[a-f0-9]{16}")) && other!=ownId && (expectedId==null||other==expectedId))
                     if(choices.strategy=="automatic" && !health.canAttempt(channel,other)){close();return}
                     remoteId=other;hello=true;lastResponse=SystemClock.elapsedRealtimeNanos()
-                    diagnosticTrace=BetaDiagnosticWire.trace(choices.betaTest,diagnosticOffer,json.optString("diagnostics_trace"));diagnosticTrace?.let{BetaDiagnostics.trace(other,person.getString("peer_id"),it)}
+                    diagnosticTrace=BetaDiagnosticWire.trace(choices.betaTest,diagnosticOffer,json.optString("diagnostics_trace"));diagnosticTrace?.let{BetaDiagnostics.trace(channel,other,person.getString("peer_id"),it)}
                     photoCapable=json.optInt("photo_version")==1
                     statusCapable=json.optInt("status_version")==1
                     fieldsCapable=json.optInt("profile_fields_version")==1
@@ -267,19 +270,19 @@ internal class LocalRadioExchange(private val context:Context,
                 "profile_request"->{
                     require(hello)
                     val operation=if(choices.betaTest&&diagnosticTrace!=null)json.optInt("diagnostic_request").takeIf{it in -1000000..1000000}?:0 else 0
-                    BetaDiagnostics.offer("profile","profile_request_received",person.getString("peer_id"),operation=operation)
+                    diagnostic("profile_request_received",person.getString("peer_id"),operation=operation)
                     val response=ProfileStatusWire.response(material.card,LocalProfileStatus(context).read(session.account),statusCapable)
                     if(fieldsCapable)runCatching{LocalPublicProfileSource(context).read(session,material.identity)}.getOrNull()?.let{response.put("profile_fields",JSONObject(it))}
                     if(choices.betaTest&&diagnosticTrace!=null&&operation!=0)response.put("diagnostic_request",operation)
                     emit(response)
-                    BetaDiagnostics.offer("profile","profile_response_queued",person.getString("peer_id"),operation=operation)
+                    diagnostic("profile_response_queued",person.getString("peer_id"),operation=operation)
                 }
                 "profile"->{
                     require(hello);val card=json.getString("card")
                     require(card.toByteArray(Charsets.UTF_8).size<=4096 && LocalRadioCredentials.sha256(card)==person.getString("card_sha256"))
                     val pending=synchronized(this){profileResult.also { profileResult=null }}
-                    try{val profile=ProfileStatusWire.read(json,statusCapable,fieldsCapable,person.getString("member_id"));pending?.complete(profile);BetaDiagnostics.offer("profile",if(pending!=null)"profile_received"else"profile_discarded",person.getString("peer_id"),operation=if(choices.betaTest&&diagnosticTrace!=null)json.optInt("diagnostic_request").takeIf{it in -1000000..1000000}?:0 else 0)}
-                    catch(error:Exception){pending?.completeExceptionally(error);BetaDiagnostics.offer("profile","profile_error",person.getString("peer_id"),error.javaClass.simpleName);throw error}
+                    try{val profile=ProfileStatusWire.read(json,statusCapable,fieldsCapable,person.getString("member_id"));pending?.complete(profile);diagnostic(if(pending!=null)"profile_received"else"profile_discarded",person.getString("peer_id"),operation=if(choices.betaTest&&diagnosticTrace!=null)json.optInt("diagnostic_request").takeIf{it in -1000000..1000000}?:0 else 0)}
+                    catch(error:Exception){pending?.completeExceptionally(error);diagnostic("profile_error",person.getString("peer_id"),error.javaClass.simpleName);throw error}
                 }
                 "mesh"->{
                     require(hello && channel!="mesh" && meshCapable && choices.mesh)
@@ -310,9 +313,9 @@ internal class LocalRadioExchange(private val context:Context,
             val started=SystemClock.elapsedRealtime();val peer=identity?.optString("peer_id")?:""
             diagnosticOperation=if(kotlin.math.abs(diagnosticOperation)>=999999)1 else kotlin.math.abs(diagnosticOperation)+1
             val operation=if(client)diagnosticOperation else -diagnosticOperation
-            BetaDiagnostics.operation(peer,operation);BetaDiagnostics.offer("profile","profile_request",peer,operation=operation)
-            try {val request=JSONObject().put("type","profile_request");if(choices.betaTest&&diagnosticTrace!=null)request.put("diagnostic_request",operation);emit(request);return result.get(10,TimeUnit.SECONDS).also{BetaDiagnostics.offer("profile","profile_loaded",peer,operation=operation,duration=(SystemClock.elapsedRealtime()-started).toInt())}}
-            catch(error:Exception){BetaDiagnostics.offer("profile",if(error is TimeoutException)"profile_timeout" else "profile_error",peer,error.javaClass.simpleName,operation,(SystemClock.elapsedRealtime()-started).toInt());throw error}
+            BetaDiagnostics.operation(channel,peer,operation);diagnostic("profile_request",peer,operation=operation)
+            try {val request=JSONObject().put("type","profile_request");if(choices.betaTest&&diagnosticTrace!=null)request.put("diagnostic_request",operation);emit(request);return result.get(10,TimeUnit.SECONDS).also{diagnostic("profile_loaded",peer,operation=operation,duration=(SystemClock.elapsedRealtime()-started).toInt())}}
+            catch(error:Exception){diagnostic(if(error is TimeoutException)"profile_timeout" else "profile_error",peer,error.javaClass.simpleName,operation,(SystemClock.elapsedRealtime()-started).toInt());throw error}
             finally {synchronized(this){if(profileResult===result)profileResult=null}}
         }
         private fun responded() {

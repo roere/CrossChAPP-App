@@ -25,9 +25,8 @@ internal object BetaDiagnostics {
     @Volatile private var enabled=false
     @Volatile private var fingerprint:String?=null
     private var reconciled:String?=null
-    private data class Trace(val id:String,var operation:Int=0)
     private data class Event(val time:Long,val channel:Int,val stage:Int,val reason:Int,val trace:String,val operation:Int,val duration:Int,val sequence:Int)
-    private val traces=linkedMapOf<String,Trace>()
+    private val traces=BetaDiagnosticTraces()
     private val events=ArrayDeque<Event>()
     private val cooldown=linkedMapOf<String,Long>()
     private var runId=java.util.UUID.randomUUID().toString().replace("-","")
@@ -58,15 +57,15 @@ internal object BetaDiagnostics {
             PeriodicWorkRequestBuilder<BetaDiagnosticsWorker>(6,TimeUnit.HOURS).setConstraints(constraints).build())
         if(state.getJSONArray("queue").length()>0||System.currentTimeMillis()-state.optLong("configAt")>=6*3600000L)schedule(app)
     }
-    fun trace(alias:String,peer:String,id:String){synchronized(lock){if(!enabled)return;if(traces.size>=64)traces.remove(traces.keys.first());val value=Trace(id);traces[alias]=value;traces[peer]=value}}
-    fun operation(peer:String,operation:Int){synchronized(lock){traces[peer]?.operation=operation}}
-    fun offer(channel:String,stage:String,peer:String="",reason:String="",operation:Int?=null,duration:Int=0){
+    fun trace(channel:String,alias:String,peer:String,id:String){synchronized(lock){if(enabled)traces.connect(channel,alias,peer,id)}}
+    fun operation(channel:String,peer:String,operation:Int){synchronized(lock){traces.operation(channel,peer,operation)}}
+    fun offer(channel:String,stage:String,peer:String="",reason:String="",operation:Int?=null,duration:Int=0,traceId:String?=null){
         if(!enabled)return
         val c=BetaDiagnosticWire.channels.indexOf(channel);val s=BetaDiagnosticWire.events.indexOf(stage);if(c<0||s<0)return
         val now=SystemClock.elapsedRealtime();var trigger:String?=null;val run=fingerprint
         synchronized(lock){
             if(!enabled||run!=fingerprint)return
-            val trace=traces[peer];if(events.size>=300)events.removeFirst()
+            val trace=if(traceId==null)traces.find(channel,peer)else if(traceId.isEmpty())null else traces.byId(traceId)?:BetaDiagnosticTraces.Trace(traceId);if(events.size>=300)events.removeFirst()
             events.addLast(Event(now,c,s,BetaDiagnosticWire.reason(reason),trace?.id?:"",operation?:trace?.operation?:0,duration.coerceIn(0,120000),++sequence))
             val failed=stage.contains("timeout")||stage.contains("failed")||stage in setOf("profile_error","platform_error","invalid_data","identity_unavailable","unexpected_error")
             if(failed){val key="$c:$s";if(now-(cooldown[key]?:-600000L)>=600000L){cooldown[key]=now;trigger="error"}}
