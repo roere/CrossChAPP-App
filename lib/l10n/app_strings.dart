@@ -537,6 +537,9 @@ class AppLocalizations {
       _text("crosschapp.encounters.profile_unavailable");
   String encountersUnread(int count) =>
       _text("crosschapp.encounters.unread", {"count": count});
+  String get developmentTitle => _text("crosschapp.development.title");
+  String get betaTest => _text("crosschapp.development.beta_test");
+  String get betaTestHelp => _text("crosschapp.development.beta_test_help");
   String weekdayShort(int day) => [
     weekdayMondayShort,
     weekdayTuesdayShort,

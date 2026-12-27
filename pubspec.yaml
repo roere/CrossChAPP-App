@@ -1,7 +1,7 @@
 name: bni_app
 description: "CrossChAPP mit OpenStreetMap für Android."
 publish_to: 'none'
-version: 0.1.58+59
+version: 0.1.59+60
 
 environment:
   sdk: ^3.14.3
@@ -33,3 +33,4 @@ flutter:
   assets:
     - assets/branding/crosschapp_mark.png
     - assets/config/encounters.json
+    - assets/config/beta-diagnostics-schema.json

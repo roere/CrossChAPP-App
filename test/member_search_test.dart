@@ -51,6 +51,7 @@ void main() {
     });
     expect(legacy.strategy, 'parallel');
     expect(legacy.available, isTrue);
+    expect(legacy.betaTest, isFalse);
     expect(legacy.lan || legacy.aware || legacy.mesh || legacy.google, isFalse);
     final all = legacy.copyWith(
       wifi: false,
@@ -59,10 +60,12 @@ void main() {
       mesh: true,
       google: true,
       notifications: true,
+      betaTest: true,
       strategy: 'automatic',
     );
     expect(SearchChoices.fromMap(all.toMap()).toMap(), all.toMap());
     expect(all.copyWith(server: false).lan, isTrue);
+    expect(SearchChoices.fromMap({'betaTest': 'true'}).betaTest, isFalse);
     expect(all.copyWith(available: false).any, isFalse);
     expect(
       SearchChoices.fromMap({'bluetooth': true, 'available': 'true'}).any,
@@ -149,7 +152,11 @@ void main() {
         enabled: false,
       );
       final service = MemorySearchService()
-        ..accounts['1001'] = const SearchChoices(server: true, wifi: true)
+        ..accounts['1001'] = const SearchChoices(
+          server: true,
+          wifi: true,
+          betaTest: true,
+        )
         ..accounts['1002'] = const SearchChoices(bluetooth: true);
       final search = MemberSearchController(service, accounts, nearby);
       await settleSearch();
@@ -161,6 +168,7 @@ void main() {
       expect(search.accountId, '1002');
       expect(search.choices.bluetooth, isTrue);
       expect(search.choices.server, isFalse);
+      expect(search.choices.betaTest, isFalse);
       expect(search.choices.wifi, isFalse);
       expect(service.accounts['1001']!.server, isTrue);
       search.dispose();
@@ -362,6 +370,7 @@ void main() {
         'memberSearchAutomatic',
         'memberSearchParallel',
         'memberSearchNotifications',
+        'memberSearchBetaTest',
         'saveMemberSearch',
         'installedVersion',
       ];
@@ -400,6 +409,20 @@ void main() {
       );
       expect(service.saves, 0);
       await tester.ensureVisible(
+        find.byKey(const ValueKey('memberSearchBetaTest')),
+      );
+      await tester.tap(find.byKey(const ValueKey('memberSearchBetaTest')));
+      await search.resume();
+      await tester.pump();
+      expect(
+        tester
+            .widget<CheckboxListTile>(
+              find.byKey(const ValueKey('memberSearchBetaTest')),
+            )
+            .value,
+        isTrue,
+      );
+      await tester.ensureVisible(
         find.byKey(const ValueKey('memberSearchWifi')),
       );
       await tester.tap(find.byKey(const ValueKey('memberSearchWifi')));
@@ -412,6 +435,7 @@ void main() {
       expect(service.accounts['1001']!.lan, isTrue);
       expect(service.accounts['1001']!.wifi, isTrue);
       expect(service.accounts['1001']!.available, isTrue);
+      expect(service.accounts['1001']!.betaTest, isTrue);
       expect(service.accounts['1001']!.server, isFalse);
       expect(service.accounts['1001']!.bluetooth, isFalse);
       expect(find.byType(AlertDialog), findsNothing);

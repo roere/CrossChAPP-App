@@ -22,6 +22,7 @@ class SearchChoices {
     this.mesh = false,
     this.google = false,
     this.notifications = false,
+    this.betaTest = false,
     this.available = true,
     this.strategy = 'parallel',
   });
@@ -33,7 +34,8 @@ class SearchChoices {
       mesh,
       google,
       available,
-      notifications;
+      notifications,
+      betaTest;
   final String strategy;
 
   /// NAN and P2P can compete for the same radio. Existing conflicts keep Aware.
@@ -62,6 +64,7 @@ class SearchChoices {
     'mesh': mesh,
     'google': google,
     'notifications': notifications,
+    'betaTest': betaTest,
     'available': available,
     'strategy': strategy,
   };
@@ -74,6 +77,7 @@ class SearchChoices {
     mesh: value['mesh'] == true,
     google: value['google'] == true,
     notifications: value['notifications'] == true,
+    betaTest: value['betaTest'] == true,
     available: !value.containsKey('available') || value['available'] == true,
     strategy: value['strategy'] == 'automatic' ? 'automatic' : 'parallel',
   ).withoutWifiConflict();
@@ -87,6 +91,7 @@ class SearchChoices {
     bool? mesh,
     bool? google,
     bool? notifications,
+    bool? betaTest,
     bool? available,
     String? strategy,
   }) => SearchChoices(
@@ -98,6 +103,7 @@ class SearchChoices {
     mesh: mesh ?? this.mesh,
     google: google ?? this.google,
     notifications: notifications ?? this.notifications,
+    betaTest: betaTest ?? this.betaTest,
     available: available ?? this.available,
     strategy: strategy ?? this.strategy,
   );
@@ -176,6 +182,7 @@ class MemberSearchController extends ChangeNotifier {
     );
     if (service is AndroidMemberSearch) {
       nearby.localProfileLoader = loadPeerProfile;
+      nearby.diagnosticEvent = _betaEvent;
     }
     _accountChanged();
   }
@@ -411,10 +418,31 @@ class MemberSearchController extends ChangeNotifier {
     }
   }
 
+  void _betaEvent(String stage, String? peerId) {
+    if (!choices.betaTest ||
+        !authenticated ||
+        _disposed ||
+        service is! AndroidMemberSearch) {
+      return;
+    }
+    unawaited(
+      AndroidMemberSearch.channel
+          .invokeMethod<void>('betaEvent', {
+            'accountId': accountId,
+            'stage': stage,
+            'peerId': ?peerId,
+          })
+          .catchError((Object _) {}),
+    );
+  }
+
   Future<MemberProfile> loadPeerProfile(String peerId) async {
     final request = ++_profileReadGeneration;
     void stage(String value) {
-      if (request == _profileReadGeneration) _lastProfileStage = value;
+      if (request == _profileReadGeneration) {
+        _lastProfileStage = value;
+        _betaEvent(value, peerId);
+      }
     }
 
     _lastProfileOutcome = 'loading';
@@ -431,6 +459,7 @@ class MemberSearchController extends ChangeNotifier {
           StateError() => 'identity_unavailable',
           _ => 'unexpected_error',
         };
+        _betaEvent(_lastProfileOutcome ?? 'unexpected_error', peerId);
       }
       rethrow;
     }
@@ -628,6 +657,7 @@ class MemberSearchController extends ChangeNotifier {
 
   @override
   void dispose() {
+    nearby.diagnosticEvent = null;
     _disposed = true;
     _generation++;
     _timer?.cancel();

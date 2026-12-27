@@ -306,6 +306,15 @@ class _AdminPageState extends State<AdminPage> {
               style: Theme.of(context).textTheme.bodySmall,
             ),
       ],
+      const Divider(height: 24),
+      label(s.developmentTitle),
+      choice(
+        'memberSearchBetaTest',
+        s.betaTest,
+        _draft.betaTest,
+        (v) => _draft.copyWith(betaTest: v),
+      ),
+      Text(s.betaTestHelp, style: Theme.of(context).textTheme.bodySmall),
       const SizedBox(height: 12),
       MemberSearchPermissionNotice(search: search),
       FilledButton.icon(

@@ -9,7 +9,8 @@ import java.security.MessageDigest
 
 internal data class SearchChoices(val server: Boolean = false, val wifi: Boolean = false, val bluetooth: Boolean = false,
     val lan:Boolean=false, val aware:Boolean=false, val mesh:Boolean=false, val google:Boolean=false,
-    val available:Boolean=true, val strategy:String="parallel", val notifications:Boolean=false) {
+    val available:Boolean=true, val strategy:String="parallel", val notifications:Boolean=false,
+    val betaTest:Boolean=false) {
     /** NAN and P2P may share one radio; existing conflicts keep Aware. */
     fun withoutWifiConflict() = if(wifi && aware)copy(wifi=false) else this
     val local get() = wifi || bluetooth || lan || aware || google
@@ -19,7 +20,7 @@ internal data class SearchChoices(val server: Boolean = false, val wifi: Boolean
         "wifi"->wifi;"bluetooth"->bluetooth;"lan"->lan;"aware"->aware;"google"->google;"mesh"->mesh && local;else->false
     }
     fun map(): Map<String, Any> = mapOf("server" to server, "wifi" to wifi, "bluetooth" to bluetooth,
-        "lan" to lan,"aware" to aware,"mesh" to mesh,"google" to google,"available" to available,"strategy" to strategy,"notifications" to notifications)
+        "lan" to lan,"aware" to aware,"mesh" to mesh,"google" to google,"available" to available,"strategy" to strategy,"notifications" to notifications,"betaTest" to betaTest)
     fun json() = JSONObject(map())
     companion object {
         /** Only accounts without a saved choice receive the new defaults. */
@@ -36,7 +37,8 @@ internal data class SearchChoices(val server: Boolean = false, val wifi: Boolean
             json.opt("server") == true, json.opt("wifi") == true, json.opt("bluetooth") == true,
             json.opt("lan")==true,json.opt("aware")==true,json.opt("mesh")==true,json.opt("google")==true,
             if(json.has("available"))json.opt("available")==true else true,
-            if(json.opt("strategy")=="automatic")"automatic" else "parallel",json.opt("notifications")==true).withoutWifiConflict()
+            if(json.opt("strategy")=="automatic")"automatic" else "parallel",json.opt("notifications")==true,
+            json.opt("betaTest")==true).withoutWifiConflict()
     }
 }
 

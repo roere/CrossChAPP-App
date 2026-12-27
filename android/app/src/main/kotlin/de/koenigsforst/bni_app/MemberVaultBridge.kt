@@ -45,7 +45,7 @@ internal class MemberVaultBridge(context: Context, messenger: BinaryMessenger) {
                         "clearLogin" -> { login.clear(); null }
                         else -> null
                     } }
-                    if (call.method in setOf("write", "clear")) MemberSearchService.reconcileIfRunning()
+                    if (call.method in setOf("write", "clear")) { BetaDiagnostics.reconcile(context); MemberSearchService.reconcileIfRunning() }
                     handler.post { result.success(value) }
                 } catch (_: Exception) {
                     // Never return file paths, tokens, profile contents or crypto details.
@@ -122,7 +122,7 @@ internal class MemberVault(context: Context) {
     }
 
     fun readDocument(name: String): String? {
-        require(name == "encounters.bin")
+        require(name in setOf("encounters.bin", "beta-diagnostics.bin"))
         val file = AtomicFile(File(root, name))
         val backup = File(root, name + ".bak")
         if (!file.baseFile.exists() && !backup.exists()) return null
@@ -131,10 +131,15 @@ internal class MemberVault(context: Context) {
     }
 
     fun writeDocument(name: String, value: String) {
-        require(name == "encounters.bin")
+        require(name in setOf("encounters.bin", "beta-diagnostics.bin"))
         val bytes = value.toByteArray(Charsets.UTF_8)
         require(bytes.size <= 6 * 1024 * 1024)
         atomicWrite(AtomicFile(File(root, name)), MemberVaultCrypto.encrypt(bytes, key(), name))
+    }
+
+    fun deleteDocument(name: String) {
+        require(name == "beta-diagnostics.bin")
+        AtomicFile(File(root, name)).delete()
     }
 
     fun photoKeys(): Set<String> { if (!loaded) read(); return allowed.toSet() }

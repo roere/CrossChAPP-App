@@ -77,7 +77,7 @@ final class CrossChAPPDiscovery {
     let root = try read("settings.json")
     let accounts = root["accounts"] as? [String: [String: Any]] ?? [:]
     return accounts[id] ?? ["available": true, "server": false, "wifi": false, "bluetooth": false,
-      "lan": false, "aware": false, "mesh": false, "google": false, "notifications": false, "strategy": "automatic"]
+      "lan": false, "aware": false, "mesh": false, "google": false, "notifications": false, "betaTest": false, "strategy": "automatic"]
   }
   private func cancel() {
     center.removePendingNotificationRequests(withIdentifiers: [identifier])
@@ -107,7 +107,7 @@ final class CrossChAPPDiscovery {
       case "save":
         guard let id = account, args["accountId"] as? String == id else { throw CrossChAPPError.invalid }
         var saved: [String: Any] = [:]
-        for field in ["available", "server", "notifications"] { saved[field] = args[field] as? Bool == true }
+        for field in ["available", "server", "notifications", "betaTest"] { saved[field] = args[field] as? Bool == true }
         for field in ["wifi", "bluetooth", "lan", "aware", "mesh", "google"] { saved[field] = false }
         saved["strategy"] = args["strategy"] as? String == "automatic" ? "automatic" : "parallel"
         var root = try read("settings.json")

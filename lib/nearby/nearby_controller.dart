@@ -102,6 +102,7 @@ class NearbyController extends ChangeNotifier {
   List<NearbyMember> _rows = const [];
   List<NearbyMember> _localRows = const [];
   Future<MemberProfile> Function(String peerId)? localProfileLoader;
+  void Function(String stage, String? peerId)? diagnosticEvent;
   void updateLocalPeers(
     List<Map<Object?, Object?>> peers, {
     required bool enabled,
@@ -884,11 +885,13 @@ class NearbyController extends ChangeNotifier {
           token != _token ||
           selection != _selectionGeneration ||
           !members.any((m) => m.id == member.id && m.expiry.valid(_clock))) {
+        diagnosticEvent?.call("profile_discarded", member.peerId);
         return;
       }
       final current = members.where((m) => m.id == member.id).first;
       _profile = profile;
       _profileExpiry = current.expiry;
+      diagnosticEvent?.call("profile_displayed", member.peerId);
     } catch (_) {
       if (!_disposed && token == _token && selection == _selectionGeneration) {
         profileError = NearbyFailure.profileUnavailable;
@@ -902,6 +905,12 @@ class NearbyController extends ChangeNotifier {
   }
 
   void clearSelection({bool notify = true, String reason = 'closed'}) {
+    if (selectedId != null) {
+      diagnosticEvent?.call(
+        reason == 'closed' ? 'profile_closed' : 'context_$reason',
+        members.where((m) => m.id == selectedId).firstOrNull?.peerId,
+      );
+    }
     _selectionGeneration++;
     selectedId = null;
     _profile = null;

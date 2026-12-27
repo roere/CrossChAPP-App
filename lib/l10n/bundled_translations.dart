@@ -439,6 +439,22 @@ const bundledTranslations = {
             "Die Begegnungen konnten nicht geladen werden.",
         "crosschapp.encounters.profile_unavailable": "Für diese Begegnung ist derzeit nur die gespeicherte Zusammenfassung verfügbar.",
         "crosschapp.encounters.unread": "Begegnungen, neu: {count}",
+        "crosschapp.development.title": "Entwicklung",
+        "crosschapp.development.beta_test": "Betatest",
+        "crosschapp.development.webservice": "Betatest-Diagnose",
+        "crosschapp.development.report.title": "CrossChAPP – Betatest-Diagnose",
+        "crosschapp.development.report.period":
+            "Zeitraum: letzte {hours} Stunden",
+        "crosschapp.development.report.count": "Gesammelte Berichte: {count}",
+        "crosschapp.development.report.device": "Gerät {device}",
+        "crosschapp.development.report.timeline": "Ereignisse (UTC; trace verbindet beide Geräte, op bezeichnet den Profilabruf):",
+        "crosschapp.development.report.missing_peer": "Fehlende Gegenstelleneinträge bedeuten: keine passenden Daten im gewählten Ausschnitt; sie beweisen keine ausgebliebene Antwort.",
+        "crosschapp.development.report.clock_note": "Gerätezeiten können abweichen. Die Reihenfolge zwischen Geräten bei Zeitabweichungen anhand trace/op und Ablauf prüfen.",
+        "crosschapp.development.report.omitted":
+            "Weitere {count} Berichte außerhalb dieses Ausschnitts.",
+        "crosschapp.development.report.truncated":
+            "Bericht gekürzt. Zeitraum oder Gerät eingrenzen.",
+        "crosschapp.development.beta_test_help": "Freiwilliger Versand technischer Ereignisse, App-/Android-Version und Gerätemodell an AppBase. Keine Kontakte, Fotos oder Standorte. Verschlüsselte Offlinepufferung bis 7 Tage, höchstens 20 Berichte pro Tag. Berichte sind über die Anmeldung zuordenbar und bleiben bis zu 14 Tage gespeichert. Ausschalten löscht wartende Uploads.",
         "crosschapp.updates.update_download": "Herunterladen",
         "crosschapp.common.save": "Speichern",
         "crosschapp.common.close": "Schließen",
@@ -881,6 +897,22 @@ const bundledTranslations = {
         "crosschapp.encounters.profile_unavailable":
             "Only the saved summary is currently available for this encounter.",
         "crosschapp.encounters.unread": "Encounters, new: {count}",
+        "crosschapp.development.title": "Development",
+        "crosschapp.development.beta_test": "Beta testing",
+        "crosschapp.development.webservice": "Beta test diagnostics",
+        "crosschapp.development.report.title":
+            "CrossChAPP – beta test diagnostics",
+        "crosschapp.development.report.period": "Period: last {hours} hours",
+        "crosschapp.development.report.count": "Collected reports: {count}",
+        "crosschapp.development.report.device": "Device {device}",
+        "crosschapp.development.report.timeline": "Events (UTC; trace connects both devices, op identifies the profile request):",
+        "crosschapp.development.report.missing_peer": "Missing peer events mean no matching data in this selection; they do not prove that no reply was sent.",
+        "crosschapp.development.report.clock_note": "Device clocks may differ. Use trace/op and event flow when comparing devices with clock differences.",
+        "crosschapp.development.report.omitted":
+            "Another {count} reports outside this selection.",
+        "crosschapp.development.report.truncated":
+            "Report truncated. Narrow the period or device.",
+        "crosschapp.development.beta_test_help": "Voluntarily sends technical events, app/Android version and device model to AppBase. No contacts, photos or locations. Encrypted offline queue for up to 7 days, at most 20 reports per day. Reports can be associated through your login and are retained for up to 14 days. Turning this off deletes pending uploads.",
         "crosschapp.updates.update_download": "Download",
         "crosschapp.common.save": "Save",
         "crosschapp.common.close": "Close",
@@ -1326,6 +1358,22 @@ const bundledTranslations = {
             "No se han podido cargar los encuentros.",
         "crosschapp.encounters.profile_unavailable": "Por ahora solo está disponible el resumen guardado de este encuentro.",
         "crosschapp.encounters.unread": "Encuentros nuevos: {count}",
+        "crosschapp.development.title": "Desarrollo",
+        "crosschapp.development.beta_test": "Prueba beta",
+        "crosschapp.development.webservice": "Diagnóstico de pruebas beta",
+        "crosschapp.development.report.title":
+            "CrossChAPP – diagnóstico de pruebas beta",
+        "crosschapp.development.report.period":
+            "Período: últimas {hours} horas",
+        "crosschapp.development.report.count": "Informes recopilados: {count}",
+        "crosschapp.development.report.device": "Dispositivo {device}",
+        "crosschapp.development.report.timeline": "Eventos (UTC; trace conecta ambos dispositivos, op identifica la solicitud de perfil):",
+        "crosschapp.development.report.missing_peer": "La ausencia de eventos del otro dispositivo indica que no hay datos coincidentes en esta selección; no demuestra que no se enviara una respuesta.",
+        "crosschapp.development.report.clock_note": "Los relojes pueden diferir. Compare trace/op y la secuencia de eventos cuando haya diferencias de hora.",
+        "crosschapp.development.report.omitted":
+            "Otros {count} informes fuera de esta selección.",
+        "crosschapp.development.report.truncated": "Informe recortado. Reduzca el período o seleccione un dispositivo.",
+        "crosschapp.development.beta_test_help": "Envía voluntariamente eventos técnicos, la versión de la aplicación/Android y el modelo del dispositivo a AppBase. Sin contactos, fotos ni ubicaciones. Cola cifrada sin conexión de hasta 7 días, máximo 20 informes diarios. Los informes pueden asociarse mediante tu sesión y se conservan hasta 14 días. Al desactivarlo se eliminan los envíos pendientes.",
         "crosschapp.updates.update_download": "Descargar",
         "crosschapp.common.save": "Guardar",
         "crosschapp.common.close": "Cerrar",

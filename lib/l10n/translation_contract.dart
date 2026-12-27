@@ -340,4 +340,7 @@ const translationParameters = {
   "crosschapp.encounters.load_failed": [],
   "crosschapp.encounters.profile_unavailable": [],
   "crosschapp.encounters.unread": ["count"],
+  "crosschapp.development.title": [],
+  "crosschapp.development.beta_test": [],
+  "crosschapp.development.beta_test_help": [],
 };

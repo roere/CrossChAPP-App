@@ -1,2 +1,2 @@
 // Generated from pubspec.yaml by the translation binding tool.
-const translationReleaseCode = 59;
+const translationReleaseCode = 60;

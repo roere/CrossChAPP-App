@@ -21,8 +21,9 @@ internal object RadioDiagnostics {
         }.toMap()
     }
     @Synchronized fun event(channel:String,stage:String,peer:String="",reason:String="") {
-        require(channel in setOf("wifi","bluetooth","lan","aware","google","mesh","server","gps","identity"))
+        require(channel in setOf("wifi","bluetooth","lan","aware","google","mesh","server","gps","identity","profile"))
         val now=clock()
+        BetaDiagnostics.offer(channel,stage,peer,reason)
         // Preserve changes immediately, but retain room for rare connection failures.
         if(channel=="gps" || stage in setOf("waiting_identity","waiting_initiator","strategy_wait","certificate_unavailable","certificate_refresh_failed","cache_missing","control_rejected")){
             val key="$channel:${if(channel=="gps")"fix" else stage}:$peer"

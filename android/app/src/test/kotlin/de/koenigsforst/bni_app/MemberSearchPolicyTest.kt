@@ -52,6 +52,12 @@ class MemberSearchPolicyTest {
     }
     @Test fun preferencesDefaultOffAndNeverCoerceStringsIntoConsent() {
         assertFalse(SearchChoices.parse(JSONObject()).any)
+        assertFalse(SearchChoices.fresh().betaTest)
+        assertFalse(SearchChoices.parse(JSONObject()).betaTest)
+        assertFalse(SearchChoices.parse(JSONObject().put("betaTest","true")).betaTest)
+        val beta = SearchChoices(betaTest=true)
+        assertEquals(beta,SearchChoices.parse(beta.json()))
+        assertFalse(beta.any)
         assertFalse(SearchChoices.parse(JSONObject().put("server","true")).any)
         val original = SearchChoices(true,true,false)
         assertEquals(original,SearchChoices.parse(original.json()))

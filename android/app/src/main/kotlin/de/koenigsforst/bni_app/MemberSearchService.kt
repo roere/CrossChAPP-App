@@ -75,6 +75,7 @@ class MemberSearchService : Service(), LocationListener {
         if (closed) return
         val next = SearchSession.read(this)
         val choices = next?.let { prefs.choices(it.account) } ?: SearchChoices()
+        BetaDiagnostics.reconcile(this)
         if (next == null || !choices.any || prefs.blocked(next)) { stopSelf(); return }
         if (session?.token != next.token) {
             publisher?.let { old -> executor.execute { old.close() } }

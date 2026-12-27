@@ -48,7 +48,8 @@ downloads retain the previous complete catalog or bundled fallback.
 
 The F-Droid edition contains no Google Nearby SDK and performs no Cloud APK
 update checks or downloads. Software updates are handled by F-Droid. Technical
-diagnostic exports are shared explicitly; they are not automatically uploaded.
+diagnostic exports are shared explicitly. Separately, the voluntary Betatest option
+(default off) enables bounded technical diagnostic uploads as described below.
 There is no analytics or advertising SDK intentionally included.
 
 The member service is currently tied to this AppBase instance. The server and
@@ -99,3 +100,35 @@ an encounter history to AppBase.
 Automatic My Chapter roster sync runs only when the last successful retrieval is
 at least one hour old. Session and access checks are independent, and manual
 refresh remains immediate.
+
+
+## Voluntary beta diagnostics (Android)
+
+Admin → Development → Betatest is off by default, stored per account on this
+installation and never enabled by an update. Opting in permits technical event
+categories, relative timings, app/build/Android version, manufacturer/model and
+permission/channel booleans to be sent over authenticated HTTPS to AppBase.
+There is no third-party telemetry SDK or automatic transfer to an AI service.
+Names, contacts, photos, coordinates, radio/network addresses and raw exception
+messages are excluded. Authentication can associate a report with its account;
+these reports are pseudonymous, not anonymous. Rotating random device IDs and
+per-connection operation IDs allow comparison only where both phones opt in.
+The report and configuration use the same AppBase app-session authentication;
+no common upload secret is included in the APK.
+
+At most 20 compact reports per account/device and UTC day are queued. Repeated
+failure categories are suppressed for ten minutes. Successful selected-profile
+flows are sampled, rather than uploading all observations. Each report is at
+most 3584 bytes and 80 enumerated events. Up to 64 reports are kept for at most
+seven days in the Android Keystore-protected, no-backup vault. Network failure
+retries the same report ID with backoff; the server acknowledges idempotently.
+Opt-out, logout or account/session replacement stops future sends and clears
+pending local reports. A request already transmitted cannot be recalled.
+
+The server retains reports for at most 14 days, with hourly physical cleanup.
+Only administrators granted crosschapp.diagnostics.read can view/copy the
+bounded plain-text summary in Chapter Manager → CrossChAPP. Server operators
+can remove a device's reports explicitly; per-day quota counters are retained
+until expiry to prevent deletion from bypassing the upload limit. There is no
+public report endpoint. System → Webservices can disable intake centrally.
+The publisher and contact above handle requests about retained reports.

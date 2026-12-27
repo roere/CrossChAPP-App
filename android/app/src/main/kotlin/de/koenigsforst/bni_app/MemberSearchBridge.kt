@@ -32,10 +32,18 @@ internal class MemberSearchBridge(private val activity: Activity, messenger: Bin
                 catch(_:Exception){result.success(false)}
                 return@setMethodCallHandler
             }
-            if (call.method !in setOf("load","save","requestPermissions","reconcile","suspend","radius","profile","profileDetails","availability","photo","diagnostics","foundPeople")) { result.notImplemented(); return@setMethodCallHandler }
+            if (call.method !in setOf("load","save","requestPermissions","reconcile","suspend","radius","profile","profileDetails","availability","photo","diagnostics","foundPeople","betaEvent")) { result.notImplemented(); return@setMethodCallHandler }
             executor.execute {
                 try {
                     when (call.method) {
+                        "betaEvent" -> {
+                            val session=SearchSession.read(activity)
+                            if(session!=null && session.account==call.argument<String>("accountId") && prefs.choices(session.account).betaTest){
+                                val stage=call.argument<String>("stage")?:""
+                                if(stage in BetaDiagnosticWire.events) BetaDiagnostics.offer("profile",stage,call.argument<String>("peerId")?:"")
+                            }
+                            handler.post {result.success(null)}
+                        }
                         "availability" -> {
                             val session=requireNotNull(SearchSession.read(activity))
                             require(session.account==call.argument<String>("accountId"))
@@ -112,11 +120,13 @@ internal class MemberSearchBridge(private val activity: Activity, messenger: Bin
                             require(session.account == account)
                             val choices = SearchChoices.parse(JSONObject(requireNotNull(call.arguments as? Map<*,*>)))
                             prefs.save(account,choices)
+                            BetaDiagnostics.reconcile(activity)
                             if (!choices.notifications) NearbyNotifications.get(activity).cancel()
                             MemberSearchRecovery.schedule(activity,choices.any)
                             handler.post {requestPermissions(session,choices,false,result,true)}
                         }
                         "reconcile" -> {
+                            BetaDiagnostics.reconcile(activity)
                             val session = SearchSession.read(activity)
                             val choices = session?.let { prefs.choices(it.account) } ?: SearchChoices()
                             if (session == null) NearbyNotifications.get(activity).cancel()
@@ -145,7 +155,10 @@ internal class MemberSearchBridge(private val activity: Activity, messenger: Bin
                         }
                         "radius" -> { prefs.radius(requireNotNull(call.argument<Number>("value")).toInt()); handler.post { result.success(null) } }
                     }
-                } catch (_: Exception) { handler.post { result.error("member_search_unavailable",null,null) } }
+                } catch (error: Exception) {
+                    if(call.method in setOf("profile","profileDetails"))BetaDiagnostics.offer("profile","profile_error",call.argument<String>("peerId")?:"",error.javaClass.simpleName)
+                    handler.post { result.error("member_search_unavailable",null,null) }
+                }
             }
         }
     }
