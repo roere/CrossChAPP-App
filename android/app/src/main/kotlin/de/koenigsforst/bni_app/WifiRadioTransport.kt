@@ -27,6 +27,7 @@ internal class WifiRadioTransport(private val context:Context,private val exchan
         refresh()
     }
     fun discovered(id:String,device:WifiP2pDevice,remember:Boolean=true) {
+        if(remember)exchange.discovered(id)
         if(remember && (known.size<100 || known.containsKey(id)))known[id]=Pair(device,SystemClock.elapsedRealtime())
         if(closed||ownId>=id||exchange.credentials==null||!exchange.wants("wifi",id)||groupAddress!=null||SystemClock.elapsedRealtime()<connectingUntil)return
         connectingUntil=SystemClock.elapsedRealtime()+30000;expected=id
@@ -34,7 +35,7 @@ internal class WifiRadioTransport(private val context:Context,private val exchan
         val config=WifiP2pConfig().also { it.deviceAddress=device.deviceAddress;it.groupOwnerIntent=7 }
         manager.connect(channel,config,object:WifiP2pManager.ActionListener{
             override fun onSuccess(){refresh()}
-            override fun onFailure(reason:Int){RadioDiagnostics.event("wifi","group_failed",id,"p2p_$reason")}
+            override fun onFailure(reason:Int){exchange.attemptFailed("wifi",id);connectingUntil=SystemClock.elapsedRealtime()+exchange.retryMillis("wifi",id);RadioDiagnostics.event("wifi","group_failed",id,"p2p_$reason")}
         })
     }
     fun retry() {

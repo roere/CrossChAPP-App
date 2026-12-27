@@ -16,6 +16,7 @@ internal class BleRadioTransport(private val context:Context,private val exchang
     private val incoming=ConcurrentHashMap<String,Endpoint>()
     private val known=ConcurrentHashMap<String,Pair<BluetoothDevice,Long>>()
     private val retries=ConcurrentHashMap<String,Long>()
+    private val connectionScan=BleConnectionScanPolicy()
     private val negotiatedMtu=ConcurrentHashMap<String,Int>()
     private val notifyLock=Any()
     @Volatile private var closed=false
@@ -55,6 +56,7 @@ internal class BleRadioTransport(private val context:Context,private val exchang
         check(server.addService(service))
     }
     fun discovered(id:String,device:BluetoothDevice,remember:Boolean=true) {
+        if(remember)exchange.discovered(id)
         if(remember && (known.size<100 || known.containsKey(id)))known[id]=Pair(device,android.os.SystemClock.elapsedRealtime())
         // Exactly one initiator per pair. Legacy, nonconnectable advertisers remain unknown devices.
         if(closed)return
@@ -64,11 +66,11 @@ internal class BleRadioTransport(private val context:Context,private val exchang
         if(peers.containsKey(device.address)||peers.size+incoming.size>=16)return
         val now=android.os.SystemClock.elapsedRealtime()
         if(now<(retries[id]?:0))return
-        retries[id]=now+30000
+        retries[id]=now+exchange.retryMillis("bluetooth",id)
         val endpoint=Endpoint(device,id)
         if(peers.putIfAbsent(device.address,endpoint)!=null){endpoint.close();return}
         RadioDiagnostics.event("bluetooth","gatt_connect_requested",id)
-        try { endpoint.scanLease=suspendScan();endpoint.attach(device.connectGatt(context,false,endpoint.callback,BluetoothDevice.TRANSPORT_LE)) }
+        try {if(connectionScan.needsPause(id))endpoint.scanLease=suspendScan();endpoint.attach(device.connectGatt(context,false,endpoint.callback,BluetoothDevice.TRANSPORT_LE)) }
         catch(_:Exception){endpoint.close()}
     }
     fun retry() {
@@ -109,7 +111,7 @@ internal class BleRadioTransport(private val context:Context,private val exchang
         val callback=object:BluetoothGattCallback(){
             override fun onConnectionStateChange(g:BluetoothGatt,status:Int,newState:Int)=onGatt(g) {
                 if(status!=BluetoothGatt.GATT_SUCCESS||newState==BluetoothProfile.STATE_DISCONNECTED){RadioDiagnostics.event("bluetooth","gatt_disconnected",expected?:"","status_$status");close();return@onGatt}
-                if(newState==BluetoothProfile.STATE_CONNECTED){RadioDiagnostics.event("bluetooth","gatt_connected",expected?:"");gatt=g;if(!g.requestMtu(247))g.discoverServices()}
+                if(newState==BluetoothProfile.STATE_CONNECTED){expected?.let(connectionScan::connected);resumeScan();RadioDiagnostics.event("bluetooth","gatt_connected",expected?:"");gatt=g;if(!g.requestMtu(247))g.discoverServices()}
             }
             override fun onMtuChanged(g:BluetoothGatt,value:Int,status:Int)=onGatt(g){RadioDiagnostics.event("bluetooth","gatt_mtu",expected?:"","status_${status}_mtu_$value");if(status==BluetoothGatt.GATT_SUCCESS)mtu=value.coerceIn(23,517);g.discoverServices()}
             override fun onServicesDiscovered(g:BluetoothGatt,status:Int)=onGatt(g) {
@@ -169,7 +171,10 @@ internal class BleRadioTransport(private val context:Context,private val exchang
             resumeScan()
             val removed=owners.remove(device.address,this)
             if(removed&&link!=null && expected!=null)retries.remove(expected)
-            if(removed&&link==null && expected!=null){MemberSearchRuntime.disconnected(expected,"bluetooth","connection_failed");RadioDiagnostics.event("bluetooth","connection_failed",expected)}
+            if(removed&&link==null && expected!=null){
+                if(!closed){connectionScan.failed(expected);exchange.attemptFailed("bluetooth",expected);retries[expected]=android.os.SystemClock.elapsedRealtime()+exchange.retryMillis("bluetooth",expected)}
+                MemberSearchRuntime.disconnected(expected,"bluetooth","connection_failed");RadioDiagnostics.event("bluetooth","connection_failed",expected)
+            }
             deadline.removeCallbacks(timeout)
             link?.pipe?.close();confirmation.close()
             try {gatt?.disconnect();gatt?.close();if(expected==null&&removed)server.cancelConnection(device)}catch(_:Exception){}

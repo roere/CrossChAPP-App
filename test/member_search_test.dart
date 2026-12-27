@@ -439,6 +439,28 @@ void main() {
       expect(service.accounts['1001']!.server, isFalse);
       expect(service.accounts['1001']!.bluetooth, isFalse);
       expect(find.byType(AlertDialog), findsNothing);
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('memberSearchStrategyInfo')),
+      );
+      await tester.tap(find.byKey(const ValueKey('memberSearchStrategyInfo')));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(
+        find.textContaining('Kontakt herstellen hat Vorrang.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Schließen'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const ValueKey('betaTestInfo')));
+      await tester.tap(find.byKey(const ValueKey('betaTestInfo')));
+      await tester.pump();
+      expect(
+        find.text(
+          'Im Beta-Test werden Daten zur Fehlerkorrektur auf den zentralen Serven geladen.',
+        ),
+        findsOneWidget,
+      );
+      await tester.pump(const Duration(seconds: 21));
       await tester.ensureVisible(find.byKey(const ValueKey('nearbyInfo')));
       await tester.tap(find.byKey(const ValueKey('nearbyInfo')));
       await tester.pumpAndSettle();

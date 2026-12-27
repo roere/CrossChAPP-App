@@ -540,6 +540,10 @@ class AppLocalizations {
   String get developmentTitle => _text("crosschapp.development.title");
   String get betaTest => _text("crosschapp.development.beta_test");
   String get betaTestHelp => _text("crosschapp.development.beta_test_help");
+  String get memberSearchStrategyInfo =>
+      _text("crosschapp.discovery.strategy_info");
+  String get memberSearchStrategyDetails =>
+      _text("crosschapp.discovery.strategy_details");
   String weekdayShort(int day) => [
     weekdayMondayShort,
     weekdayTuesdayShort,

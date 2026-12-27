@@ -30,6 +30,21 @@ class MemberSearchService : Service(), LocationListener {
     private var processing = false
     private var closed = false
     private var foundPending = false
+    private var contactTickScheduled=false
+    private val contactTick=object:Runnable {
+        override fun run(){
+            if(closed){contactTickScheduled=false;return}
+            val current=SearchSession.read(this@MemberSearchService)
+            if(current==null || current.fingerprint!=session?.fingerprint){contactTickScheduled=false;return}
+            val selected=prefs.choices(current.account)
+            val allowed=selected.available && selected.local && !prefs.blocked(current)
+            if(allowed){
+                exchange.tickContacts();radios.reconcile(selected)
+            }
+            if(allowed && exchange.pendingContacts())handler.postDelayed(this,1000)
+            else contactTickScheduled=false
+        }
+    }
     private val foundPeers = Runnable { foundPending = false; notifyLocalPeople() }
     private val tick = object : Runnable {
         override fun run() {
@@ -42,6 +57,7 @@ class MemberSearchService : Service(), LocationListener {
     override fun onCreate() {
         super.onCreate()
         exchange = LocalRadioExchange(this); radios = MemberSearchRadios(this,exchange); prefs = MemberSearchPrefs(this)
+        exchange.contactWork={handler.post{if(!closed && !contactTickScheduled){contactTickScheduled=true;handler.post(contactTick)}}}
         locationManager = getSystemService(LocationManager::class.java)
         instance = this
         MemberSearchRuntime.peerChanged = {
@@ -147,8 +163,8 @@ class MemberSearchService : Service(), LocationListener {
         val choices = prefs.choices(current.account)
         if (!choices.local || !choices.available) return
         val peers = MemberSearchRuntime.snapshot(current)["peers"] as? List<*> ?: return
-        // The journal is independent of notification permission and batching.
-        executor.execute { EncounterJournal.local(applicationContext, current, peers, choices) }
+        // LocalRadioExchange writes authenticated encounters directly on its dedicated
+        // writer. Notification batching and server presence cannot delay that write.
         if (!choices.notifications) return
         val people = NearbyAlertResults.localPeople(peers, choices)
         NearbyNotifications.get(this).offer(current, people)

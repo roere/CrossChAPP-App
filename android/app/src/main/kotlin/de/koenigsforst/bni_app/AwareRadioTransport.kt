@@ -42,7 +42,7 @@ internal class AwareRadioTransport(private val context:Context,private val excha
         requests.toMap().forEach { (id,r)->
             if(exchange.connected("aware",id))r.authenticated=true
             else if(r.authenticated || !exchange.wants("aware",id) || SystemClock.elapsedRealtime()-r.started>45000){
-                RadioDiagnostics.event("aware","request_released",id);release(id,r.callback)
+                RadioDiagnostics.event("aware","request_released",id);release(id,r.callback,!r.authenticated && SystemClock.elapsedRealtime()-r.started>45000)
             }
         }
         if(Build.VERSION.SDK_INT<29 || !context.packageManager.hasSystemFeature(PackageManager.FEATURE_WIFI_AWARE) || manager==null){MemberSearchRuntime.awareStatus="unsupported";return}
@@ -86,6 +86,7 @@ internal class AwareRadioTransport(private val context:Context,private val excha
                         override fun onServiceDiscovered(peer:PeerHandle,info:ByteArray,filter:MutableList<ByteArray>){
                             if(run!=generation || info.size!=16)return
                             val id=info.toString(Charsets.UTF_8);if(!valid(id))return
+                            exchange.discovered(id)
                             MemberSearchRuntime.seen(id,"aware")
                             subscribe?.let {known.observe(id,Match(it,peer))};retryKnown()
                         }
@@ -117,7 +118,7 @@ internal class AwareRadioTransport(private val context:Context,private val excha
         if(!exchange.hasValidCredentials()){RadioDiagnostics.event("aware","waiting_identity");return}
         val now=SystemClock.elapsedRealtime()
         known.due(now){!requests.containsKey(it) && exchange.wants("aware",it)}.forEach{(id,match)->
-            if(match.source===subscribe){known.attempted(id,now);send(match.source,match.peer,"open2")}
+            if(match.source===subscribe){known.attempted(id,now,exchange.contactPending(id));send(match.source,match.peer,"open2")}
         }
     }
     private fun request(message:AwareLinkSecurity.Message,discovery:DiscoverySession,peer:PeerHandle,client:Boolean,run:Int):Boolean {
@@ -153,9 +154,9 @@ internal class AwareRadioTransport(private val context:Context,private val excha
             RadioDiagnostics.event("aware","network_requested",id);return true
         }catch(error:Exception){release(id,callback);RadioDiagnostics.event("aware","network_request_failed",id,error.javaClass.simpleName);return false}
     }
-    private fun release(id:String,callback:ConnectivityManager.NetworkCallback){if(requests[id]?.callback===callback){requests.remove(id);runCatching{connectivity.unregisterNetworkCallback(callback)};if(closed)exchange.disconnect("aware",id) else exchange.transportLost("aware",id)}}
+    private fun release(id:String,callback:ConnectivityManager.NetworkCallback,failed:Boolean=true){if(requests[id]?.callback===callback){val wasConnected=exchange.connected("aware",id);requests.remove(id);runCatching{connectivity.unregisterNetworkCallback(callback)};if(closed)exchange.disconnect("aware",id) else {exchange.transportLost("aware",id);if(failed && !wasConnected)exchange.attemptFailed("aware",id)}}}
     private fun failed(reason:String){RadioDiagnostics.event("aware",reason);stop();retryAt=SystemClock.elapsedRealtime()+10000;MemberSearchRuntime.awareStatus="retry"}
-    private fun stop(){generation++;attaching=false;known.clear();security=null;requests.toMap().forEach{(id,r)->release(id,r.callback)};publish?.close();publish=null;subscribe?.close();subscribe=null;session?.close();session=null;runCatching{listener?.close()};listener=null;links?.close();links=null}
+    private fun stop(){generation++;attaching=false;known.clear();security=null;requests.toMap().forEach{(id,r)->release(id,r.callback,false)};publish?.close();publish=null;subscribe?.close();subscribe=null;session?.close();session=null;runCatching{listener?.close()};listener=null;links?.close();links=null}
     override fun close(){if(closed)return;closed=true;runCatching{context.unregisterReceiver(receiver)};stop();MemberSearchRuntime.awareStatus="off"}
     companion object {private const val SERVICE="crosschapp-v1"}
 }

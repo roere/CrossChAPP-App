@@ -6,8 +6,8 @@ internal object RadioTransportPolicy {
     fun rank(channel:String)=when(channel){"lan"->0;"aware"->1;"bluetooth"->2;"google"->3;"wifi"->4;"mesh"->5;else->100}
 }
 
-/** Rest only the BLE scanner for at most 30 s; advertising, GATT and data links remain. */
+/** Discovery is shared by all people. A saved contact must never hide the next passer-by. */
 internal object AutomaticScanPolicy {
-    fun rest(strategy:String,responsive:Set<String>,elapsedMillis:Long)=strategy=="automatic" &&
-        responsive.any{it=="lan" || it=="aware"} && elapsedMillis/30000%2==1L
+    @Suppress("UNUSED_PARAMETER")
+    fun rest(strategy:String,responsive:Set<String>,elapsedMillis:Long)=false
 }

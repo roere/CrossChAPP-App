@@ -58,4 +58,32 @@ class EncounterJournalTest {
         EncounterJournal.apply(s,"configure",config(),start);observe(s,start,person())
         EncounterJournal.apply(s,"read",JSONObject(),start-60000);assertEquals(0,s.getJSONObject("entries").length())
     }
+    private fun contact(s:JSONObject,at:Long,written:Long=at)=EncounterJournal.apply(s,"contact",JSONObject().put("person",person()).put("observedAt",at),written)
+    @Test fun ordinaryAccountGetsOnlyATechnicalReceiptWithoutNamesOrHistory(){
+        val s=state();EncounterJournal.apply(s,"configure",config(false),start);contact(s,start)
+        assertEquals(0,s.getJSONObject("entries").length())
+        val receipt=s.getJSONObject("contactReceipts").getJSONObject("a".repeat(64))
+        assertEquals(setOf("metAt","lastSeen"),receipt.keys().asSequence().toSet())
+        assertFalse(s.toString().contains("Synthetic"));assertFalse(s.toString().contains("latitude"))
+    }
+    @Test fun savedReceiptAndGrantedHistoryHaveTheActualEncounterTime(){
+        val s=state();EncounterJournal.apply(s,"configure",config(),start);contact(s,start,start+20000)
+        assertEquals(start,entry(s).getLong("metAt"))
+        assertEquals(start,s.getJSONObject("contactReceipts").getJSONObject("a".repeat(64)).getLong("lastSeen"))
+        contact(s,start+30000,start+40000);assertEquals(start,entry(s).getLong("metAt"))
+        contact(s,start+630000);assertEquals(start+630000,entry(s).getLong("metAt"))
+    }
+    @Test fun delayedOldWriteCannotMoveANewerEncounterBackwards(){
+        val s=state();EncounterJournal.apply(s,"configure",config(),start)
+        contact(s,start);contact(s,start+700000);contact(s,start+1000,start+700001)
+        assertEquals(start+700000,entry(s).getLong("metAt"))
+        assertEquals(start+700000,s.getJSONObject("contactReceipts").getJSONObject("a".repeat(64)).getLong("lastSeen"))
+    }
+    @Test fun technicalReceiptsExpireAndLogoutClearsThemIndependentlyOfHistoryGrant(){
+        val s=state();EncounterJournal.apply(s,"configure",config(false),start);contact(s,start)
+        EncounterJournal.apply(s,"read",JSONObject(),start+86400001);assertEquals(0,s.getJSONObject("contactReceipts").length())
+        contact(s,start+86400001);EncounterJournal.apply(s,"clear",JSONObject(),start+86400002)
+        assertEquals(0,s.getJSONObject("contactReceipts").length())
+    }
+
 }

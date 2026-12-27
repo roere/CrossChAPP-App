@@ -72,7 +72,7 @@ internal object BetaDiagnostics {
             events.addLast(Event(now,c,s,BetaDiagnosticWire.reason(reason),trace?.id?:"",operation?:trace?.operation?:0,duration.coerceIn(0,120000),++sequence,flags,channels))
             val failed=stage.contains("timeout")||stage.contains("failed")||stage in setOf("profile_error","platform_error","invalid_data","identity_unavailable","unexpected_error")
             if(failed){val key="$c:$s";if(now-(cooldown[key]?:-600000L)>=600000L){cooldown[key]=now;trigger="error"}}
-            else if(stage in setOf("profile_displayed","profile_response_queued")){sampleCount++;if(sampleCount%20==1)trigger="sample"}
+            else if(stage in setOf("profile_displayed","profile_response_queued","encounter_saved")){sampleCount++;if(sampleCount%20==1)trigger="sample"}
             if(trigger=="error")pendingKind="error"
             if(trigger!=null&&!pending){pending=true;if(trigger!="error")pendingKind="sample";handler.postDelayed({io.execute{runCatching{capture(run,synchronized(lock){pendingKind})}}},10000L)}
         }

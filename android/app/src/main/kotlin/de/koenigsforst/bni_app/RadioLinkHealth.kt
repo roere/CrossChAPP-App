@@ -7,10 +7,11 @@ internal class RadioLinkHealth(private val now:()->Long) {
     @Synchronized fun canAttempt(channel:String,peer:String):Boolean {
         prune();return now()>=(states[channel to peer]?.retryAt?:Long.MIN_VALUE)
     }
-    @Synchronized fun failed(channel:String,peer:String) {
+    @Synchronized fun failed(channel:String,peer:String,contactPending:Boolean=false) {
         prune();val time=now();val key=channel to peer
         val failures=((states[key]?.failures?:0)+1).coerceAtMost(6)
-        val delay=(2000000000L shl (failures-1)).coerceAtMost(45000000000L)
+        val delay=if(contactPending)when(failures){1->2000000000L;2->5000000000L;else->10000000000L}
+            else (2000000000L shl (failures-1)).coerceAtMost(45000000000L)
         states.remove(key)
         if(states.size>=256)states.remove(states.keys.first())
         states[key]=State(failures,time+delay,time)

@@ -239,7 +239,30 @@ class _AdminPageState extends State<AdminPage> {
         selectable: supported('wifi') && !_draft.aware,
       ),
       const Divider(height: 24),
-      label(s.memberSearchStrategy),
+      Row(
+        children: [
+          Expanded(child: label(s.memberSearchStrategy)),
+          IconButton(
+            key: const ValueKey('memberSearchStrategyInfo'),
+            tooltip: s.memberSearchStrategyInfo,
+            icon: const Icon(Icons.info_outline),
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (context) => AlertDialog(
+                title: Text(s.memberSearchStrategy),
+                scrollable: true,
+                content: SelectableText(s.memberSearchStrategyDetails),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: Text(s.close),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
       RadioGroup<String>(
         groupValue: _draft.strategy,
         onChanged: (v) {

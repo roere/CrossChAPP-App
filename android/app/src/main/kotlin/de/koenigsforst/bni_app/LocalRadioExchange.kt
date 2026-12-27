@@ -13,12 +13,15 @@ internal class LocalRadioExchange(private val context:Context,
     private val sourceFor:(SearchSession)->RadioCredentialSource={LocalRadioCredentials(context,it)}) : AutoCloseable {
     @Volatile var credentials:RadioCredentials?=null;private set
     @Volatile var location:Location?=null
-    private var fingerprint:String?=null
+    @Volatile private var fingerprint:String?=null
     private var refreshAfter=0L
     private var refreshing=false
-    private var generation=0
-    private var closed=false
+    @Volatile private var generation=0
+    @Volatile private var closed=false
     private val issuer=Executors.newSingleThreadExecutor()
+    private val contactWriter=Executors.newSingleThreadExecutor()
+    private val contactFirst=ContactFirstPolicy(SystemClock::elapsedRealtime)
+    @Volatile var contactWork:(()->Unit)?=null
     private val links=ConcurrentHashMap<String,Link>()
     private data class MeshStream(val origin:String,val link:Link,val window:MeshReceiveWindow)
     private val meshStreams=ConcurrentHashMap<String,MeshStream>()
@@ -38,7 +41,7 @@ internal class LocalRadioExchange(private val context:Context,
         choices=settings
         meshHandler.removeCallbacks(meshTick)
         if(settings.available && settings.local && settings.mesh)meshHandler.postDelayed(meshTick,1000)
-        if(fingerprint!=session.fingerprint){generation++;links.values.forEach { it.close() };links.clear();health.clear();relay?.clear();meshStreams.clear();credentials=null;fingerprint=session.fingerprint;refreshAfter=0;refreshing=false}
+        if(fingerprint!=session.fingerprint){generation++;links.values.forEach { it.close() };links.clear();health.clear();contactFirst.clear();relay?.clear();meshStreams.clear();credentials=null;fingerprint=session.fingerprint;refreshAfter=0;refreshing=false}
         links.values.filter { !settings.enabled(it.channel) }.forEach {it.close()}
         if(!settings.available || !settings.local){links.values.forEach { it.close() };links.clear();relay?.clear();meshStreams.clear();MemberSearchRuntime.meshStatus="off";return}
         links.values.forEach { it.tick() }
@@ -84,18 +87,28 @@ internal class LocalRadioExchange(private val context:Context,
         val material=credentials ?: return null
         if(material.certificate.notAfter.time<=System.currentTimeMillis())return null
         val key=keyOverride?:"$channel:${expectedId?:java.util.UUID.randomUUID()}"
+        if(links.size>=16 && (expectedId==null || contactFirst.pending(expectedId))){
+            links.values.firstOrNull{!it.busy() && it.remoteId?.let{remote->!contactFirst.pending(remote)}==true}?.close()
+        }
         if(links.size>=16||links.containsKey(key))return null
         val link=Link(key,channel,ownId,expectedId,material,client,send,disconnect)
         links[key]=link;return link
     }
     fun connected(channel:String,id:String)=links.values.any {it.channel==channel && it.remoteId==id && it.hello}
+    fun inProgress(channel:String,id:String)=links.containsKey("$channel:$id")
     fun responsiveChannels()=links.values.filter{it.responsive()}.map{it.channel}.toSet()
     fun disconnect(channel:String,id:String){links.values.filter{it.channel==channel && it.remoteId==id}.forEach{it.close()}}
     fun transportLost(channel:String,id:String){links.values.filter{it.channel==channel && it.remoteId==id}.forEach{it.transportEnded()}}
+    fun discovered(id:String){contactFirst.observed(id);if(contactFirst.pending(id))contactWork?.invoke()}
+    fun pendingContacts()=contactFirst.pendingAny()
+    fun contactPending(id:String)=contactFirst.pending(id)
+    fun retryMillis(channel:String,id:String)=contactFirst.retryMillis(channel,id)
+    fun attemptFailed(channel:String,id:String){contactFirst.failed(channel,id);health.failed(channel,id,contactFirst.pending(id));contactWork?.invoke()}
+    fun tickContacts(){links.values.toList().forEach{it.tick()}}
     fun wants(channel:String,id:String):Boolean {
         if(connected(channel,id))return false
-        if(choices.strategy!="automatic")return true
         if(!health.canAttempt(channel,id))return false
+        if(choices.strategy!="automatic" || contactFirst.pending(id))return true
         return links.values.none {it.responsive() && it.remoteId==id && RadioTransportPolicy.rank(it.channel)<RadioTransportPolicy.rank(channel)}
     }
     @Synchronized fun node(id:String) {
@@ -122,14 +135,16 @@ internal class LocalRadioExchange(private val context:Context,
     }
     private fun preferred(active:Link):Boolean = synchronized(preferenceLock) {
         if(choices.strategy!="automatic")return@synchronized true
+        val remote=active.remoteId?:return@synchronized true
+        if(contactFirst.pending(remote) || active.busy())return@synchronized true
         val peer=active.identity?.optString("peer_id")?:return@synchronized true
         val others=links.values.filter {it!==active && it.hello && it.identity?.optString("peer_id")==peer}
-        val ready=(others+active).filter{it.responsive()}
+        val ready=(others+active).filter{it.responsive() && !contactFirst.pending(it.remoteId?:"")}
         val best=ready.minWithOrNull(compareBy<Link>{RadioTransportPolicy.rank(it.channel)}.thenBy{it.key})?:return@synchronized true
         // Keep the working link until the replacement answers an application request.
         if(!active.responsive())return@synchronized RadioTransportPolicy.rank(active.channel)<RadioTransportPolicy.rank(best.channel)
         if(best!==active)return@synchronized false
-        others.filter {it.responsive() || RadioTransportPolicy.rank(it.channel)>=RadioTransportPolicy.rank(best.channel)}
+        others.filter {!it.busy() && (it.responsive() || RadioTransportPolicy.rank(it.channel)>=RadioTransportPolicy.rank(best.channel))}
             .forEach {it.close()};return@synchronized true
     }
     fun profile(peerId:String):String = profileDetails(peerId).card
@@ -146,13 +161,41 @@ internal class LocalRadioExchange(private val context:Context,
             ?:return LocalProfilePhoto()
         return link.photo()
     }
-    override fun close(){synchronized(this){closed=true;generation++;credentials=null;meshHandler.removeCallbacks(meshTick);links.values.toList().forEach { it.close() };links.clear();meshStreams.clear();relay?.clear();relay=null;MemberSearchRuntime.meshStatus="off"};issuer.shutdownNow()}
+    override fun close(){synchronized(this){closed=true;generation++;credentials=null;meshHandler.removeCallbacksAndMessages(null);contactFirst.clear();links.values.toList().forEach { it.close() };links.clear();meshStreams.clear();relay?.clear();relay=null;MemberSearchRuntime.meshStatus="off"};issuer.shutdownNow();contactWriter.shutdownNow()}
 
     inner class Link(val key:String,val channel:String,private val ownId:String,private val expectedId:String?,
         private val material:RadioCredentials,private val client:Boolean,send:(ByteArray)->Unit,private val disconnect:()->Unit):AutoCloseable {
         private val connectionId=java.util.UUID.randomUUID().toString()
         private val terminated=java.util.concurrent.atomic.AtomicBoolean()
         private val linkFingerprint=fingerprint
+        private val linkGeneration=generation
+        private val recording=java.util.concurrent.atomic.AtomicBoolean()
+        @Volatile private var nextContactWrite=0L
+        @Volatile private var busyUntil=0L
+        fun busy()=profileResult!=null || photoResult!=null || SystemClock.elapsedRealtimeNanos()<busyUntil
+        private fun recordContact(observedAt:Long=System.currentTimeMillis()) {
+            if(closed || linkGeneration!=generation || linkFingerprint!=fingerprint || !recording.compareAndSet(false,true))return
+            val person=identity?.let{JSONObject(it.toString())}?:run{recording.set(false);return}
+            val id=remoteId?:run{recording.set(false);return}
+            val session=SearchSession.read(context)?.takeIf{it.fingerprint==linkFingerprint}?:run{recording.set(false);return}
+            try {contactWriter.execute {
+                try {
+                    synchronized(this@LocalRadioExchange){check(!closed && linkGeneration==generation && linkFingerprint==fingerprint)}
+                    EncounterJournal.contact(context,session,person,observedAt)
+                    synchronized(this@LocalRadioExchange){
+                        if(closed || linkGeneration!=generation || linkFingerprint!=fingerprint)return@execute
+                        val first=contactFirst.pending(id);contactFirst.saved(id);nextContactWrite=SystemClock.elapsedRealtime()+30000
+                        if(first)BetaDiagnostics.offer(channel,"encounter_saved",id,duration=contactFirst.elapsed(id))
+                    }
+                    meshHandler.post{if(!closed && linkGeneration==generation)links.values.filter{it.identity?.optString("peer_id")==person.optString("peer_id")}.forEach{if(!preferred(it))it.close()}}
+                } catch(_:Exception){
+                    if(!closed && linkGeneration==generation){
+                        BetaDiagnostics.offer(channel,"encounter_save_failed",id,reason="IOException")
+                        if(System.currentTimeMillis()-observedAt<86400000L)meshHandler.postDelayed({recordContact(observedAt)},2000)
+                    }
+                } finally {recording.set(false)}
+            }}catch(_:RejectedExecutionException){recording.set(false)}
+        }
         @Volatile var identity:JSONObject?=null;private set
         @Volatile var hello=false;private set
         @Volatile var meshCapable=false;private set
@@ -216,7 +259,7 @@ internal class LocalRadioExchange(private val context:Context,
                 "hello"->{
                     require(!hello);val other=json.getString("id");require(other.matches(Regex("[a-f0-9]{16}")) && other!=ownId && (expectedId==null||other==expectedId))
                     if(choices.strategy=="automatic" && !health.canAttempt(channel,other)){close();return}
-                    remoteId=other;hello=true;lastResponse=SystemClock.elapsedRealtimeNanos()
+                    remoteId=other;hello=true;lastResponse=SystemClock.elapsedRealtimeNanos();discovered(other)
                     diagnosticTrace=BetaDiagnosticWire.trace(choices.betaTest,diagnosticOffer,json.optString("diagnostics_trace"));diagnosticTrace?.let{BetaDiagnostics.trace(channel,other,person.getString("peer_id"),it)}
                     photoCapable=json.optInt("photo_version")==1
                     statusCapable=json.optInt("status_version")==1
@@ -225,7 +268,9 @@ internal class LocalRadioExchange(private val context:Context,
                     meshCapable=json.optInt("mesh_version")==1
                     if(!preferred(this)){close();return}
                     MemberSearchRuntime.verified(other,channel,person,connectionId)
-                    RadioDiagnostics.event(channel,"authenticated",other);tick()
+                    RadioDiagnostics.event(channel,"authenticated",other)
+                    BetaDiagnostics.offer(channel,"contact_authenticated",other,duration=contactFirst.elapsed(other))
+                    recordContact();tick()
                 }
                 "query"->{
                     require(hello);MemberSearchRuntime.seen(requireNotNull(remoteId),channel)
@@ -254,6 +299,7 @@ internal class LocalRadioExchange(private val context:Context,
                 }
                 "photo_request"->{
                     require(hello && photoCapable)
+                    busyUntil=SystemClock.elapsedRealtimeNanos()+15000000000L
                     val request=json.getString("request");require(request.matches(Regex("[a-f0-9]{32}")))
                     val photo=runCatching{photoSource(session,material)}.getOrDefault(LocalProfilePhoto())
                     emit(ProfilePhotoWire.response(request,photo))
@@ -268,6 +314,7 @@ internal class LocalRadioExchange(private val context:Context,
                     }
                 }
                 "profile_request"->{
+                    busyUntil=SystemClock.elapsedRealtimeNanos()+15000000000L
                     require(hello)
                     val operation=if(choices.betaTest&&diagnosticTrace!=null)json.optInt("diagnostic_request").takeIf{it in -1000000..1000000}?:0 else 0
                     diagnostic("profile_request_received",person.getString("peer_id"),operation=operation)
@@ -320,6 +367,8 @@ internal class LocalRadioExchange(private val context:Context,
         }
         private fun responded() {
             lastResponse=SystemClock.elapsedRealtimeNanos();answered=true
+            remoteId?.let{contactFirst.observed(it)}
+            if(SystemClock.elapsedRealtime()>=nextContactWrite)recordContact()
             remoteId?.let{health.responsive(channel,it)}
             if(!preferred(this))close()
         }
@@ -327,7 +376,7 @@ internal class LocalRadioExchange(private val context:Context,
             if(!terminated.compareAndSet(false,true))return
             hello=false;queries.clear();photoResult?.complete(LocalProfilePhoto());photoResult=null;photoRequest=null;profileResult?.completeExceptionally(IllegalStateException("peer_unavailable"))
             links.remove(key,this);(remoteId?:expectedId)?.let { MemberSearchRuntime.disconnected(it,channel,reason,connectionId) }
-            if(!intentional)(remoteId?:expectedId)?.let{health.failed(channel,it)}
+            if(!intentional)(remoteId?:expectedId)?.let{attemptFailed(channel,it)}
             RadioDiagnostics.event(channel,reason,remoteId?:expectedId?:"")
             pipe.close()
             disconnect()

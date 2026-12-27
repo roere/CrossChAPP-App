@@ -61,7 +61,7 @@ internal class MemberSearchRadios(private val context: Context,private val excha
                 // Android pauses unfiltered scans when the display turns off. Recheck at the actual start.
                 if(!MemberSearchRuntime.uiVisible || !context.getSystemService(PowerManager::class.java).isInteractive)compatibility=false
                 val filters=if(compatibility)emptyList() else listOf(ScanFilter.Builder().setServiceUuid(ParcelUuid(UUID(PREFIX,0)),ParcelUuid(UUID(-1L,0))).build())
-                scanner.startScan(filters,ScanSettings.Builder().setScanMode(if(MemberSearchRuntime.uiVisible)ScanSettings.SCAN_MODE_BALANCED else ScanSettings.SCAN_MODE_LOW_POWER).build(),callback)
+                scanner.startScan(filters,ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(),callback)
                 scanRunning=true;RadioDiagnostics.event("bluetooth","scan_resumed");bleDiagnosticState()
             }catch(_:Exception){stopBle();MemberSearchRuntime.bluetoothStatus="retry"}
         }
@@ -174,7 +174,7 @@ internal class MemberSearchRadios(private val context: Context,private val excha
             handler.postDelayed(scanPolicyTick,3000)
             scanCoordinator.enable(true)
             advertiser.startAdvertising(AdvertiseSettings.Builder().setConnectable(true)
-                .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_POWER).setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM).build(),
+                .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY).setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM).build(),
                 AdvertiseData.Builder().setIncludeDeviceName(false).addServiceUuid(ParcelUuid(UUID(PREFIX,java.lang.Long.parseUnsignedLong(id,16)))).build(),adv)
             MemberSearchRuntime.bluetoothStatus = "starting"
         } catch (_: Exception) { stopBle(); MemberSearchRuntime.bluetoothStatus = "retry" }
@@ -223,12 +223,12 @@ internal class MemberSearchRadios(private val context: Context,private val excha
             manager.setDnsSdResponseListeners(connection, { instance, type, device ->
                 if (run == wifiGeneration && type.startsWith("_bniapp._tcp") && instance.matches(Regex("bni-[a-f0-9]{16}"))) {
                     val other = instance.removePrefix("bni-")
-                    if (other != id) { MemberSearchRuntime.seen(other,"wifi");wifiTransport?.discovered(other,device) }
+                    if (other != id) { exchange.discovered(other);MemberSearchRuntime.seen(other,"wifi");wifiTransport?.discovered(other,device) }
                 }
             }, { domain, values, device ->
                 val other = values["id"]
                 if (run == wifiGeneration && values["v"] == "1" && other != null && other != id &&
-                    other.matches(Regex("[a-f0-9]{16}")) && domain.startsWith("bni-$other._bniapp._tcp")) { MemberSearchRuntime.seen(other,"wifi");wifiTransport?.discovered(other,device) }
+                    other.matches(Regex("[a-f0-9]{16}")) && domain.startsWith("bni-$other._bniapp._tcp")) { exchange.discovered(other);MemberSearchRuntime.seen(other,"wifi");wifiTransport?.discovered(other,device) }
             })
             val service = WifiP2pDnsSdServiceInfo.newInstance("bni-$id","_bniapp._tcp",mapOf("v" to "1", "id" to id))
             local = service

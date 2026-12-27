@@ -85,4 +85,25 @@ class EncounterPlatformTest {
         try { call("read");fail("logged-out read accepted") } catch(_:IllegalArgumentException) {}
         login();assertEquals(0,call("read").getJSONObject("entries").length())
     }
+    private fun identity()=JSONObject().put("member_id",id).put("peer_id",peer).put("name","Synthetic encounter person").put("chapter_id","12345").put("chapter_name","Synthetic chapter")
+    @Test fun ordinaryAccountReceiptIsActuallyEncryptedAndDurableWithoutHistoryPermission(){
+        call("configure",JSONObject().put("enabled",false).put("retention_days",10).put("repeat_after_absence_minutes",10).put("maximum_people",1000))
+        EncounterJournal.contact(context,SearchSession.read(context)!!,identity())
+        val state=call("read");assertEquals(0,state.getJSONObject("entries").length())
+        assertTrue(state.getJSONObject("contactReceipts").has(id))
+        val disk=File(context.noBackupFilesDir,"members-v1/encounters.bin").readBytes().toString(Charsets.ISO_8859_1)
+        assertFalse(disk.contains(id));assertFalse(disk.contains("Synthetic encounter person"))
+        assertTrue(JSONObject(MemberVault(context).readDocument("encounters.bin")!!).getJSONObject("contactReceipts").has(id))
+    }
+    @Test fun delayedReceiptCannotBeConfirmedUnderAnotherAccount(){
+        val previous=SearchSession.read(context)!!;login(other)
+        try{EncounterJournal.contact(context,previous,identity());fail("stale contact accepted")}catch(_:IllegalArgumentException){}
+        assertEquals(0,call("read",owner=other).getJSONObject("contactReceipts").length())
+    }
+    @Test fun anEncryptionOrWriteFailureNeverReturnsASuccessfulContactReceipt(){
+        val stateFile=File(context.noBackupFilesDir,"members-v1/encounters.bin")
+        stateFile.delete();check(stateFile.mkdir())
+        try{EncounterJournal.contact(context,SearchSession.read(context)!!,identity());fail("unwritable contact was confirmed")}catch(error:Exception){assertNotNull(error)}finally{stateFile.delete()}
+    }
+
 }

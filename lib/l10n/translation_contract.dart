@@ -343,4 +343,6 @@ const translationParameters = {
   "crosschapp.development.title": [],
   "crosschapp.development.beta_test": [],
   "crosschapp.development.beta_test_help": [],
+  "crosschapp.discovery.strategy_info": [],
+  "crosschapp.discovery.strategy_details": [],
 };

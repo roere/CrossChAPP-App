@@ -1,0 +1,1 @@
+Prioridad al primer contacto: búsqueda y reintentos más rápidos, almacenamiento cifrado confirmado antes del ahorro de energía. Estrategia disponible en Administración; ayuda de prueba beta actualizada.

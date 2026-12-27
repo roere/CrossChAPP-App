@@ -1,0 +1,1 @@
+First contacts take priority: faster discovery and retries, confirmed encrypted storage before energy saving. Connection strategy available in Admin; beta-test tooltip updated.

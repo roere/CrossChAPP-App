@@ -24,12 +24,20 @@ internal object EncounterJournal {
             .put("repeat_after_absence_minutes", 10).put("maximum_people", 1000).put("entries", JSONObject())
         apply(state, operation, arguments, System.currentTimeMillis())
         if (state.toString() != previous) vault.writeDocument(DOCUMENT, state.toString())
+        // AtomicFile.finishWrite can report some rename/sync failures only to logcat.
+        // Never acknowledge a contact unless the actual encrypted file reads back.
+        if(operation=="contact")check(vault.readDocument(DOCUMENT)==state.toString())
         state.toString()
     }
 
     /** Testable bounded journal reducer, shared by foreground and background. */
     fun apply(state: JSONObject, operation: String, args: JSONObject, now: Long) {
         val entries = state.getJSONObject("entries")
+        val receipts=state.optJSONObject("contactReceipts")?:JSONObject().also{state.put("contactReceipts",it)}
+        receipts.keys().asSequence().toList().forEach { key ->
+            val last=receipts.getJSONObject(key).getLong("lastSeen")
+            if(last<now-86400000L || last>now+10000L)receipts.remove(key)
+        }
         if (operation == "configure") {
             for ((key, maximum) in listOf("retention_days" to 365, "repeat_after_absence_minutes" to 1440, "maximum_people" to 2000)) {
                 val n = args.get(key); require(n is Int && n in 1..maximum); state.put(key, n)
@@ -37,7 +45,20 @@ internal object EncounterJournal {
             state.put("enabled", args.opt("enabled") == true)
             if (!state.getBoolean("enabled")) entries.keys().asSequence().toList().forEach(entries::remove)
         }
-        if (operation == "clear") { state.put("enabled", false); entries.keys().asSequence().toList().forEach(entries::remove) }
+        if (operation == "clear") { state.put("enabled", false); entries.keys().asSequence().toList().forEach(entries::remove);state.put("contactReceipts",JSONObject()) }
+        if(operation=="contact") {
+            val row=args.getJSONObject("person");val id=row.getString("memberId")
+            require(SearchSession.validAccount(id))
+            val contactTime=args.optLong("observedAt",now)
+            require(contactTime in (now-86400000L)..(now+10000L))
+            val old=receipts.optJSONObject(id)
+            if(old!=null && contactTime<old.getLong("lastSeen"))return
+            val repeat=old==null || contactTime-old.getLong("lastSeen")>=state.getLong("repeat_after_absence_minutes")*60000L
+            receipts.put(id,JSONObject().put("metAt",if(repeat)contactTime else old!!.getLong("metAt")).put("lastSeen",contactTime))
+            while(receipts.length()>1000){val oldest=receipts.keys().asSequence().minByOrNull{receipts.getJSONObject(it).getLong("lastSeen")}?:break;receipts.remove(oldest)}
+            // Only the existing separately granted history receives names/chapter data.
+            if(state.optBoolean("enabled"))apply(state,"observe",JSONObject().put("people",JSONArray().put(row)),contactTime)
+        }
         val cutoff = now - state.getLong("retention_days") * 86400000L
         entries.keys().asSequence().toList().forEach { key ->
             val last = entries.getJSONObject(key).getLong("lastSeen")
@@ -88,7 +109,7 @@ internal object EncounterJournal {
                 if (e != null && profile.optString("id") == e.optString("memberId")) e.put("profile", profile)
             }
             "forgetProfile" -> entries.optJSONObject(args.getString("key"))?.remove("profile")
-            "read", "configure", "clear" -> Unit
+            "read", "configure", "clear", "contact" -> Unit
             else -> error("invalid_encounter_operation")
         }
         while (entries.length() > state.getInt("maximum_people")) {
@@ -99,6 +120,15 @@ internal object EncounterJournal {
         if (state.toString().toByteArray().size > 5 * 1024 * 1024) {
             entries.keys().asSequence().toList().forEach { entries.getJSONObject(it).remove("profile") }
         }
+    }
+
+    /** Returns only after the actual encrypted write. No GPS, UI, notification or profile fetch. */
+    fun contact(context:Context,session:SearchSession,identity:JSONObject,observedAt:Long=System.currentTimeMillis()) {
+        val row=JSONObject().put("memberId",identity.getString("member_id")).put("peerId",identity.getString("peer_id"))
+            .put("name",identity.getString("name")).put("chapterId",identity.getString("chapter_id"))
+            .put("chapterName",identity.getString("chapter_name"))
+        val result=JSONObject(command(context,session.account,"contact",JSONObject().put("person",row).put("observedAt",observedAt).put("expectedFingerprint",session.fingerprint)))
+        check(result.getJSONObject("contactReceipts").has(row.getString("memberId")))
     }
 
     fun local(context: Context, session: SearchSession, peers: List<*>, choices: SearchChoices) {

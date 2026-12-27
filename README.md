@@ -82,3 +82,9 @@ the intended network; no trademark ownership or official endorsement is claimed.
 The map, My Account, My Chapter and Admin menu offer the signed-in owner’s contact QR action. The full-screen QR contains the released contact fields as an offline vCard, with a portrait URL. Cards exceeding QR capacity can be shared through the system share sheet or saved completely as VCF, without silent truncation. Private-only profile fields and app credentials are excluded.
 
 Empty fields are omitted from foreign profiles and member tiles. An open nearby profile is reloaded when its initial presence deadline expires while fresh authenticated local fixes keep the person available. Actual loss of presence or account access still removes the profile.
+
+Connection establishment takes priority over energy saving until the authenticated
+encounter is confirmed in encrypted local storage. Discovery for new people
+continues independently of existing contacts. See the [complete connection
+strategy](docs/verbindungsstrategie.md), also available via the information icon
+beside Connection strategy in the app's Admin menu.

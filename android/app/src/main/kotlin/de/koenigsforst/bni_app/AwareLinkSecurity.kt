@@ -70,10 +70,11 @@ internal class AwarePeerAttempts<T>(private val ownId: String) {
     fun due(now: Long, allowed: (String) -> Boolean) = peers.entries
         .filter { now >= it.value.nextAt && allowed(it.key) }.take(8)
         .map { it.key to it.value.value }
-    fun attempted(id: String, now: Long) {
+    fun attempted(id: String, now: Long, contactPending:Boolean=false) {
         peers[id]?.let {
             it.attempts++
-            it.nextAt = now + if (it.attempts >= 5) { it.attempts = 0; 300000L }
+            it.nextAt = now + if(contactPending)when(it.attempts){1->2000L;2->5000L;else->10000L}
+                else if (it.attempts >= 5) { it.attempts = 0; 300000L }
                 else 5000L * (1L shl (it.attempts - 1))
         }
     }

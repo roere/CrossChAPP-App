@@ -4,11 +4,17 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class NearbyScanCoordinatorTest {
-    @Test fun automaticRestsOnlyWithAWorkingWifiPathAndAlwaysReopensDiscovery() {
+    @Test fun firstGattAttemptKeepsDiscoveryAndOnlyFailedSetupUsesTheCompatibilityPause(){
+        val policy=BleConnectionScanPolicy()
+        assertFalse(policy.needsPause("a"));policy.failed("a")
+        assertTrue(policy.needsPause("a"));assertFalse(policy.needsPause("b"))
+        policy.connected("a");assertFalse(policy.needsPause("a"))
+    }
+    @Test fun anotherSavedWifiContactNeverPausesDiscoveryForNewPassersBy() {
         assertFalse(AutomaticScanPolicy.rest("automatic",emptySet(),35000))
         assertFalse(AutomaticScanPolicy.rest("automatic",setOf("bluetooth"),35000))
-        assertTrue(AutomaticScanPolicy.rest("automatic",setOf("lan"),35000))
-        assertTrue(AutomaticScanPolicy.rest("automatic",setOf("aware"),59999))
+        assertFalse(AutomaticScanPolicy.rest("automatic",setOf("lan"),35000))
+        assertFalse(AutomaticScanPolicy.rest("automatic",setOf("aware"),59999))
         assertFalse(AutomaticScanPolicy.rest("automatic",setOf("lan"),60000))
         assertFalse(AutomaticScanPolicy.rest("parallel",setOf("lan","aware"),35000))
     }

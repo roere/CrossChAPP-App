@@ -78,7 +78,10 @@
     "context_position",
     "context_lifecycle",
     "context_session",
-    "context_permission"
+    "context_permission",
+    "contact_authenticated",
+    "encounter_saved",
+    "encounter_save_failed"
   ],
   "reasons": [
     "none",

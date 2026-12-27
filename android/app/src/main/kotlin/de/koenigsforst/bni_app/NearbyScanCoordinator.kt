@@ -41,3 +41,12 @@ internal class BleScanStartBudget {
         starts.addLast(now);return 0
     }
 }
+
+/** First contact must not blind discovery. Retain the proven pause workaround only
+ * for a failed controller setup; a successful GATT connection clears that hint. */
+internal class BleConnectionScanPolicy {
+    private val retry=linkedSetOf<String>()
+    @Synchronized fun needsPause(peer:String)=peer in retry
+    @Synchronized fun failed(peer:String){if(retry.size>=100)retry.remove(retry.first());retry.add(peer)}
+    @Synchronized fun connected(peer:String){retry.remove(peer)}
+}

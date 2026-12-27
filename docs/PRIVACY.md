@@ -102,6 +102,14 @@ at least one hour old. Session and access checks are independent, and manual
 refresh remains immediate.
 
 
+Android also keeps a minimal encrypted technical contact receipt for every signed-in
+account: the authenticated member identifier and encounter/last-observed times.
+These receipts confirm successful local storage before connection energy savings
+are allowed. They contain no name, Chapter, profile, photo, coordinates or radio
+address, are limited to 1000 entries and expire after 24 hours when the journal is
+next accessed. Logout clears them. They do not grant access to the separately
+restricted encounter timeline and are not uploaded to AppBase.
+
 ## Voluntary beta diagnostics (Android)
 
 Admin → Development → Betatest is off by default, stored per account on this
