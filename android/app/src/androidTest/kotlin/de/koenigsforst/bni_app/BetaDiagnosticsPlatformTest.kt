@@ -17,7 +17,7 @@ class BetaDiagnosticsPlatformTest {
   return BetaDiagnosticQueue.fresh(account,requireNotNull(SearchSession.read(context)).fingerprint,System.currentTimeMillis()).put("configAt",System.currentTimeMillis())
  }
  @Before fun empty(){assertNull("Only an empty isolated test installation is allowed",SearchSession.read(context))}
- @After fun cleanup(){MemberSearchPrefs(context).save(account,SearchChoices());vault().clear();BetaDiagnostics.reconcile(context,true)}
+ @After fun cleanup(){MemberSearchPrefs(context).save(account,SearchChoices(betaTest=false));vault().clear();BetaDiagnostics.reconcile(context,true)}
  @Test fun queuedTechnicalReportsAreEncryptedAndAcknowledgedOnlyAfterAcceptance(){
   val state=seed();val report=report("a".repeat(32));state.getJSONArray("queue").put(report);vault().writeDocument("beta-diagnostics.bin",state.toString())
   val raw=File(context.noBackupFilesDir,"members-v1/beta-diagnostics.bin").readBytes().toString(Charsets.UTF_8)
@@ -33,7 +33,7 @@ class BetaDiagnosticsPlatformTest {
  }
  @Test fun optOutDuringAnOutstandingReplyClearsQueueAndPreventsFurtherUpload(){
   val state=seed();state.getJSONArray("queue").put(report("e".repeat(32))).put(report("f".repeat(32)));vault().writeDocument("beta-diagnostics.bin",state.toString());var requests=0
-  assertTrue(BetaDiagnostics.upload(context){_,_,body->requests++;MemberSearchPrefs(context).save(account,SearchChoices());BetaDiagnostics.reconcile(context,true);JSONObject().put("ok",true).put("schema_version",1).put("accepted",true).put("id",body!!.getString("id"))})
+  assertTrue(BetaDiagnostics.upload(context){_,_,body->requests++;MemberSearchPrefs(context).save(account,SearchChoices(betaTest=false));BetaDiagnostics.reconcile(context,true);JSONObject().put("ok",true).put("schema_version",1).put("accepted",true).put("id",body!!.getString("id"))})
   assertEquals(1,requests);assertNull(vault().readDocument("beta-diagnostics.bin"))
  }
  @Test fun delayedOldSessionReplyCannotRestoreQueueAfterLogout(){
