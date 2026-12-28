@@ -65,7 +65,8 @@ class RadioKeystoreTest {
         server=RadioTlsPipe(serverEngine,{ bytes->bytes.asList().chunked(244).forEach { client.receive(it.toByteArray()) } },{ready.countDown()},{packets.offer(String(it))},{})
         val first=Thread{client.run()};val second=Thread{server.run()};first.start();second.start()
         try {
-            assertTrue("Android Keystore mutual TLS completes",ready.await(20,TimeUnit.SECONDS))
+            val completed=ready.await(20,TimeUnit.SECONDS)
+            assertTrue("Android Keystore mutual TLS completes: client=${client.diagnostic()}, server=${server.diagnostic()}",completed)
             client.send("profile-request".toByteArray());server.send("real-fix-response".toByteArray())
             assertEquals(setOf("profile-request","real-fix-response"),setOf(packets.poll(5,TimeUnit.SECONDS),packets.poll(5,TimeUnit.SECONDS)))
         }finally{client.close();server.close();first.join(2000);second.join(2000)}

@@ -16,12 +16,16 @@ import java.util.concurrent.*
 import javax.net.ssl.*
 
 class RadioTlsPipeTest {
-    private class CountingEngine(private val base:SSLEngine):SSLEngine() {
+    private class CountingEngine(private val base:SSLEngine,private val finishOnEmptyWrap:Boolean=false):SSLEngine() {
         val wraps=java.util.concurrent.atomic.AtomicInteger()
+        private var emptyWrapFinished=false
         override fun beginHandshake()=base.beginHandshake()
-        override fun getHandshakeStatus()=base.handshakeStatus
+        override fun getHandshakeStatus()=if(finishOnEmptyWrap && !emptyWrapFinished && base.handshakeStatus==SSLEngineResult.HandshakeStatus.NOT_HANDSHAKING)
+            SSLEngineResult.HandshakeStatus.NEED_WRAP else base.handshakeStatus
         override fun wrap(srcs:Array<out ByteBuffer>,offset:Int,length:Int,dst:ByteBuffer):SSLEngineResult {
-            wraps.incrementAndGet();return base.wrap(srcs,offset,length,dst)
+            wraps.incrementAndGet();val result=base.wrap(srcs,offset,length,dst)
+            if(finishOnEmptyWrap && result.bytesConsumed()==0 && result.bytesProduced()==0 && base.handshakeStatus==SSLEngineResult.HandshakeStatus.NOT_HANDSHAKING)emptyWrapFinished=true
+            return result
         }
         override fun unwrap(src:ByteBuffer,dsts:Array<out ByteBuffer>,offset:Int,length:Int)=base.unwrap(src,dsts,offset,length)
         override fun getDelegatedTask():Runnable?=base.delegatedTask
@@ -77,10 +81,10 @@ class RadioTlsPipeTest {
         val tm=TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).also { it.init(trust) }
         return SSLContext.getInstance("TLS").also { it.init(km.keyManagers,tm.trustManagers,SecureRandom()) }
     }
-    private fun exchange(fragment:Int,protocol:String,payload:String="profile-request") {
+    private fun exchange(fragment:Int,protocol:String,payload:String="profile-request",finishOnEmptyWrap:Boolean=false) {
         val ready=CountDownLatch(2);val received=LinkedBlockingQueue<String>()
-        val a=context().createSSLEngine().also { it.useClientMode=true;it.enabledProtocols=arrayOf(protocol) }
-        val b=context().createSSLEngine().also { it.useClientMode=false;it.needClientAuth=true;it.enabledProtocols=arrayOf(protocol) }
+        val a=CountingEngine(context().createSSLEngine().also { it.useClientMode=true;it.enabledProtocols=arrayOf(protocol) },finishOnEmptyWrap)
+        val b=CountingEngine(context().createSSLEngine().also { it.useClientMode=false;it.needClientAuth=true;it.enabledProtocols=arrayOf(protocol) },finishOnEmptyWrap)
         lateinit var client:RadioTlsPipe;lateinit var server:RadioTlsPipe
         client=RadioTlsPipe(a,{ bytes->bytes.asList().chunked(fragment).forEach { server.receive(it.toByteArray()) } },{ready.countDown()},{received.offer("client:"+String(it))},{})
         server=RadioTlsPipe(b,{ bytes->bytes.asList().chunked(fragment).forEach { client.receive(it.toByteArray()) } },{ready.countDown()},{received.offer("server:"+String(it))},{})
@@ -94,6 +98,8 @@ class RadioTlsPipeTest {
     }
     @Test fun reliableGattFragmentsTls12()=exchange(20,"TLSv1.2")
     @Test fun reliableGattFragmentsTls13()=exchange(244,"TLSv1.3")
+    @Test fun tls12ReadinessAfterAnEmptyWrapDoesNotAwaitAnotherPacket()=exchange(244,"TLSv1.2",finishOnEmptyWrap=true)
+    @Test fun tls13ReadinessAfterAnEmptyWrapDoesNotAwaitAnotherPacket()=exchange(244,"TLSv1.3",finishOnEmptyWrap=true)
     @Test fun completePublicProfileCrossesMultipleTlsRecords()=exchange(244,"TLSv1.3",org.json.JSONObject().put("business_description","ä".repeat(16000)).toString())
     @Test fun tcpRecordsTls13()=exchange(16384,"TLSv1.3")
     @Test fun cancelledTransportDoesNotProduceStreamFailure() {

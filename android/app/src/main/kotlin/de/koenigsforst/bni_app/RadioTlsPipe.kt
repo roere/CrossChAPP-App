@@ -118,6 +118,12 @@ internal class RadioTlsPipe(
                         engine.handshakeStatus !in setOf(SSLEngineResult.HandshakeStatus.NEED_WRAP,SSLEngineResult.HandshakeStatus.NEED_TASK)
                 }
                 network.compact();networkUsed=network.position()
+                // Android's engine may finish inside an empty wrap without
+                // consuming or producing bytes. Observe that state transition
+                // before waiting, so peer validation cannot await another packet.
+                if(!authenticated && engine.handshakeStatus==SSLEngineResult.HandshakeStatus.NOT_HANDSHAKING) {
+                    authenticated=true;phase=6;ready(engine.session.peerCertificates.first() as X509Certificate);progressed=true
+                }
                 // Input, output and close wake this connection immediately. Idle links
                 // wait only until their existing handshake/input deadline, without
                 // changing either deadline or the SSLEngine validation/record format.
