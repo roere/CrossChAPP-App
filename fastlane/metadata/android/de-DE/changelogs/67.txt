@@ -1,0 +1,1 @@
+Sparsamerer Verbindungsleerlauf, adaptive Bluetooth-Aussendung und GPS-Abfragen. Neue Begegnungen behalten Vorrang. Faire Bluetooth-Sendewarteschlange. Strategie im Admin-Menü aktualisiert.

@@ -1,0 +1,1 @@
+Menor actividad de conexiones inactivas, anuncios Bluetooth y solicitudes GPS adaptativos. Los encuentros nuevos conservan la prioridad. Cola equitativa de transmisión Bluetooth. Estrategia actualizada en Administración.

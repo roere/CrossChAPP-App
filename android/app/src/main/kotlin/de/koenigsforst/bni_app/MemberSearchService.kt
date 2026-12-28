@@ -27,6 +27,8 @@ class MemberSearchService : Service(), LocationListener {
     private var publishing = false
     private var location: Location? = null
     private var tracking = false
+    private var trackingInterval=0L
+    private val locationPower=LocationPowerPolicy(SystemClock::elapsedRealtime)
     private var processing = false
     private var closed = false
     private var foundPending = false
@@ -40,6 +42,7 @@ class MemberSearchService : Service(), LocationListener {
             val allowed=selected.available && selected.local && !prefs.blocked(current)
             if(allowed){
                 exchange.tickContacts();radios.reconcile(selected)
+                if(tracking)updateLocationTracking(true)
             }
             if(allowed && exchange.pendingContacts())handler.postDelayed(this,1000)
             else contactTickScheduled=false
@@ -100,6 +103,7 @@ class MemberSearchService : Service(), LocationListener {
             MemberSearchRuntime.runningFingerprint = next.fingerprint
             MemberSearchRuntime.authFailure = null
             publishing = false
+            locationPower.clear()
         }
         if (publishing && !choices.server) {
             publisher?.let { old -> executor.execute { old.close() } }
@@ -122,20 +126,7 @@ class MemberSearchService : Service(), LocationListener {
         exchange.reconcile(next,choices)
         radios.reconcile(choices)
         notifyLocalPeople()
-        if (gps && !tracking) {
-            var registered = false
-            for (provider in locationManager.allProviders.filter { it in setOf(LocationManager.GPS_PROVIDER,LocationManager.NETWORK_PROVIDER) }) {
-                try {
-                    locationManager.requestLocationUpdates(provider,10000L,0f,this,Looper.getMainLooper())
-                    registered = true
-                    val fix = locationManager.getLastKnownLocation(provider)
-                    if (fix != null && (location == null || fix.elapsedRealtimeNanos > location!!.elapsedRealtimeNanos)) location = fix
-                } catch (_: Exception) { }
-            }
-            tracking = registered
-        } else if (!gps && tracking) {
-            locationManager.removeUpdates(this); tracking = false; location = null
-        }
+        updateLocationTracking(gps)
         exchange.location=location?.let(::Location)
         if (!choices.server) MemberSearchRuntime.serverRunning = false
         if (choices.server && gps && !processing) {
@@ -148,12 +139,34 @@ class MemberSearchService : Service(), LocationListener {
             }
         }
     }
+    private fun updateLocationTracking(gps:Boolean) {
+        val foreground=MemberSearchRuntime.uiVisible && getSystemService(PowerManager::class.java).isInteractive
+        val interval=locationPower.intervalMillis(foreground,exchange.pendingContacts())
+        if (gps && (!tracking || trackingInterval!=interval)) {
+            var registered = false
+            for (provider in locationManager.allProviders.filter { it in setOf(LocationManager.GPS_PROVIDER,LocationManager.NETWORK_PROVIDER) }) {
+                try {
+                    locationManager.requestLocationUpdates(provider,interval,0f,this,Looper.getMainLooper())
+                    registered = true
+                    val fix = locationManager.getLastKnownLocation(provider)
+                    if (fix != null && (location == null || fix.elapsedRealtimeNanos > location!!.elapsedRealtimeNanos)) location = fix
+                } catch (_: Exception) { }
+            }
+            if(registered){tracking=true;trackingInterval=interval}
+        } else if (!gps && tracking) {
+            locationManager.removeUpdates(this); tracking = false;trackingInterval=0;locationPower.clear();location = null
+        }
+    }
     override fun onLocationChanged(value: Location) {
         val now=SystemClock.elapsedRealtimeNanos();val previous=location
         val valid=PresenceWire.freshFix(value.latitude,value.longitude,value.accuracy.toDouble(),now-value.elapsedRealtimeNanos)
         val oldValid=previous?.let { PresenceWire.freshFix(it.latitude,it.longitude,it.accuracy.toDouble(),now-it.elapsedRealtimeNanos) }?:false
         if((previous==null || value.elapsedRealtimeNanos>previous.elapsedRealtimeNanos) && (valid || !oldValid)) {
             location=Location(value);exchange.location=Location(value)
+            locationPower.observe(value.elapsedRealtimeNanos/1000000,valid && value.accuracy<=25f,
+                value.speed.toDouble().takeIf{value.hasSpeed()},
+                if(Build.VERSION.SDK_INT>=26 && value.hasSpeedAccuracy())value.speedAccuracyMetersPerSecond.toDouble()else null)
+            if(tracking)updateLocationTracking(true)
             RadioDiagnostics.event("gps",if(valid)"fix_usable" else "fix_inaccurate")
         }
     }
@@ -170,6 +183,7 @@ class MemberSearchService : Service(), LocationListener {
         NearbyNotifications.get(this).offer(current, people)
     }
     override fun onProviderDisabled(provider: String) {
+        locationPower.clear()
         if (!locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER) && !locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) { location = null;exchange.location=null }
     }
     override fun onProviderEnabled(provider: String) { handler.post { refresh() } }

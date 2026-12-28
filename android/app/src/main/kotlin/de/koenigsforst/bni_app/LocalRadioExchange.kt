@@ -107,7 +107,7 @@ internal class LocalRadioExchange(private val context:Context,
     fun tickContacts(){links.values.toList().forEach{it.tick()}}
     fun wants(channel:String,id:String):Boolean {
         if(connected(channel,id))return false
-        if(!health.canAttempt(channel,id))return false
+        if(!health.canAttempt(channel,id,contactFirst.pending(id)))return false
         if(choices.strategy!="automatic" || contactFirst.pending(id))return true
         return links.values.none {it.responsive() && it.remoteId==id && RadioTransportPolicy.rank(it.channel)<RadioTransportPolicy.rank(channel)}
     }
@@ -258,7 +258,7 @@ internal class LocalRadioExchange(private val context:Context,
             when(json.getString("type")) {
                 "hello"->{
                     require(!hello);val other=json.getString("id");require(other.matches(Regex("[a-f0-9]{16}")) && other!=ownId && (expectedId==null||other==expectedId))
-                    if(choices.strategy=="automatic" && !health.canAttempt(channel,other)){close();return}
+                    if(choices.strategy=="automatic" && !health.canAttempt(channel,other,contactFirst.pending(other))){close();return}
                     remoteId=other;hello=true;lastResponse=SystemClock.elapsedRealtimeNanos();discovered(other)
                     diagnosticTrace=BetaDiagnosticWire.trace(choices.betaTest,diagnosticOffer,json.optString("diagnostics_trace"));diagnosticTrace?.let{BetaDiagnostics.trace(channel,other,person.getString("peer_id"),it)}
                     photoCapable=json.optInt("photo_version")==1

@@ -11,7 +11,9 @@ class RadioConnectionDiagnosticTest {
     private fun pipe(failures:MutableList<RadioStreamFailure>)=RadioTlsPipe(engine(),{},{},{},{},failure={failures.add(it)})
     @Test fun missingResponseNamesTheDeadlineAndCapturesProgress() {
         val failures=mutableListOf<RadioStreamFailure>();val clock=AtomicLong()
-        val pipe=RadioTlsPipe(engine(),{},{},{},{},clock={clock.getAndAdd(1000000000L)},failure={failures.add(it)})
+        // Advance the clock when the first handshake record leaves the transport;
+        // an idle event-driven connection no longer calls a fake clock in a poll loop.
+        val pipe=RadioTlsPipe(engine(),{clock.set(31000000000L)},{},{},{},clock={clock.get()},failure={failures.add(it)})
         pipe.run()
         val error=failures.single()
         assertEquals("handshake_timeout",error.reason)

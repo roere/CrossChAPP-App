@@ -18,7 +18,7 @@ internal class BleRadioTransport(private val context:Context,private val exchang
     private val retries=ConcurrentHashMap<String,Long>()
     private val connectionScan=BleConnectionScanPolicy()
     private val negotiatedMtu=ConcurrentHashMap<String,Int>()
-    private val notifyLock=Any()
+    private val indications=BleIndicationGate()
     @Volatile private var closed=false
     private val tx=BluetoothGattCharacteristic(TX,BluetoothGattCharacteristic.PROPERTY_INDICATE,BluetoothGattCharacteristic.PERMISSION_READ)
         .also { it.addDescriptor(BluetoothGattDescriptor(CCCD,BluetoothGattDescriptor.PERMISSION_WRITE or BluetoothGattDescriptor.PERMISSION_READ)) }
@@ -149,13 +149,11 @@ internal class BleRadioTransport(private val context:Context,private val exchang
                         else {characteristic.writeType=BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT;characteristic.value=data;g.writeCharacteristic(characteristic)}
                     if(!accepted){RadioDiagnostics.event("bluetooth","write_rejected",expected?:"");throw RadioPipeStateFault("gatt_write_rejected")}
                     awaitConfirmation(operation,"write")
-                }else synchronized(notifyLock) {
-                    val operation=confirmation.begin()
+                }else indications.send(confirmation,{
                     val accepted=if(Build.VERSION.SDK_INT>=33)server.notifyCharacteristicChanged(device,tx,true,data)==BluetoothStatusCodes.SUCCESS
                         else {tx.value=data;server.notifyCharacteristicChanged(device,tx,true)}
                     if(!accepted){RadioDiagnostics.event("bluetooth","indication_rejected",expected?:"");throw RadioPipeStateFault("gatt_indication_rejected")}
-                    awaitConfirmation(operation,"indication")
-                }
+                },{operation->awaitConfirmation(operation,"indication")})
             }
         }
         private fun awaitConfirmation(operation:BleWriteConfirmation.Pending,kind:String){

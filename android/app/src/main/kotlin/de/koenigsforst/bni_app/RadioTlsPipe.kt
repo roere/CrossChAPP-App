@@ -3,7 +3,6 @@ package de.koenigsforst.bni_app
 import java.nio.ByteBuffer
 import java.security.cert.X509Certificate
 import java.util.concurrent.ArrayBlockingQueue
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import javax.net.ssl.SSLEngine
@@ -21,6 +20,7 @@ internal class RadioTlsPipe(
 ) : AutoCloseable {
     private val incoming=ArrayBlockingQueue<ByteArray>(256)
     private val outgoing=ArrayBlockingQueue<ByteArray>(32)
+    private val work=RadioWorkSignal()
     @Volatile private var closed=false
     private val attempt=RadioConnectionDiagnostic.nextAttempt()
     private val reported=AtomicBoolean()
@@ -54,7 +54,7 @@ internal class RadioTlsPipe(
         if(bytes.isEmpty() || bytes.size>32768){val error=RadioPipeArgumentFault("invalid_transport_frame");report(error,atPhase=9);throw error}
         if(!closed) {
             if(!incoming.offer(bytes.copyOf())){report(RadioPipeStateFault("receive_queue_full"),atPhase=9);close()}
-            else {rxBytes.addAndGet(bytes.size.toLong());rxFrames.incrementAndGet();receivedAt=clock()}
+            else {rxBytes.addAndGet(bytes.size.toLong());rxFrames.incrementAndGet();receivedAt=clock();work.changed()}
         }
     }
     fun send(bytes:ByteArray) {
@@ -62,6 +62,7 @@ internal class RadioTlsPipe(
         val frame=ByteBuffer.allocate(bytes.size+4).putInt(bytes.size).put(bytes).array()
         if(closed)throw RadioPipeStateFault("connection_closed")
         if(!outgoing.offer(frame)){val error=RadioPipeStateFault("send_queue_full");report(error,atPhase=8);throw error}
+        work.changed()
     }
     fun run() {
         val network=ByteBuffer.allocate(65536);val clear=ByteBuffer.allocate(65536)
@@ -71,11 +72,13 @@ internal class RadioTlsPipe(
         try {
             engine.beginHandshake()
             while(!closed) {
+                val observed=work.snapshot()
+                var progressed=false
                 val now=clock()
                 requireState(authenticated || now-started<30000000000L,"handshake_timeout")
                 requireState(now-lastInput<45000000000L,"input_idle_timeout")
                 while(engine.handshakeStatus==SSLEngineResult.HandshakeStatus.NEED_TASK) {
-                    phase=1;val task=engine.delegatedTask ?: break;task.run();progressedAt=clock()
+                    phase=1;val task=engine.delegatedTask ?: break;task.run();progressedAt=clock();progressed=true
                 }
                 if(!authenticated && engine.handshakeStatus==SSLEngineResult.HandshakeStatus.NOT_HANDSHAKING) {
                     authenticated=true;phase=6;ready(engine.session.peerCertificates.first() as X509Certificate)
@@ -85,12 +88,12 @@ internal class RadioTlsPipe(
                 phase=2;val result=engine.wrap(application ?: empty,wrapped)
                 requireState(result.status!=SSLEngineResult.Status.CLOSED,"engine_wrap_closed")
                 requireState(result.status!=SSLEngineResult.Status.BUFFER_OVERFLOW,"wrap_buffer_full")
-                if(result.bytesConsumed()>0 || result.bytesProduced()>0)progressedAt=clock()
+                if(result.bytesConsumed()>0 || result.bytesProduced()>0){progressedAt=clock();progressed=true}
                 if(wrapped.position()>0){phase=3;sendWire(wrapped.array().copyOf(wrapped.position()));txBytes.addAndGet(wrapped.position().toLong());txFrames.incrementAndGet();progressedAt=clock()}
                 if(application?.hasRemaining()==false)application=null
-                phase=4;var input=incoming.poll(if(result.bytesProduced()>0)0 else 50,TimeUnit.MILLISECONDS)
+                phase=4;var input=incoming.poll()
                 while(input!=null) {
-                    requireState(input.size<=network.remaining(),"network_buffer_full");network.put(input);networkUsed=network.position();lastInput=clock();input=incoming.poll()
+                    requireState(input.size<=network.remaining(),"network_buffer_full");network.put(input);networkUsed=network.position();lastInput=clock();progressed=true;input=incoming.poll()
                 }
                 network.flip()
                 var again=true
@@ -98,7 +101,7 @@ internal class RadioTlsPipe(
                     phase=5;val before=network.position();val unwrapped=engine.unwrap(network,clear);clearUsed=clear.position()
                     requireState(unwrapped.status!=SSLEngineResult.Status.CLOSED,"engine_unwrap_closed")
                     requireState(unwrapped.status!=SSLEngineResult.Status.BUFFER_OVERFLOW,"unwrap_buffer_full")
-                    if(unwrapped.bytesConsumed()>0 || unwrapped.bytesProduced()>0)progressedAt=clock()
+                    if(unwrapped.bytesConsumed()>0 || unwrapped.bytesProduced()>0){progressedAt=clock();progressed=true}
                     if(!authenticated && engine.handshakeStatus==SSLEngineResult.HandshakeStatus.NOT_HANDSHAKING) {
                         authenticated=true;phase=6;ready(engine.session.peerCertificates.first() as X509Certificate)
                     }
@@ -115,6 +118,16 @@ internal class RadioTlsPipe(
                         engine.handshakeStatus !in setOf(SSLEngineResult.HandshakeStatus.NEED_WRAP,SSLEngineResult.HandshakeStatus.NEED_TASK)
                 }
                 network.compact();networkUsed=network.position()
+                // Input, output and close wake this connection immediately. Idle links
+                // wait only until their existing handshake/input deadline, without
+                // changing either deadline or the SSLEngine validation/record format.
+                val runnable=engine.handshakeStatus in setOf(SSLEngineResult.HandshakeStatus.NEED_TASK,SSLEngineResult.HandshakeStatus.NEED_WRAP) ||
+                    engine.handshakeStatus.name=="NEED_UNWRAP_AGAIN"
+                if(!closed && !progressed && !runnable) {
+                    val remaining=minOf(45000000000L-(clock()-lastInput),
+                        if(authenticated)Long.MAX_VALUE else 30000000000L-(clock()-started))
+                    work.await(observed,remaining.coerceAtLeast(1))
+                }
             }
         } catch (error:Exception) { report(error) }
         finally {
@@ -123,5 +136,5 @@ internal class RadioTlsPipe(
             ended(if(authenticated)"disconnected" else "authentication_failed")
         }
     }
-    override fun close(){closed=true}
+    override fun close(){closed=true;work.changed()}
 }

@@ -8,6 +8,7 @@ import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder
 import org.junit.Assert.*
 import org.junit.Test
 import java.math.BigInteger
+import java.nio.ByteBuffer
 import java.security.*
 import java.security.cert.X509Certificate
 import java.util.Date
@@ -15,6 +16,48 @@ import java.util.concurrent.*
 import javax.net.ssl.*
 
 class RadioTlsPipeTest {
+    private class CountingEngine(private val base:SSLEngine):SSLEngine() {
+        val wraps=java.util.concurrent.atomic.AtomicInteger()
+        override fun beginHandshake()=base.beginHandshake()
+        override fun getHandshakeStatus()=base.handshakeStatus
+        override fun wrap(srcs:Array<out ByteBuffer>,offset:Int,length:Int,dst:ByteBuffer):SSLEngineResult {
+            wraps.incrementAndGet();return base.wrap(srcs,offset,length,dst)
+        }
+        override fun unwrap(src:ByteBuffer,dsts:Array<out ByteBuffer>,offset:Int,length:Int)=base.unwrap(src,dsts,offset,length)
+        override fun getDelegatedTask():Runnable?=base.delegatedTask
+        override fun closeInbound()=base.closeInbound();override fun closeOutbound()=base.closeOutbound()
+        override fun isInboundDone()=base.isInboundDone;override fun isOutboundDone()=base.isOutboundDone
+        override fun getSupportedCipherSuites()=base.supportedCipherSuites
+        override fun getEnabledCipherSuites()=base.enabledCipherSuites
+        override fun setEnabledCipherSuites(value:Array<out String>){base.enabledCipherSuites=value}
+        override fun getSupportedProtocols()=base.supportedProtocols
+        override fun getEnabledProtocols()=base.enabledProtocols
+        override fun setEnabledProtocols(value:Array<out String>){base.enabledProtocols=value}
+        override fun getSession()=base.session
+        override fun getUseClientMode()=base.useClientMode;override fun setUseClientMode(value:Boolean){base.useClientMode=value}
+        override fun getNeedClientAuth()=base.needClientAuth;override fun setNeedClientAuth(value:Boolean){base.needClientAuth=value}
+        override fun getWantClientAuth()=base.wantClientAuth;override fun setWantClientAuth(value:Boolean){base.wantClientAuth=value}
+        override fun getEnableSessionCreation()=base.enableSessionCreation;override fun setEnableSessionCreation(value:Boolean){base.enableSessionCreation=value}
+    }
+    @Test fun anIdleAuthenticatedConnectionDoesNotPollAndWakesForOutputAndClose() {
+        val ready=CountDownLatch(2);val received=LinkedBlockingQueue<String>()
+        val a=CountingEngine(context().createSSLEngine().also{it.useClientMode=true;it.enabledProtocols=arrayOf("TLSv1.3")})
+        val b=CountingEngine(context().createSSLEngine().also{it.useClientMode=false;it.needClientAuth=true;it.enabledProtocols=arrayOf("TLSv1.3")})
+        lateinit var client:RadioTlsPipe;lateinit var server:RadioTlsPipe
+        client=RadioTlsPipe(a,{server.receive(it)},{ready.countDown()},{received.offer("client:"+String(it))},{})
+        server=RadioTlsPipe(b,{client.receive(it)},{ready.countDown()},{received.offer("server:"+String(it))},{})
+        val one=Thread{client.run()};val two=Thread{server.run()};one.start();two.start()
+        try {
+            assertTrue(ready.await(10,TimeUnit.SECONDS))
+            client.send("warmup".toByteArray());server.send("ready".toByteArray())
+            assertEquals(setOf("server:warmup","client:ready"),setOf(received.poll(2,TimeUnit.SECONDS),received.poll(2,TimeUnit.SECONDS)))
+            Thread.sleep(100);val first=a.wraps.get();val second=b.wraps.get();Thread.sleep(300)
+            assertTrue("client must not run a 50 ms idle loop",a.wraps.get()-first<=1)
+            assertTrue("server must not run a 50 ms idle loop",b.wraps.get()-second<=1)
+            client.send("after-idle".toByteArray());assertEquals("server:after-idle",received.poll(2,TimeUnit.SECONDS))
+        }finally{client.close();server.close();one.join(1000);two.join(1000)}
+        assertFalse("close must wake the client",one.isAlive);assertFalse("close must wake the server",two.isAlive)
+    }
     private fun key()=KeyPairGenerator.getInstance("EC").also { it.initialize(256) }.generateKeyPair()
     private val caKey=key()
     private fun cert(keys:KeyPair,root:Boolean):X509Certificate {

@@ -2,6 +2,19 @@ package de.koenigsforst.bni_app
 
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
+
+/** Android requires a notification callback before the next submission. Fair
+ * packet-level serialization prevents a bulk sender from starving other peers.
+ * Confirmation callbacks take no gate lock and closure wakes their own waiter. */
+internal class BleIndicationGate {
+    private val lock=ReentrantLock(true)
+    fun send(confirmation:BleWriteConfirmation,submit:()->Unit,await:(BleWriteConfirmation.Pending)->Unit) {
+        lock.withLock{val operation=confirmation.begin();submit();await(operation)}
+    }
+    internal fun queued()=lock.queueLength
+}
 
 /** An endpoint owns one GATT handle for its entire lifetime, including late callbacks. */
 internal class BleGattLifetime<T : Any> {

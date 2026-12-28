@@ -4,6 +4,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ContactFirstPolicyTest {
+    @Test fun savedContactsBackOffPerChannelWithoutSlowingANewPasserBy(){
+        val policy=ContactFirstPolicy{0L};policy.observed("saved");policy.saved("saved");policy.observed("new")
+        for(delay in listOf(30000L,60000L,120000L,120000L)){
+            policy.failed("bluetooth","saved");assertEquals(delay,policy.retryMillis("bluetooth","saved"))
+            assertEquals(2000L,policy.retryMillis("bluetooth","new"));assertEquals(30000L,policy.retryMillis("lan","saved"))
+        }
+        assertTrue(policy.pendingAny())
+    }
     @Test fun aDeviceAndAnAuthenticatedButUnwrittenContactRemainPending(){
         var now=100L;val policy=ContactFirstPolicy{now}
         policy.observed("a");now=1100

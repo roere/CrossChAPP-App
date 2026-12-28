@@ -1,0 +1,1 @@
+Lower idle connection overhead, adaptive Bluetooth advertising and GPS requests. New encounters retain priority. Fair Bluetooth transmission queue. Updated strategy in Admin.
