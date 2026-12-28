@@ -1,0 +1,1 @@
+Precise connection diagnostics with distinct failure reasons, attempt identifiers and bounded state snapshots. Existing upload limits and older diagnostic reports remain supported.

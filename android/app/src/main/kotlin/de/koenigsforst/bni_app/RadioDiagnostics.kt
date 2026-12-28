@@ -20,10 +20,10 @@ internal object RadioDiagnostics {
             when(value){is Boolean,is Number->key to value;is String->key to value.take(100);else->null}
         }.toMap()
     }
-    @Synchronized fun event(channel:String,stage:String,peer:String="",reason:String="") {
+    @Synchronized fun event(channel:String,stage:String,peer:String="",reason:String="",connection:RadioConnectionDiagnostic?=null,duration:Int=0) {
         require(channel in setOf("wifi","bluetooth","lan","aware","google","mesh","server","gps","identity","profile"))
         val now=clock()
-        BetaDiagnostics.offer(channel,stage,peer,reason)
+        BetaDiagnostics.offer(channel,stage,peer,reason,duration=duration,connection=connection)
         // Preserve changes immediately, but retain room for rare connection failures.
         if(channel=="gps" || stage in setOf("waiting_identity","waiting_initiator","strategy_wait","certificate_unavailable","certificate_refresh_failed","cache_missing","control_rejected")){
             val key="$channel:${if(channel=="gps")"fix" else stage}:$peer"
@@ -35,7 +35,8 @@ internal object RadioDiagnostics {
         }
         if(events.size>=300)events.removeFirst()
         events.addLast(mapOf("elapsed_ms" to now,"channel" to channel,
-            "stage" to stage,"peer" to peer.takeLast(8),"reason" to reason.take(64)))
+            "stage" to stage,"peer" to peer.takeLast(8),"reason" to reason.take(64))+
+            (connection?.let{mapOf("connection" to it.local(),"duration_ms" to duration)}?:emptyMap()))
     }
     @Synchronized fun clear(){events.clear();repeated.clear();states.clear()}
     @Synchronized fun export(snapshot:Map<String,Any?>):String=JSONObject().put("schema_version",1)

@@ -224,8 +224,8 @@ internal class LocalRadioExchange(private val context:Context,
             it.enabledProtocols=it.supportedProtocols.filter { p->p in (if(channel=="mesh")setOf("TLSv1.3") else setOf("TLSv1.3","TLSv1.2")) }.toTypedArray()
         }
         val pipe=RadioTlsPipe(engine,send,::authenticated,::message,::ended,
-            failure={RadioDiagnostics.event(channel,"stream_failed",remoteId?:expectedId?:"",it)})
-        fun start(){expectedId?.let {MemberSearchRuntime.stage(it,channel,"connecting")};RadioDiagnostics.event(channel,"connecting",expectedId?:"");Thread({pipe.run()},"crosschapp-$channel-tls").start()}
+            failure={RadioDiagnostics.event(channel,"stream_failed",remoteId?:expectedId?:"",it.reason,connection=it.connection,duration=it.elapsedMs)})
+        fun start(){expectedId?.let {MemberSearchRuntime.stage(it,channel,"connecting")};RadioDiagnostics.event(channel,"connecting",expectedId?:"");RadioDiagnostics.event(channel,"connection_started",expectedId?:"",connection=pipe.diagnostic());Thread({pipe.run()},"crosschapp-$channel-tls").start()}
         fun emit(json:JSONObject)=pipe.send(json.toString().toByteArray(Charsets.UTF_8))
         private fun authenticated(cert:X509Certificate) {
             material.certificate.checkValidity()
@@ -269,7 +269,7 @@ internal class LocalRadioExchange(private val context:Context,
                     if(!preferred(this)){close();return}
                     MemberSearchRuntime.verified(other,channel,person,connectionId)
                     RadioDiagnostics.event(channel,"authenticated",other)
-                    BetaDiagnostics.offer(channel,"contact_authenticated",other,duration=contactFirst.elapsed(other))
+                    BetaDiagnostics.offer(channel,"contact_authenticated",other,duration=contactFirst.elapsed(other),connection=pipe.diagnostic())
                     recordContact();tick()
                 }
                 "query"->{

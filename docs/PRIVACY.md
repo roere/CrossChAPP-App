@@ -1,5 +1,12 @@
 # Data flows for F-Droid review
 
+Connection diagnostics can include fixed failure codes, a local per-run attempt
+number, initiator/acceptor role, execution and handshake states, bounded elapsed
+times, byte/block counters and queue/buffer occupancy. These are captured at
+connection start, successful authentication and the first failure of a stream.
+They use the existing bounded beta-test uploads and central AppBase log storage.
+Exception messages, stack traces and packet contents are not part of this snapshot.
+
 The availability choice in My Account is stored in the application's private
 support directory, separately for each canonical account ID. Only a schema
 version, account ID and status ID are saved. The option list is currently bundled;

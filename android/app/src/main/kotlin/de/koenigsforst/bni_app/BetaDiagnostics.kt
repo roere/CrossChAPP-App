@@ -26,7 +26,7 @@ internal object BetaDiagnostics {
     @Volatile private var enabledChannels=0
     @Volatile private var fingerprint:String?=null
     private var reconciled:String?=null
-    private data class Event(val time:Long,val channel:Int,val stage:Int,val reason:Int,val trace:String,val operation:Int,val duration:Int,val sequence:Int,val flags:Int,val channels:Int)
+    private data class Event(val time:Long,val channel:Int,val stage:Int,val reason:Int,val trace:String,val operation:Int,val duration:Int,val sequence:Int,val flags:Int,val channels:Int,val connection:RadioConnectionDiagnostic?)
     private val traces=BetaDiagnosticTraces()
     private val events=ArrayDeque<Event>()
     private val cooldown=linkedMapOf<String,Long>()
@@ -61,7 +61,7 @@ internal object BetaDiagnostics {
     }
     fun trace(channel:String,alias:String,peer:String,id:String){synchronized(lock){if(enabled)traces.connect(channel,alias,peer,id)}}
     fun operation(channel:String,peer:String,operation:Int){synchronized(lock){traces.operation(channel,peer,operation)}}
-    fun offer(channel:String,stage:String,peer:String="",reason:String="",operation:Int?=null,duration:Int=0,traceId:String?=null){
+    fun offer(channel:String,stage:String,peer:String="",reason:String="",operation:Int?=null,duration:Int=0,traceId:String?=null,connection:RadioConnectionDiagnostic?=null){
         if(!enabled)return
         val c=BetaDiagnosticWire.channels.indexOf(channel);val s=BetaDiagnosticWire.events.indexOf(stage);if(c<0||s<0)return
         val now=SystemClock.elapsedRealtime();var trigger:String?=null;val run=fingerprint
@@ -69,7 +69,7 @@ internal object BetaDiagnostics {
         synchronized(lock){
             if(!enabled||run!=fingerprint)return
             val trace=if(traceId==null)traces.find(channel,peer)else if(traceId.isEmpty())null else traces.byId(traceId)?:BetaDiagnosticTraces.Trace(traceId);if(events.size>=300)events.removeFirst()
-            events.addLast(Event(now,c,s,BetaDiagnosticWire.reason(reason),trace?.id?:"",operation?:trace?.operation?:0,duration.coerceIn(0,120000),++sequence,flags,channels))
+            events.addLast(Event(now,c,s,BetaDiagnosticWire.reason(reason),trace?.id?:"",operation?:trace?.operation?:0,duration.coerceIn(0,120000),++sequence,flags,channels,connection))
             val failed=stage.contains("timeout")||stage.contains("failed")||stage in setOf("profile_error","platform_error","invalid_data","identity_unavailable","unexpected_error")
             if(failed){val key="$c:$s";if(now-(cooldown[key]?:-600000L)>=600000L){cooldown[key]=now;trigger="error"}}
             else if(stage in setOf("profile_displayed","profile_response_queued","encounter_saved")){sampleCount++;if(sampleCount%20==1)trigger="sample"}
@@ -103,8 +103,8 @@ internal object BetaDiagnostics {
             fun safe(s:String,max:Int)=s.replace(Regex("[^A-Za-z0-9._ -]"),"").take(max).ifEmpty{"unknown"}
             val flags=environmentFlags(app);val channels=channelFlags(choices)
             val ids=rows.map{it.trace}.filter{it.isNotEmpty()}.distinct().take(16)
-            val data=JSONArray();rows.forEach{e->data.put(JSONArray(listOf(e.time-elapsed,e.channel,e.stage,e.reason,ids.indexOf(e.trace),e.operation,e.duration,e.sequence,e.flags,e.channels)))}
-            val report=JSONObject().put("schema_version",2).put("id",java.util.UUID.randomUUID().toString().replace("-",""))
+            val data=JSONArray();rows.forEach{e->data.put(JSONArray(listOf(e.time-elapsed,e.channel,e.stage,e.reason,ids.indexOf(e.trace),e.operation,e.duration,e.sequence,e.flags,e.channels,e.connection?.let{JSONArray(it.wire())}?:JSONObject.NULL)))}
+            val report=JSONObject().put("schema_version",3).put("id",java.util.UUID.randomUUID().toString().replace("-",""))
                 .put("device",state.getString("device")).put("run",runId).put("captured_ms",now).put("trigger",trigger)
                 .put("environment",JSONObject().put("platform","android").put("manufacturer",safe(Build.MANUFACTURER,32)).put("model",safe(Build.MODEL,64)).put("os",Build.VERSION.SDK_INT).put("version",safe(info.versionName?:"0.0.0",32)).put("build",if(Build.VERSION.SDK_INT>=28)info.longVersionCode else info.versionCode.toLong()).put("flags",flags).put("channels",channels))
                 .put("traces",JSONArray(ids)).put("events",data)

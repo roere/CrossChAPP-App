@@ -55,15 +55,15 @@ class RadioTlsPipeTest {
     @Test fun tcpRecordsTls13()=exchange(16384,"TLSv1.3")
     @Test fun cancelledTransportDoesNotProduceStreamFailure() {
         val engine=context().createSSLEngine().also{it.useClientMode=true}
-        val failures=mutableListOf<String>();var ended=false
+        val failures=mutableListOf<RadioStreamFailure>();var ended=false
         RadioTlsPipe(engine,{throw CancellationException("transport closed")},{},{},{ended=true},failure={failures.add(it)}).run()
         assertTrue(ended);assertTrue(failures.isEmpty())
     }
     @Test fun actualTransportFailureRemainsDiagnosable() {
         val engine=context().createSSLEngine().also{it.useClientMode=true}
-        val failures=mutableListOf<String>()
+        val failures=mutableListOf<RadioStreamFailure>()
         RadioTlsPipe(engine,{throw java.io.IOException("synthetic")},{},{},{},failure={failures.add(it)}).run()
-        assertEquals(listOf("IOException"),failures)
+        assertEquals(listOf("transport_write_failed"),failures.map{it.reason});assertEquals("IOException",failures.single().connection.cause)
     }
     @Test fun endToEndTls13ThroughAnOpaqueIntermediateRelay() {
         val first="8000000000000001";val middle="8000000000000002";val last="8000000000000003"

@@ -1,0 +1,1 @@
+Diagnóstico preciso de conexiones con motivos de fallo, identificadores de intento y datos de estado limitados. Se conservan los límites de envío y la compatibilidad con informes anteriores.

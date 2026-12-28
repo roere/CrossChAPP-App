@@ -8,6 +8,8 @@ separate from the official F-Droid catalog. Inclusion has been requested in
 [merge request 64027](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/64027).
 The maintainer closed the request on 25 December 2026 because the app does not yet have more than six months of maintenance history. Cloud downloads and the own F-Droid repository remain available. The latest build recipe and signed reference are maintained in our fork.
 
+Connection failures use fixed reason codes and bounded state snapshots, including attempt IDs available before authentication. [Connection diagnostics](docs/connection-diagnostics.md) describes the metadata and limits.
+
 CrossChAPP displays BNI chapter meetings on an OpenStreetMap map and lets
 authorized members find and exchange released contact profiles with nearby
 members. Meeting filters combine weekday, early/late time and online format.

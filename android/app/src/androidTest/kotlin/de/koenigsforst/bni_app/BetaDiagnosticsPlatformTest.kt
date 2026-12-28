@@ -57,4 +57,19 @@ class BetaDiagnosticsPlatformTest {
   assertEquals(0,JSONObject(vault().readDocument("beta-diagnostics.bin")!!).getJSONArray("queue").length())
  }
 
+ @Test fun connectionSnapshotSurvivesEncryptedStorageAndUpload(){
+  val state=seed();val diagnostic=RadioConnectionDiagnostic(42,1,4,4,30000,29980,303,0,1,0,0,0,0,0,"IllegalStateException")
+  val row=JSONArray(listOf(-1,1,BetaDiagnosticWire.events.indexOf("stream_failed"),BetaDiagnosticWire.reason("handshake_timeout"),-1,0,30035,1,127,46,JSONArray(diagnostic.wire())))
+  val value=report("6".repeat(32)).put("schema_version",3).put("events",JSONArray().put(row))
+  state.getJSONArray("queue").put(value);vault().writeDocument("beta-diagnostics.bin",state.toString())
+  val raw=File(context.noBackupFilesDir,"members-v1/beta-diagnostics.bin").readBytes().toString(Charsets.UTF_8)
+  assertFalse(raw.contains("captured_ms"));assertFalse(raw.contains(account))
+  var requests=0
+  assertTrue(BetaDiagnostics.upload(context){_,_,body->
+   requests++;assertEquals(3,body!!.getInt("schema_version"))
+   assertEquals(row.toString(),body.getJSONArray("events").getJSONArray(0).toString())
+   JSONObject().put("ok",true).put("schema_version",1).put("accepted",true).put("id",body.getString("id"))
+  })
+  assertEquals(1,requests);assertEquals(0,JSONObject(vault().readDocument("beta-diagnostics.bin")!!).getJSONArray("queue").length())
+ }
 }

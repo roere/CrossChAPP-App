@@ -1,0 +1,1 @@
+Präzise Verbindungsdiagnose mit getrennten Abbruchgründen, Versuchskennung und begrenzten Zustandsdaten. Bestehende Uploadgrenzen und ältere Diagnoseberichte bleiben unterstützt.

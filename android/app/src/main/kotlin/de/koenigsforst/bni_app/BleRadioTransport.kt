@@ -143,17 +143,17 @@ internal class BleRadioTransport(private val context:Context,private val exchang
                 val data=chunk.toByteArray()
                 val g=gatt
                 if(g!=null) {
-                    val characteristic=requireNotNull(rx)
+                    val characteristic=rx?:throw RadioPipeArgumentFault("gatt_rx_missing")
                     val operation=confirmation.begin()
                     val accepted=if(Build.VERSION.SDK_INT>=33)g.writeCharacteristic(characteristic,data,BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)==BluetoothStatusCodes.SUCCESS
                         else {characteristic.writeType=BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT;characteristic.value=data;g.writeCharacteristic(characteristic)}
-                    if(!accepted){RadioDiagnostics.event("bluetooth","write_rejected",expected?:"");error("gatt_write")}
+                    if(!accepted){RadioDiagnostics.event("bluetooth","write_rejected",expected?:"");throw RadioPipeStateFault("gatt_write_rejected")}
                     awaitConfirmation(operation,"write")
                 }else synchronized(notifyLock) {
                     val operation=confirmation.begin()
                     val accepted=if(Build.VERSION.SDK_INT>=33)server.notifyCharacteristicChanged(device,tx,true,data)==BluetoothStatusCodes.SUCCESS
                         else {tx.value=data;server.notifyCharacteristicChanged(device,tx,true)}
-                    if(!accepted){RadioDiagnostics.event("bluetooth","indication_rejected",expected?:"");error("gatt_indication")}
+                    if(!accepted){RadioDiagnostics.event("bluetooth","indication_rejected",expected?:"");throw RadioPipeStateFault("gatt_indication_rejected")}
                     awaitConfirmation(operation,"indication")
                 }
             }
@@ -161,8 +161,8 @@ internal class BleRadioTransport(private val context:Context,private val exchang
         private fun awaitConfirmation(operation:BleWriteConfirmation.Pending,kind:String){
             when(val result=confirmation.await(operation)){
                 BleWriteConfirmation.Result.Success->Unit
-                is BleWriteConfirmation.Result.Rejected->{RadioDiagnostics.event("bluetooth","${kind}_rejected",expected?:"","status_${result.status}");error("gatt_rejected")}
-                BleWriteConfirmation.Result.TimedOut->{RadioDiagnostics.event("bluetooth","${kind}_timeout",expected?:"","TimeoutException");error("gatt_timeout")}
+                is BleWriteConfirmation.Result.Rejected->{RadioDiagnostics.event("bluetooth","${kind}_rejected",expected?:"","status_${result.status}");throw RadioPipeStateFault("gatt_${kind}_rejected")}
+                BleWriteConfirmation.Result.TimedOut->{RadioDiagnostics.event("bluetooth","${kind}_timeout",expected?:"","TimeoutException");throw RadioPipeStateFault("gatt_${kind}_timeout")}
                 BleWriteConfirmation.Result.Closed->throw java.util.concurrent.CancellationException("gatt_closed")
             }
         }

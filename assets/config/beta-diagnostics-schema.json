@@ -81,7 +81,8 @@
     "context_permission",
     "contact_authenticated",
     "encounter_saved",
-    "encounter_save_failed"
+    "encounter_save_failed",
+    "connection_started"
   ],
   "reasons": [
     "none",
@@ -106,7 +107,33 @@
     "platform_error",
     "invalid_data",
     "identity_unavailable",
-    "unexpected_error"
+    "unexpected_error",
+    "handshake_timeout",
+    "input_idle_timeout",
+    "engine_wrap_closed",
+    "engine_unwrap_closed",
+    "wrap_buffer_full",
+    "unwrap_buffer_full",
+    "network_buffer_full",
+    "send_queue_full",
+    "receive_queue_full",
+    "unauthenticated_message",
+    "invalid_transport_frame",
+    "invalid_application_frame",
+    "connection_closed",
+    "transport_write_failed",
+    "peer_validation_failed",
+    "application_receive_failed",
+    "tls_engine_failed",
+    "SSLException",
+    "CertificateException",
+    "InterruptedException",
+    "gatt_operation_pending",
+    "gatt_rx_missing",
+    "gatt_write_rejected",
+    "gatt_indication_rejected",
+    "gatt_write_timeout",
+    "gatt_indication_timeout"
   ],
   "limits": {
     "cooldown_seconds": 600,
@@ -129,7 +156,8 @@
   ],
   "supported_schema_versions": [
     1,
-    2
+    2,
+    3
   ],
   "eventFieldsV2": [
     "relative_ms",
@@ -142,5 +170,62 @@
     "sequence",
     "flags",
     "channels"
-  ]
+  ],
+  "eventFieldsV3": [
+    "relative_ms",
+    "channel",
+    "event",
+    "reason",
+    "trace",
+    "operation",
+    "duration_ms",
+    "sequence",
+    "flags",
+    "channels",
+    "connection"
+  ],
+  "connectionDiagnostic": {
+    "fields": [
+      "attempt",
+      "role",
+      "phase",
+      "handshakeState",
+      "idleMs",
+      "progressMs",
+      "txBytes",
+      "rxBytes",
+      "txFrames",
+      "rxFrames",
+      "inputQueue",
+      "outputQueue",
+      "networkBuffer",
+      "clearBuffer",
+      "cause"
+    ],
+    "roles": [
+      "acceptor",
+      "initiator"
+    ],
+    "phases": [
+      "start",
+      "task",
+      "wrap",
+      "send",
+      "receive",
+      "unwrap",
+      "peer_ready",
+      "message",
+      "send_queue",
+      "receive_queue"
+    ],
+    "handshakes": [
+      "NOT_HANDSHAKING",
+      "FINISHED",
+      "NEED_TASK",
+      "NEED_WRAP",
+      "NEED_UNWRAP",
+      "NEED_UNWRAP_AGAIN",
+      "UNKNOWN"
+    ]
+  }
 }

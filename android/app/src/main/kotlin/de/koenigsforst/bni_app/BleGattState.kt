@@ -35,7 +35,7 @@ internal class BleWriteConfirmation {
     private var closed = false
     @Synchronized fun begin(): Pending {
         if (closed) throw java.util.concurrent.CancellationException("gatt_closed")
-        check(pending == null)
+        if(pending != null)throw RadioPipeStateFault("gatt_operation_pending")
         return Pending().also { pending = it }
     }
     @Synchronized fun complete(status: Int) {
