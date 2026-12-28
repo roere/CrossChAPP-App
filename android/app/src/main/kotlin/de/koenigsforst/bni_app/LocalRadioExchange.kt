@@ -103,7 +103,11 @@ internal class LocalRadioExchange(private val context:Context,
     fun pendingContacts()=contactFirst.pendingAny()
     fun contactPending(id:String)=contactFirst.pending(id)
     fun retryMillis(channel:String,id:String)=contactFirst.retryMillis(channel,id)
-    fun attemptFailed(channel:String,id:String){contactFirst.failed(channel,id);health.failed(channel,id,contactFirst.pending(id));contactWork?.invoke()}
+    fun attemptFailed(channel:String,id:String){
+        contactFirst.failed(channel,id);val pending=contactFirst.pending(id);health.failed(channel,id,pending)
+        BetaDiagnostics.raw(channel,"retry_decision",listOf(if(pending)1 else 0,health.retryDelayMillis(channel,id),if(pending)4 else 5),id)
+        contactWork?.invoke()
+    }
     fun tickContacts(){links.values.toList().forEach{it.tick()}}
     fun wants(channel:String,id:String):Boolean {
         if(connected(channel,id))return false

@@ -33,6 +33,9 @@ class MemberSearchService : Service(), LocationListener {
     private var closed = false
     private var foundPending = false
     private var contactTickScheduled=false
+    private val powerChanges=object:BroadcastReceiver(){
+        override fun onReceive(context:Context,intent:Intent){BetaDiagnostics.samplePower(true)}
+    }
     private val contactTick=object:Runnable {
         override fun run(){
             if(closed){contactTickScheduled=false;return}
@@ -59,6 +62,15 @@ class MemberSearchService : Service(), LocationListener {
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onCreate() {
         super.onCreate()
+        BetaDiagnostics.reconcile(this)
+        BetaDiagnostics.raw("device","service_state",listOf(0,0))
+        BetaDiagnostics.offer("device","coverage_started",raw=listOf(1))
+        val filter=IntentFilter().apply{
+            addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);addAction(PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED)
+            addAction(Intent.ACTION_POWER_CONNECTED);addAction(Intent.ACTION_POWER_DISCONNECTED)
+            addAction(Intent.ACTION_SCREEN_ON);addAction(Intent.ACTION_SCREEN_OFF)
+        }
+        runCatching{if(Build.VERSION.SDK_INT>=33)registerReceiver(powerChanges,filter,Context.RECEIVER_NOT_EXPORTED)else registerReceiver(powerChanges,filter)}
         exchange = LocalRadioExchange(this); radios = MemberSearchRadios(this,exchange); prefs = MemberSearchPrefs(this)
         exchange.contactWork={handler.post{if(!closed && !contactTickScheduled){contactTickScheduled=true;handler.post(contactTick)}}}
         locationManager = getSystemService(LocationManager::class.java)
@@ -75,6 +87,7 @@ class MemberSearchService : Service(), LocationListener {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (closed) return START_NOT_STICKY
         refresh()
+        BetaDiagnostics.raw("device","service_state",listOf(1,1))
         handler.removeCallbacks(tick); handler.postDelayed(tick,15000)
         return START_STICKY
     }
@@ -125,6 +138,13 @@ class MemberSearchService : Service(), LocationListener {
         MemberSearchRuntime.running = true
         exchange.reconcile(next,choices)
         radios.reconcile(choices)
+        val strategy=if(choices.strategy=="automatic")0 else 1
+        for((channel,status)in mapOf("bluetooth" to MemberSearchRuntime.bluetoothStatus,"wifi" to MemberSearchRuntime.wifiStatus,
+            "lan" to MemberSearchRuntime.lanStatus,"aware" to MemberSearchRuntime.awareStatus,"google" to MemberSearchRuntime.googleStatus,
+            "mesh" to MemberSearchRuntime.meshStatus,"server" to if(MemberSearchRuntime.serverRunning)"running"else"off")){
+            val code=listOf("unknown","off","starting","running","permission","disabled","unsupported","retry","waiting","location_off","paused","error").indexOf(status).takeIf{it>=0}?:12
+            BetaDiagnostics.raw(channel,"radio_state",listOf(code,strategy))
+        }
         notifyLocalPeople()
         updateLocationTracking(gps)
         exchange.location=location?.let(::Location)
@@ -147,6 +167,7 @@ class MemberSearchService : Service(), LocationListener {
             for (provider in locationManager.allProviders.filter { it in setOf(LocationManager.GPS_PROVIDER,LocationManager.NETWORK_PROVIDER) }) {
                 try {
                     locationManager.requestLocationUpdates(provider,interval,0f,this,Looper.getMainLooper())
+                    BetaDiagnostics.raw("gps","location_listener",listOf(if(provider==LocationManager.GPS_PROVIDER)1 else 2,1,interval.toInt(),1,0))
                     registered = true
                     val fix = locationManager.getLastKnownLocation(provider)
                     if (fix != null && (location == null || fix.elapsedRealtimeNanos > location!!.elapsedRealtimeNanos)) location = fix
@@ -154,21 +175,28 @@ class MemberSearchService : Service(), LocationListener {
             }
             if(registered){tracking=true;trackingInterval=interval}
         } else if (!gps && tracking) {
-            locationManager.removeUpdates(this); tracking = false;trackingInterval=0;locationPower.clear();location = null
+            locationManager.removeUpdates(this)
+            for(provider in locationManager.allProviders.filter{it in setOf(LocationManager.GPS_PROVIDER,LocationManager.NETWORK_PROVIDER)})
+                BetaDiagnostics.raw("gps","location_listener",listOf(if(provider==LocationManager.GPS_PROVIDER)1 else 2,0,trackingInterval.toInt(),3,0))
+            tracking = false;trackingInterval=0;locationPower.clear();location = null
         }
     }
     override fun onLocationChanged(value: Location) {
         val now=SystemClock.elapsedRealtimeNanos();val previous=location
         val valid=PresenceWire.freshFix(value.latitude,value.longitude,value.accuracy.toDouble(),now-value.elapsedRealtimeNanos)
         val oldValid=previous?.let { PresenceWire.freshFix(it.latitude,it.longitude,it.accuracy.toDouble(),now-it.elapsedRealtimeNanos) }?:false
-        if((previous==null || value.elapsedRealtimeNanos>previous.elapsedRealtimeNanos) && (valid || !oldValid)) {
+        val accepted=(previous==null || value.elapsedRealtimeNanos>previous.elapsedRealtimeNanos) && (valid || !oldValid)
+        if(accepted) {
             location=Location(value);exchange.location=Location(value)
             locationPower.observe(value.elapsedRealtimeNanos/1000000,valid && value.accuracy<=25f,
                 value.speed.toDouble().takeIf{value.hasSpeed()},
                 if(Build.VERSION.SDK_INT>=26 && value.hasSpeedAccuracy())value.speedAccuracyMetersPerSecond.toDouble()else null)
             if(tracking)updateLocationTracking(true)
-            RadioDiagnostics.event("gps",if(valid)"fix_usable" else "fix_inaccurate")
         }
+        val provider=when(value.provider){LocationManager.GPS_PROVIDER->1;LocationManager.NETWORK_PROVIDER->2;else->0}
+        val age=((now-value.elapsedRealtimeNanos)/1000000L).coerceIn(0,120000).toInt()
+        val accuracy=if(value.hasAccuracy()&&value.accuracy.isFinite())(value.accuracy.toDouble()*100).coerceIn(0.0,10000000.0).toInt()else -1
+        RadioDiagnostics.event("gps",if(valid)"fix_usable" else "fix_inaccurate",raw=listOf(provider,age,accuracy,if(accepted)1 else 0,0))
     }
     private fun notifyLocalPeople() {
         if (closed) return
@@ -189,6 +217,12 @@ class MemberSearchService : Service(), LocationListener {
     override fun onProviderEnabled(provider: String) { handler.post { refresh() } }
     @Deprecated("Legacy callback") override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
     override fun onDestroy() {
+        BetaDiagnostics.raw("device","service_state",listOf(3,9))
+        BetaDiagnostics.offer("device","coverage_stopped",raw=listOf(9))
+        runCatching{unregisterReceiver(powerChanges)}
+        if(tracking)for(provider in locationManager.allProviders.filter{it in setOf(LocationManager.GPS_PROVIDER,LocationManager.NETWORK_PROVIDER)})
+            BetaDiagnostics.raw("gps","location_listener",listOf(if(provider==LocationManager.GPS_PROVIDER)1 else 2,0,trackingInterval.toInt(),9,0))
+        BetaDiagnostics.flushRaw()
         closed = true; handler.removeCallbacksAndMessages(null)
         locationManager.removeUpdates(this); radios.close(); exchange.close(); MemberSearchRuntime.clearPeers()
         publisher?.let { old -> executor.execute { old.close() } }

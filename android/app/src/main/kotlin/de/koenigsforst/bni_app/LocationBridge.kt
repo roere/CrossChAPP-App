@@ -25,6 +25,7 @@ class LocationBridge(private val activity: Activity, messenger: BinaryMessenger)
     private val events = EventChannel(messenger, "de.koenigsforst.bni_app/positions")
     private var sink: EventChannel.EventSink? = null
     private var permissionResult: MethodChannel.Result? = null
+    private val registeredProviders=linkedSetOf<String>()
 
     init {
         events.setStreamHandler(this)
@@ -111,6 +112,8 @@ class LocationBridge(private val activity: Activity, messenger: BinaryMessenger)
             }) {
                 try {
                     manager.requestLocationUpdates(provider, 2_000L, 0f, this, Looper.getMainLooper())
+                    registeredProviders.add(provider)
+                    BetaDiagnostics.raw("gps","location_listener",listOf(if(provider==LocationManager.GPS_PROVIDER)1 else 2,1,2000,1,1))
                     registered++
                 } catch (_: SecurityException) {
                     // Keep providers allowed by the user's chosen accuracy.
@@ -143,7 +146,11 @@ class LocationBridge(private val activity: Activity, messenger: BinaryMessenger)
 
     override fun onCancel(arguments: Any?) { stop(); sink = null }
 
-    fun stop() { manager.removeUpdates(this) }
+    fun stop() {
+        manager.removeUpdates(this)
+        for(provider in registeredProviders)BetaDiagnostics.raw("gps","location_listener",listOf(if(provider==LocationManager.GPS_PROVIDER)1 else 2,0,2000,9,1))
+        registeredProviders.clear()
+    }
 
     fun close() {
         stop()

@@ -1,0 +1,1 @@
+Erweiterte Rohdiagnose für Funk-, Standort- und Akkuzustände zur zentralen Auswertung. Server-Wartezeiten werden beachtet. Zentraler Betatest-Tagesreset erhält wartende Berichte. Keine zusätzlichen Berechtigungen.

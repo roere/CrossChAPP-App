@@ -27,6 +27,8 @@ internal class RadioLinkHealth(private val now:()->Long) {
         if(since==null)state.stableSince=time
         else if(time-since>=30000000000L)states.remove(key)
     }
+    @Synchronized fun retryDelayMillis(channel:String,peer:String):Int =
+        (((states[channel to peer]?.retryAt?:now())-now())/1000000L).coerceIn(0,120000).toInt()
     @Synchronized fun clear(){states.clear()}
     private fun prune(){val time=now();states.entries.removeAll{time-it.value.touched>=300000000000L}}
 }

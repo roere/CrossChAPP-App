@@ -38,6 +38,7 @@ internal class MemberSearchRadios(private val context: Context,private val excha
     private var advertiseGeneration=0
     private var advertiseRetryAt=0L
     private var advertisePower=BleAdvertisingPowerPolicy()
+    private val signalSeen=linkedSetOf<String>()
     private val scanPolicyTick=object:Runnable {
         override fun run(){if(scan==null)return;reconcileScanMode();reconcileAdvertising();bleDiagnosticState();handler.postDelayed(this,3000)}
     }
@@ -49,12 +50,16 @@ internal class MemberSearchRadios(private val context: Context,private val excha
         try {if(scanRunning)scan?.let{context.getSystemService(BluetoothManager::class.java)?.adapter?.bluetoothLeScanner?.stopScan(it)}}catch(_:Exception){}
         scanRunning=false
         RadioDiagnostics.event("bluetooth","scan_mode",reason=if(next)"foreground_compatibility" else "service_filter")
+        bleDiagnosticState(5)
         handler.removeCallbacks(resumeScan);if(scanWanted)handler.post(resumeScan)
     }
-    private fun bleDiagnosticState(){RadioDiagnostics.state("bluetooth",mapOf("scanRunning" to scanRunning,"scanWanted" to scanWanted,
+    private fun bleDiagnosticState(reason:Int=0){RadioDiagnostics.state("bluetooth",mapOf("scanRunning" to scanRunning,"scanWanted" to scanWanted,
         "advertising" to advertising,"scanMode" to if(compatibility)"foreground_compatibility" else "service_filter",
         "advertiseMode" to when(advertiseMode){AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY->"fast";AdvertiseSettings.ADVERTISE_MODE_BALANCED->"balanced";else->"off"},
-        "scanResults" to scanResults,"appMatches" to appMatches,"batchResults" to batchResults))}
+        "scanResults" to scanResults,"appMatches" to appMatches,"batchResults" to batchResults))
+        BetaDiagnostics.raw("bluetooth","scan_state",listOf(if(scanWanted)1 else 0,if(scanRunning)1 else 0,ScanSettings.SCAN_MODE_LOW_LATENCY,if(compatibility)1 else 0,reason))
+        BetaDiagnostics.raw("bluetooth","advertising_state",listOf(if(advertising)1 else 0,advertiseMode?:-1,AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM,reason))
+    }
     private val resumeScan=object:Runnable {
         override fun run(){
             if(!scanWanted || scanRunning)return
@@ -67,7 +72,7 @@ internal class MemberSearchRadios(private val context: Context,private val excha
                 if(!MemberSearchRuntime.uiVisible || !context.getSystemService(PowerManager::class.java).isInteractive)compatibility=false
                 val filters=if(compatibility)emptyList() else listOf(ScanFilter.Builder().setServiceUuid(ParcelUuid(UUID(PREFIX,0)),ParcelUuid(UUID(-1L,0))).build())
                 scanner.startScan(filters,ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(),callback)
-                scanRunning=true;RadioDiagnostics.event("bluetooth","scan_resumed");bleDiagnosticState()
+                scanRunning=true;RadioDiagnostics.event("bluetooth","scan_resumed");bleDiagnosticState(1)
             }catch(_:Exception){stopBle();MemberSearchRuntime.bluetoothStatus="retry"}
         }
     }
@@ -81,6 +86,7 @@ internal class MemberSearchRadios(private val context: Context,private val excha
         if(scanWanted)return
         try {if(scanRunning)scan?.let{context.getSystemService(BluetoothManager::class.java)?.adapter?.bluetoothLeScanner?.stopScan(it)}}catch(_:Exception){}
         scanRunning=false;RadioDiagnostics.event("bluetooth","scan_paused")
+        bleDiagnosticState(4)
     }
     private var advertise: AdvertiseCallback? = null
     private var p2p: WifiP2pManager? = null
@@ -153,6 +159,10 @@ internal class MemberSearchRadios(private val context: Context,private val excha
                         if (parcel.uuid.mostSignificantBits == PREFIX) {
                             val other = "%016x".format(parcel.uuid.leastSignificantBits)
                             if (other != id) {
+                                if(signalSeen.add(other)){
+                                    while(signalSeen.size>128)signalSeen.remove(signalSeen.first())
+                                    BetaDiagnostics.raw("bluetooth","signal_observed",listOf(result.rssi),other)
+                                }
                                 appMatches++;discoveryPolicy.matched(SystemClock.elapsedRealtime())
                                 MemberSearchRuntime.seen(other,"bluetooth");bleTransport?.discovered(other,result.device)
                                 reconcileAdvertising()
@@ -163,7 +173,7 @@ internal class MemberSearchRadios(private val context: Context,private val excha
                 override fun onScanResult(type: Int, result: ScanResult) { handler.post {received(result)} }
                 override fun onBatchScanResults(results:MutableList<ScanResult>){handler.post {if(run==bleGeneration){batchResults+=results.size;results.forEach(::received)}}}
                 override fun onScanFailed(errorCode: Int) { handler.post {
-                    if (run == bleGeneration) { RadioDiagnostics.event("bluetooth","scan_failed",reason="code_$errorCode");stopBle(); MemberSearchRuntime.bluetoothStatus = "retry" }
+                    if (run == bleGeneration) { RadioDiagnostics.event("bluetooth","scan_failed",reason="code_$errorCode",raw=listOf(errorCode));stopBle(); MemberSearchRuntime.bluetoothStatus = "retry" }
                 } }
             }
             bleTransport = BleRadioTransport(context,exchange,id){scanCoordinator.suspendScan()}
@@ -187,12 +197,13 @@ internal class MemberSearchRadios(private val context: Context,private val excha
             val advertiser=context.getSystemService(BluetoothManager::class.java)?.adapter?.bluetoothLeAdvertiser?:return
             advertise?.let{advertiser.stopAdvertising(it)}
             advertising=false;advertiseMode=mode
+            bleDiagnosticState(5)
             val callback=object:AdvertiseCallback() {
                 override fun onStartSuccess(settings:AdvertiseSettings?){handler.post{
-                    if(run==bleGeneration && advertisingRun==advertiseGeneration){advertising=true;MemberSearchRuntime.bluetoothStatus="running";RadioDiagnostics.event("bluetooth","advertising_started");bleDiagnosticState()}
+                    if(run==bleGeneration && advertisingRun==advertiseGeneration){advertising=true;MemberSearchRuntime.bluetoothStatus="running";RadioDiagnostics.event("bluetooth","advertising_started");bleDiagnosticState(2)}
                 }}
                 override fun onStartFailure(code:Int){handler.post{
-                    if(run==bleGeneration && advertisingRun==advertiseGeneration){advertising=false;advertise=null;advertiseMode=null;advertiseRetryAt=SystemClock.elapsedRealtime()+10000;RadioDiagnostics.event("bluetooth","advertising_failed",reason="code_$code");bleDiagnosticState()}
+                    if(run==bleGeneration && advertisingRun==advertiseGeneration){advertising=false;advertise=null;advertiseMode=null;advertiseRetryAt=SystemClock.elapsedRealtime()+10000;RadioDiagnostics.event("bluetooth","advertising_failed",reason="code_$code",raw=listOf(code));bleDiagnosticState(7)}
                 }}
             }
             advertise=callback
@@ -209,11 +220,12 @@ internal class MemberSearchRadios(private val context: Context,private val excha
         handler.removeCallbacks(scanPolicyTick);handler.removeCallbacks(resumeScan)
         scanCoordinator.reset()
         advertising=false;compatibility=false;advertiseMode=null;advertiseRetryAt=0;advertisePower=BleAdvertisingPowerPolicy()
+        signalSeen.clear()
         bleTransport?.close();bleTransport=null
         try { val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
             advertise?.let { adapter?.bluetoothLeAdvertiser?.stopAdvertising(it) }
         } catch (_: Exception) { }
-        scan = null; advertise = null; MemberSearchRuntime.bluetoothStatus = "off";bleDiagnosticState()
+        scan = null; advertise = null; MemberSearchRuntime.bluetoothStatus = "off";bleDiagnosticState(9)
     }
     private fun startWifi() {
         try {

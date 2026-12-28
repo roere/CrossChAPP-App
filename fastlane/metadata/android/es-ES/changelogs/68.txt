@@ -1,0 +1,1 @@
+Diagnóstico sin procesar de radio, ubicación y batería para análisis central. Los envíos respetan las esperas del servidor. El reinicio de la cuota de pruebas conserva los informes pendientes. Sin permisos adicionales.

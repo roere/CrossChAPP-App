@@ -10,7 +10,8 @@
     "server",
     "gps",
     "identity",
-    "profile"
+    "profile",
+    "device"
   ],
   "events": [
     "authenticated",
@@ -82,7 +83,19 @@
     "contact_authenticated",
     "encounter_saved",
     "encounter_save_failed",
-    "connection_started"
+    "connection_started",
+    "power_sample",
+    "radio_state",
+    "scan_state",
+    "advertising_state",
+    "advertising_failed",
+    "signal_observed",
+    "location_listener",
+    "service_state",
+    "retry_decision",
+    "coverage_started",
+    "coverage_stopped",
+    "recording_gap"
   ],
   "reasons": [
     "none",
@@ -157,7 +170,8 @@
   "supported_schema_versions": [
     1,
     2,
-    3
+    3,
+    4
   ],
   "eventFieldsV2": [
     "relative_ms",
@@ -226,6 +240,362 @@
       "NEED_UNWRAP",
       "NEED_UNWRAP_AGAIN",
       "UNKNOWN"
+    ]
+  },
+  "eventFieldsV4": [
+    "relative_ms",
+    "channel",
+    "event",
+    "reason",
+    "trace",
+    "operation",
+    "duration_ms",
+    "sequence",
+    "flags",
+    "channels",
+    "connection",
+    "raw"
+  ],
+  "rawDiagnostic": {
+    "power_sample": {
+      "fields": [
+        "batteryPercent",
+        "chargeStatus",
+        "plugged",
+        "powerSave",
+        "deviceIdle",
+        "batteryExempt"
+      ],
+      "minimum": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "maximum": [
+        100,
+        5,
+        15,
+        1,
+        1,
+        1
+      ]
+    },
+    "radio_state": {
+      "fields": [
+        "radioState",
+        "searchStrategy"
+      ],
+      "minimum": [
+        0,
+        0
+      ],
+      "maximum": [
+        12,
+        1
+      ]
+    },
+    "scan_state": {
+      "fields": [
+        "scanWanted",
+        "scanRunning",
+        "scanMode",
+        "scanFilter",
+        "changeReason"
+      ],
+      "minimum": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "maximum": [
+        1,
+        1,
+        2,
+        1,
+        12
+      ]
+    },
+    "advertising_state": {
+      "fields": [
+        "advertising",
+        "advertiseMode",
+        "txPower",
+        "changeReason"
+      ],
+      "minimum": [
+        0,
+        -1,
+        -1,
+        0
+      ],
+      "maximum": [
+        1,
+        2,
+        3,
+        12
+      ]
+    },
+    "scan_failed": {
+      "fields": [
+        "androidCode"
+      ],
+      "minimum": [
+        0
+      ],
+      "maximum": [
+        2147483647
+      ]
+    },
+    "advertising_failed": {
+      "fields": [
+        "androidCode"
+      ],
+      "minimum": [
+        0
+      ],
+      "maximum": [
+        2147483647
+      ]
+    },
+    "signal_observed": {
+      "fields": [
+        "rssi"
+      ],
+      "minimum": [
+        -127
+      ],
+      "maximum": [
+        20
+      ]
+    },
+    "location_listener": {
+      "fields": [
+        "locationProvider",
+        "listenerActive",
+        "requestedIntervalMs",
+        "changeReason",
+        "locationSource"
+      ],
+      "minimum": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "maximum": [
+        2,
+        1,
+        120000,
+        12,
+        1
+      ]
+    },
+    "fix_usable": {
+      "fields": [
+        "locationProvider",
+        "fixAgeMs",
+        "accuracyCm",
+        "fixAccepted",
+        "locationSource"
+      ],
+      "minimum": [
+        0,
+        0,
+        -1,
+        0,
+        0
+      ],
+      "maximum": [
+        2,
+        120000,
+        10000000,
+        1,
+        1
+      ]
+    },
+    "fix_inaccurate": {
+      "fields": [
+        "locationProvider",
+        "fixAgeMs",
+        "accuracyCm",
+        "fixAccepted",
+        "locationSource"
+      ],
+      "minimum": [
+        0,
+        0,
+        -1,
+        0,
+        0
+      ],
+      "maximum": [
+        2,
+        120000,
+        10000000,
+        1,
+        1
+      ]
+    },
+    "service_state": {
+      "fields": [
+        "serviceState",
+        "changeReason"
+      ],
+      "minimum": [
+        0,
+        0
+      ],
+      "maximum": [
+        3,
+        12
+      ]
+    },
+    "retry_decision": {
+      "fields": [
+        "contactPending",
+        "retryDelayMs",
+        "changeReason"
+      ],
+      "minimum": [
+        0,
+        0,
+        0
+      ],
+      "maximum": [
+        1,
+        120000,
+        12
+      ]
+    },
+    "coverage_started": {
+      "fields": [
+        "changeReason"
+      ],
+      "minimum": [
+        0
+      ],
+      "maximum": [
+        12
+      ]
+    },
+    "coverage_stopped": {
+      "fields": [
+        "changeReason"
+      ],
+      "minimum": [
+        0
+      ],
+      "maximum": [
+        12
+      ]
+    },
+    "recording_gap": {
+      "fields": [
+        "gapReason"
+      ],
+      "minimum": [
+        0
+      ],
+      "maximum": [
+        6
+      ]
+    }
+  },
+  "rawStateEvents": [
+    "power_sample",
+    "radio_state",
+    "scan_state",
+    "advertising_state",
+    "location_listener",
+    "service_state",
+    "coverage_started",
+    "coverage_stopped",
+    "recording_gap"
+  ],
+  "rawEnums": {
+    "radioState": [
+      "unknown",
+      "off",
+      "starting",
+      "running",
+      "permission",
+      "disabled",
+      "unsupported",
+      "retry",
+      "waiting",
+      "location_off",
+      "paused",
+      "error",
+      "other"
+    ],
+    "searchStrategy": [
+      "automatic",
+      "parallel"
+    ],
+    "scanMode": [
+      "low_power",
+      "balanced",
+      "low_latency"
+    ],
+    "scanFilter": [
+      "service_filter",
+      "foreground_compatibility"
+    ],
+    "advertiseMode": [
+      "low_power",
+      "balanced",
+      "low_latency"
+    ],
+    "txPower": [
+      "ultra_low",
+      "low",
+      "medium",
+      "high"
+    ],
+    "changeReason": [
+      "baseline",
+      "requested",
+      "confirmed",
+      "setting_change",
+      "connection_setup",
+      "power_policy",
+      "screen_state",
+      "system_callback",
+      "permission",
+      "shutdown",
+      "unsupported",
+      "identity_rotation",
+      "unknown"
+    ],
+    "locationProvider": [
+      "unknown",
+      "gps",
+      "network"
+    ],
+    "locationSource": [
+      "service",
+      "map"
+    ],
+    "serviceState": [
+      "created",
+      "started",
+      "stopped",
+      "destroyed"
+    ],
+    "gapReason": [
+      "process_restart",
+      "journal_overflow",
+      "expired",
+      "upload_rejected",
+      "queue_overflow",
+      "logging_disabled",
+      "storage_failure"
     ]
   }
 }

@@ -1,0 +1,1 @@
+Expanded raw radio, location and battery-state diagnostics for central analysis. Uploads respect server retry delays. An operator beta-test quota reset preserves queued reports. No additional permissions.

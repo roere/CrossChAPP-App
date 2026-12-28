@@ -13,17 +13,17 @@ internal object RadioDiagnostics {
     private val stateKeys=setOf("scanRunning","scanWanted","advertising","scanMode","scanResults","appMatches","batchResults",
         "credentialReady","credentialRemainingMinutes","credentialRefreshing","appVersion","appBuild","manufacturer","model","sdk",
         "uiVisible","interactive","bleFeature","awareFeature","wifiDirectFeature","blePermission","wifiPermission","locationPermission",
-        "bluetoothEnabled","wifiEnabled","available","server","wifi","bluetooth","lan","aware","mesh","google","strategy")
+        "bluetoothEnabled","wifiEnabled","available","server","wifi","bluetooth","lan","aware","mesh","google","strategy","advertiseMode")
     @Synchronized fun state(group:String,values:Map<String,Any?>){
         require(group in setOf("bluetooth","identity","environment","settings"))
         states[group]=values.filterKeys{it in stateKeys}.mapNotNull{(key,value)->
             when(value){is Boolean,is Number->key to value;is String->key to value.take(100);else->null}
         }.toMap()
     }
-    @Synchronized fun event(channel:String,stage:String,peer:String="",reason:String="",connection:RadioConnectionDiagnostic?=null,duration:Int=0) {
+    @Synchronized fun event(channel:String,stage:String,peer:String="",reason:String="",connection:RadioConnectionDiagnostic?=null,duration:Int=0,raw:List<Int>?=null) {
         require(channel in setOf("wifi","bluetooth","lan","aware","google","mesh","server","gps","identity","profile"))
         val now=clock()
-        BetaDiagnostics.offer(channel,stage,peer,reason,duration=duration,connection=connection)
+        BetaDiagnostics.offer(channel,stage,peer,reason,duration=duration,connection=connection,raw=raw)
         // Preserve changes immediately, but retain room for rare connection failures.
         if(channel=="gps" || stage in setOf("waiting_identity","waiting_initiator","strategy_wait","certificate_unavailable","certificate_refresh_failed","cache_missing","control_rejected")){
             val key="$channel:${if(channel=="gps")"fix" else stage}:$peer"
