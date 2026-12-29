@@ -1,0 +1,1 @@
+El logotipo 2 es el predeterminado. AppBase permite elegir entre tres logotipos, disponibles sin conexión.

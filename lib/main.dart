@@ -16,6 +16,7 @@ import 'l10n/translation_sync.dart';
 import 'l10n/translation_overlay.dart';
 import 'l10n/framework_localizations.dart';
 import 'branding/crosschapp_wordmark.dart';
+import 'branding/branding_sync.dart';
 import 'map/device_location.dart';
 import 'map/chapter_meetings.dart';
 import 'map/public_chapters.dart';
@@ -51,6 +52,7 @@ class BniApp extends StatefulWidget {
     super.key,
     this.initialLocale,
     this.translationSync,
+    this.brandingSync,
     this.updateService,
     this.settings,
     this.locationService,
@@ -69,6 +71,7 @@ class BniApp extends StatefulWidget {
 
   final Locale? initialLocale;
   final TranslationSync? translationSync;
+  final BrandingSync? brandingSync;
   final AppUpdateService? updateService;
   final AppSettingsStore? settings;
   final DeviceLocationService? locationService;
@@ -90,6 +93,7 @@ class BniApp extends StatefulWidget {
 
 class _BniAppState extends State<BniApp> with WidgetsBindingObserver {
   late final TranslationSync _translations;
+  late final BrandingSync _branding;
   @override
   void initState() {
     super.initState();
@@ -97,6 +101,8 @@ class _BniAppState extends State<BniApp> with WidgetsBindingObserver {
     _translations = widget.translationSync ?? TranslationSync();
     _translations.addListener(_translationsChanged);
     unawaited(_translations.start());
+    _branding = widget.brandingSync ?? BrandingSync();
+    unawaited(_branding.start());
   }
 
   void _translationsChanged() {
@@ -104,13 +110,17 @@ class _BniAppState extends State<BniApp> with WidgetsBindingObserver {
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) =>
-      _translations.foreground(state == AppLifecycleState.resumed);
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _translations.foreground(state == AppLifecycleState.resumed);
+    _branding.foreground(state == AppLifecycleState.resumed);
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _translations.removeListener(_translationsChanged);
     if (widget.translationSync == null) _translations.dispose();
+    if (widget.brandingSync == null) _branding.dispose();
     super.dispose();
   }
 
@@ -127,8 +137,10 @@ class _BniAppState extends State<BniApp> with WidgetsBindingObserver {
         CatalogLocalizationsDelegate(_translations.catalog),
         ...catalogFrameworkDelegates,
       ],
-      builder: (context, child) =>
-          TranslationOverlay(sync: _translations, child: child!),
+      builder: (context, child) => BrandingScope(
+        sync: _branding,
+        child: TranslationOverlay(sync: _translations, child: child!),
+      ),
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
           seedColor: bniRed,
@@ -530,7 +542,7 @@ class _BniHomePageState extends State<BniHomePage> with WidgetsBindingObserver {
                         child: Row(
                           children: [
                             Image.asset(
-                              'assets/branding/crosschapp_mark.png',
+                              BrandingScope.assetOf(context),
                               key: const ValueKey('brandingLogo'),
                               width: 76,
                               height: 52,

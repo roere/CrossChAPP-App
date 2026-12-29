@@ -1,21 +1,26 @@
 # CrossChAPP artwork
 
-The original CrossChAPP mark is the crimson C-shaped communication symbol
-with interlocking conversation bubbles and neutral lowercase `bni` lettering.
-It is the single artwork source for the in-app header, Android launcher,
-iOS app icons and F-Droid catalog icon. The CrossChAPP wordmark is typeset
-beside it by the shared Flutter widget.
+The current default is variant 2: the existing crimson C-shaped communication
+symbol and interlocking bubbles, with the original official BNI wordmark inserted
+in place of the previous lowercase lettering. The BNI wordmark was taken unchanged
+from page 4 of https://www.bnibranding.eu/resources/BNI-Brand-Standards-Manual.pdf,
+proportionally scaled and locally composited following explicit owner approval.
+The original and a separate modified-lettering variant are retained under
+assets/branding/variants/. The AppBase selection can change the in-app header;
+launcher and store icons change through a subsequent application build.
 
-The mark was generated with the built-in image_gen tool on 24 December 2026.
-The project owner explicitly approved this design and mechanical Python/Pillow
-resizing to the required platform pixel sizes. The master has a transparent
-background; iOS and catalog exports receive the required opaque white canvas.
-tools/generate_icons.py packages the same artwork without retouching its design.
+The original CrossChAPP design was generated with the built-in image_gen tool on
+24 December 2026. Variant 3 was edited with the same tool on 28 December 2026.
+The owner approved local mechanical scaling; tools/generate_icons.py packages
+the selected master at Android, iOS and catalog sizes. No old tree, crown or
+chapter logo is included. The separate CrossChAPP wordmark remains typeset.
 
-Master: assets/branding/crosschapp_mark.png. It is distributed under Apache-2.0
-to the extent copyright applies. No third-party tree, crown or chapter logo
-image is included. BNI is referenced as the intended member network; this
-does not grant trademark rights or assert official endorsement.
+The original CrossChAPP artwork is Apache-2.0 to the extent copyright applies.
+The official BNI wordmark is third-party branding and is not relicensed by the
+Apache license on the application code. References to BNI grant no trademark
+rights and do not assert official endorsement.
+
+The following historical prompt documents variant 1, which remains available:
 
 Generation prompt:
 

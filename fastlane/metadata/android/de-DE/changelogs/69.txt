@@ -1,0 +1,1 @@
+Logo 2 als Standard und zentrale Logoauswahl aus AppBase. Alle drei Logos bleiben auch offline verfügbar.

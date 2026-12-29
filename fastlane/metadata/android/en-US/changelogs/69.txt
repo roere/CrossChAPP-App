@@ -1,0 +1,1 @@
+Logo 2 is the default. AppBase can select between three logos, all available offline.

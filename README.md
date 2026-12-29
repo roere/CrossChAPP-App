@@ -10,11 +10,6 @@ The maintainer closed the request on 25 December 2026 because the app does not y
 
 Connection failures use fixed reason codes and bounded state snapshots, including attempt IDs available before authentication. [Connection diagnostics](docs/connection-diagnostics.md) describes the metadata and limits.
 
-Beta diagnostics also provide bounded raw radio, location-listener and power-state
-readings for central analysis. The app batches raw events without calculating usage
-statistics, respects server retry delays and supports an explicit operator quota
-reset without deleting pending reports. No extra Android permissions are required.
-
 CrossChAPP displays BNI chapter meetings on an OpenStreetMap map and lets
 authorized members find and exchange released contact profiles with nearby
 members. Meeting filters combine weekday, early/late time and online format.

@@ -41,7 +41,11 @@ downloaded or packaged in that build. The regular Cloud build remains separate.
 Map data: OpenStreetMap contributors, ODbL 1.0; displayed map tiles retain their
 visible attribution. This does not relicense the map tiles or logos as code.
 The previous BNI / Königsforst tree/crown/chapter artwork is not included.
-The new CrossChAPP communication mark is original generated artwork; see
-docs/BRANDING.md. Third-party BNI trademark rights are not granted by Apache-2.0.
+The original CrossChAPP communication mark is generated artwork. The current
+variant 2 adds the unmodified official BNI wordmark from the BNI Brand Standards
+Manual, page 4: https://www.bnibranding.eu/resources/BNI-Brand-Standards-Manual.pdf .
+That third-party wordmark is not relicensed by the app's Apache-2.0 code license.
+See docs/BRANDING.md for the retained variants and their provenance.
+Third-party BNI trademark rights are not granted by Apache-2.0.
 
 qr 4.0.1 (BSD-3-Clause, the Dart QR project authors) encodes the offline contact QR code. Its exact package license is included in LICENSES/dependencies/qr.txt.
