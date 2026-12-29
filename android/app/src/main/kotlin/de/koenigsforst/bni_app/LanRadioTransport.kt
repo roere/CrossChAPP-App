@@ -50,6 +50,7 @@ internal class LanRadioTransport(private val context:Context,private val exchang
         val current=network?:return;val active=links?:return;val run=generation
         if(now<(retryAt[id]?:0) || connecting.putIfAbsent(id,run)!=null)return;retryAt[id]=now+exchange.retryMillis("lan",id)
         Thread({
+            try {
             val started=android.os.SystemClock.elapsedRealtime()
             var phase=0;var addressCount=0;var attempts=0;var failure:Exception?=null
             try {
@@ -69,7 +70,6 @@ internal class LanRadioTransport(private val context:Context,private val exchang
                 }
                 if(attached)return@Thread
             }catch(error:Exception){failure=error}
-            finally{connecting.remove(id,run)}
             if(run==generation){
                 exchange.attemptFailed("lan",id)
                 retryAt[id]=android.os.SystemClock.elapsedRealtime()+exchange.retryMillis("lan",id)
@@ -79,6 +79,7 @@ internal class LanRadioTransport(private val context:Context,private val exchang
                     duration=(android.os.SystemClock.elapsedRealtime()-started).coerceIn(0,120000).toInt(),
                     raw=LanConnectionDiagnostic.raw(phase,failure,addressCount,attempts,errno))
             }
+            }finally{connecting.remove(id,run)}
         },"crosschapp-lan-connect").start()
     }
     private fun stop(intentional:Boolean=false){generation++;discovery?.close();discovery=null;runCatching{server?.close()};server=null;if(intentional)links?.close() else links?.lost();links=null;known.clear();retryAt.clear();connecting.clear();network=null;address=null}
