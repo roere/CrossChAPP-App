@@ -293,7 +293,7 @@
         0
       ],
       "maximum": [
-        12,
+        14,
         1
       ]
     },
@@ -505,6 +505,29 @@
       "maximum": [
         6
       ]
+    },
+    "connection_failed": {
+      "fields": [
+        "socketPhase",
+        "socketError",
+        "socketErrno",
+        "addressCount",
+        "addressAttempts"
+      ],
+      "minimum": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "maximum": [
+        3,
+        12,
+        4095,
+        100,
+        100
+      ]
     }
   },
   "rawStateEvents": [
@@ -532,7 +555,9 @@
       "location_off",
       "paused",
       "error",
-      "other"
+      "other",
+      "waiting_for_network",
+      "unavailable"
     ],
     "searchStrategy": [
       "automatic",
@@ -596,6 +621,27 @@
       "queue_overflow",
       "logging_disabled",
       "storage_failure"
+    ],
+    "socketPhase": [
+      "resolve",
+      "socket_create",
+      "socket_connect",
+      "attach"
+    ],
+    "socketError": [
+      "unknown",
+      "no_addresses",
+      "socket_timeout",
+      "connect_failed",
+      "no_route",
+      "socket_error",
+      "unknown_host",
+      "security",
+      "invalid_state",
+      "invalid_argument",
+      "io",
+      "interrupted",
+      "other"
     ]
   }
 }

@@ -1,7 +1,7 @@
 name: bni_app
 description: "CrossChAPP mit OpenStreetMap für Android."
 publish_to: 'none'
-version: 0.1.68+69
+version: 0.1.69+70
 
 environment:
   sdk: ^3.14.3

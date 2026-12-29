@@ -1,0 +1,1 @@
+LAN-Verbindungsfehler werden genauer diagnostiziert. Fehlendes WLAN und nicht verfügbares Wi-Fi Aware bleiben unterscheidbar. Bestehende Suchstrategie und Uploadgrenzen bleiben erhalten.

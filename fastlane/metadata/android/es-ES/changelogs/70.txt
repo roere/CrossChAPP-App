@@ -1,0 +1,1 @@
+Diagnóstico más preciso de fallos de conexión LAN. Se distingue entre la falta de red Wi-Fi y Wi-Fi Aware no disponible. Se mantienen la estrategia de búsqueda y los límites de envío.

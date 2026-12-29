@@ -142,7 +142,7 @@ class MemberSearchService : Service(), LocationListener {
         for((channel,status)in mapOf("bluetooth" to MemberSearchRuntime.bluetoothStatus,"wifi" to MemberSearchRuntime.wifiStatus,
             "lan" to MemberSearchRuntime.lanStatus,"aware" to MemberSearchRuntime.awareStatus,"google" to MemberSearchRuntime.googleStatus,
             "mesh" to MemberSearchRuntime.meshStatus,"server" to if(MemberSearchRuntime.serverRunning)"running"else"off")){
-            val code=listOf("unknown","off","starting","running","permission","disabled","unsupported","retry","waiting","location_off","paused","error").indexOf(status).takeIf{it>=0}?:12
+            val code=BetaRawWire.radioStateCode(status)
             BetaDiagnostics.raw(channel,"radio_state",listOf(code,strategy))
         }
         notifyLocalPeople()

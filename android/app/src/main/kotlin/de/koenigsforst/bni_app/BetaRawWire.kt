@@ -2,9 +2,13 @@ package de.koenigsforst.bni_app
 
 /** Fixed raw readings only. Definitions match the shared V4 schema. */
 internal object BetaRawWire {
+    val radioStates=listOf("unknown","off","starting","running","permission","disabled","unsupported","retry",
+        "waiting","location_off","paused","error","other","waiting_for_network","unavailable")
+    fun radioStateCode(status:String):Int = radioStates.indexOf(status).takeIf{it>=0}?:12
     val bounds = mapOf(
+        "connection_failed" to listOf(0..3,0..12,0..4095,0..100,0..100),
         "power_sample" to listOf(-1..100,-1..5,-1..15,-1..1,-1..1,-1..1),
-        "radio_state" to listOf(0..12,0..1),
+        "radio_state" to listOf(0..14,0..1),
         "scan_state" to listOf(0..1,0..1,0..2,0..1,0..12),
         "advertising_state" to listOf(0..1,-1..2,-1..3,0..12),
         "scan_failed" to listOf(0..2147483647),

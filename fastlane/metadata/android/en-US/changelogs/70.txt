@@ -1,0 +1,1 @@
+More precise LAN connection failure diagnostics. Missing Wi-Fi and unavailable Wi-Fi Aware remain distinguishable. Existing discovery strategy and upload limits are preserved.
