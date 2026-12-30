@@ -23,16 +23,21 @@ internal object BetaRawWire {
         "coverage_stopped" to listOf(0..12),
         "recording_gap" to listOf(0..6)
     )
-    val states = setOf("power_sample","radio_state","scan_state","advertising_state","location_listener","service_state","coverage_started","coverage_stopped","recording_gap")
-    fun valid(stage:String,values:List<Int>):Boolean {
-        val limits=bounds[stage]?:return false
-        return values.size==limits.size && values.indices.all{values[it] in limits[it]}
+    private val extended = mapOf(
+        "upload_rejected" to listOf(0L..599L,0L..8L,1L..5L,1L..80L,1L..3584L),
+        "endpoint_refreshed" to listOf(0L..1L,0L..1L,0L..100L,0L..120000L),
+        "app_usage_sample" to listOf(0L..3L,-1L..9007199254740991L,-1L..9007199254740991L,-1L..9007199254740991L,-1L..9007199254740991L,-1L..9007199254740991L,-1L..9007199254740991L,-1L..9007199254740991L,-1L..9007199254740991L,-1L..9007199254740991L,-1L..9007199254740991L,-1L..9007199254740991L)
+    )
+    val states = setOf("app_usage_sample","power_sample","radio_state","scan_state","advertising_state","location_listener","service_state","coverage_started","coverage_stopped","recording_gap")
+    fun valid(stage:String,values:List<Number>):Boolean {
+        val limits=extended[stage]?:bounds[stage]?.map{it.first.toLong()..it.last.toLong()}?:return false
+        return values.size==limits.size && values.indices.all{(values[it] is Int || values[it] is Long) && values[it].toLong() in limits[it]}
     }
-    fun signature(stage:String,values:List<Int>):List<Int> = when(stage){
-        "scan_state"->values.take(4)
-        "advertising_state"->values.take(3)
-        "location_listener"->values.filterIndexed{i,_->i!=3}
-        "service_state"->values.take(1)
-        else->values
+    fun signature(stage:String,values:List<Number>):List<Long> = when(stage){
+        "scan_state"->values.take(4).map{it.toLong()}
+        "advertising_state"->values.take(3).map{it.toLong()}
+        "location_listener"->values.filterIndexed{i,_->i!=3}.map{it.toLong()}
+        "service_state"->values.take(1).map{it.toLong()}
+        else->values.map{it.toLong()}
     }
 }

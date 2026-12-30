@@ -32,7 +32,7 @@ internal object BetaDiagnostics {
     @Volatile private var enabledChannels=0
     @Volatile private var fingerprint:String?=null
     private var reconciled:String?=null
-    private data class Event(val time:Long,val channel:Int,val stage:Int,val reason:Int,val trace:String,val operation:Int,val duration:Int,val sequence:Int,val flags:Int,val channels:Int,val connection:RadioConnectionDiagnostic?,val raw:List<Int>?)
+    private data class Event(val time:Long,val channel:Int,val stage:Int,val reason:Int,val trace:String,val operation:Int,val duration:Int,val sequence:Int,val flags:Int,val channels:Int,val connection:RadioConnectionDiagnostic?,val raw:List<Long>?)
     private val traces=BetaDiagnosticTraces()
     private val events=ArrayDeque<Event>()
     private val cooldown=linkedMapOf<String,Long>()
@@ -41,7 +41,7 @@ internal object BetaDiagnostics {
     private var pendingKind="sample"
     private var sampleCount=0
     private var pending=false
-    private val rawStates=linkedMapOf<String,List<Int>>()
+    private val rawStates=linkedMapOf<String,List<Long>>()
     private data class PendingRaw(val wall:Long,val run:String,val event:Event)
     private val pendingRaw=ArrayDeque<PendingRaw>()
     private var rawWriteScheduled=false
@@ -92,7 +92,7 @@ internal object BetaDiagnostics {
     }
     fun trace(channel:String,alias:String,peer:String,id:String){synchronized(lock){if(enabled)traces.connect(channel,alias,peer,id)}}
     fun operation(channel:String,peer:String,operation:Int){synchronized(lock){traces.operation(channel,peer,operation)}}
-    fun raw(channel:String,stage:String,values:List<Int>,peer:String=""){
+    fun raw(channel:String,stage:String,values:List<Number>,peer:String=""){
         if(!enabled||!BetaRawWire.valid(stage,values))return
         if(stage in BetaRawWire.states)synchronized(lock){
             val key="$channel:$stage";val signature=BetaRawWire.signature(stage,values)
@@ -101,7 +101,7 @@ internal object BetaDiagnostics {
         }
         offer(channel,stage,peer,traceId=if(stage=="signal_observed")""else null,raw=values)
     }
-    fun offer(channel:String,stage:String,peer:String="",reason:String="",operation:Int?=null,duration:Int=0,traceId:String?=null,connection:RadioConnectionDiagnostic?=null,raw:List<Int>?=null){
+    fun offer(channel:String,stage:String,peer:String="",reason:String="",operation:Int?=null,duration:Int=0,traceId:String?=null,connection:RadioConnectionDiagnostic?=null,raw:List<Number>?=null){
         if(!enabled)return
         if(raw!=null&&!BetaRawWire.valid(stage,raw))return
         val c=BetaDiagnosticWire.channels.indexOf(channel);val s=BetaDiagnosticWire.events.indexOf(stage);if(c<0||s<0)return
@@ -110,7 +110,7 @@ internal object BetaDiagnostics {
         synchronized(lock){
             if(!enabled||run!=fingerprint)return
             val trace=if(traceId==null)traces.find(channel,peer)else if(traceId.isEmpty())null else traces.byId(traceId)?:BetaDiagnosticTraces.Trace(traceId);if(events.size>=300)events.removeFirst()
-            val event=Event(now,c,s,BetaDiagnosticWire.reason(reason),trace?.id?:"",operation?:trace?.operation?:0,duration.coerceIn(0,120000),++sequence,flags,channels,connection,raw?.toList())
+            val event=Event(now,c,s,BetaDiagnosticWire.reason(reason),trace?.id?:"",operation?:trace?.operation?:0,duration.coerceIn(0,120000),++sequence,flags,channels,connection,raw?.map{it.toLong()})
             events.addLast(event)
             if(raw!=null&&stage in BetaRawWire.states){
                 if(pendingRaw.size>=BetaRawJournal.CAPACITY){pendingRaw.removeFirst();pendingRawGap=true}
@@ -189,10 +189,10 @@ internal object BetaDiagnostics {
         }
     }
     fun flushRaw(){io.execute{runCatching{drainRawPending()}}}
-    private fun rawRecord(stage:String,values:List<Int>):JSONArray {
+    private fun rawRecord(stage:String,values:List<Number>):JSONArray {
         val app=requireNotNull(context);val flags=environmentFlags(app);val channels=enabledChannels
         val event=synchronized(lock){Event(SystemClock.elapsedRealtime(),BetaDiagnosticWire.channels.indexOf("device"),
-            BetaDiagnosticWire.events.indexOf(stage),0,"",0,0,++sequence,flags,channels,null,values.toList())}
+            BetaDiagnosticWire.events.indexOf(stage),0,"",0,0,++sequence,flags,channels,null,values.map{it.toLong()})}
         return BetaRawJournal.record(System.currentTimeMillis(),runId,environment(flags,channels),wire(event,event.time,emptyList()))
     }
     private fun powerValues(app:Context):List<Int> {
@@ -210,14 +210,14 @@ internal object BetaDiagnostics {
         if(force)offer("device","power_sample",raw=values)else raw("device","power_sample",values)
     }
     private fun report(state:JSONObject,run:String,now:Long,trigger:String,env:JSONObject,rows:JSONArray,traces:List<String> = emptyList())=
-        JSONObject().put("schema_version",4).put("id",java.util.UUID.randomUUID().toString().replace("-",""))
+        JSONObject().put("schema_version",5).put("id",java.util.UUID.randomUUID().toString().replace("-",""))
             .put("device",state.getString("device")).put("run",run).put("captured_ms",now).put("trigger",trigger)
             .put("environment",env).put("traces",JSONArray(traces)).put("events",rows)
     /** Existing periodic/upload work drains the raw journal; transitions never start a request. */
     private fun flushRawState(app:Context,key:String){
         drainRawPending()
         withState(app,key){saved->
-            if(saved.optInt("wireVersion",3)<4)return@withState
+            if(saved.optInt("wireVersion",3)<5)return@withState
             val now=System.currentTimeMillis()
             if(!BetaUploadPolicy.canFlushState(saved,now))return@withState
             val power=rawRecord("power_sample",powerValues(app))
@@ -276,7 +276,14 @@ internal object BetaDiagnostics {
             connection.requestMethod=if(body==null)"GET"else"POST";connection.setRequestProperty("Authorization","Bearer ${session.token}");connection.setRequestProperty("Accept","application/json");connection.setRequestProperty("Cache-Control","no-store")
             if(body!=null){val bytes=body.toString().toByteArray(Charsets.UTF_8);require(bytes.size<=BetaDiagnosticWire.MAX_BYTES);connection.doOutput=true;connection.setRequestProperty("Content-Type","application/json");connection.setFixedLengthStreamingMode(bytes.size);check(current(context,session));connection.outputStream.use{it.write(bytes)}}
             val status=connection.responseCode
-            if(status!=200)throw BetaUploadFailure(status,BetaUploadPolicy.retryAfterMillis(connection.getHeaderField("Retry-After"),System.currentTimeMillis()))
+            if(status!=200){
+                val code=runCatching{connection.errorStream?.use{input->
+                    val out=java.io.ByteArrayOutputStream();val buffer=ByteArray(256)
+                    while(out.size()<=1024){val n=input.read(buffer,0,minOf(buffer.size,1025-out.size()));if(n<0)break;out.write(buffer,0,n)}
+                    if(out.size()>1024)0 else BetaUploadError.code(JSONObject(out.toString("UTF-8")))
+                }?:0}.getOrDefault(0)
+                throw BetaUploadFailure(status,BetaUploadPolicy.retryAfterMillis(connection.getHeaderField("Retry-After"),System.currentTimeMillis()),code)
+            }
             check(connection.contentType?.substringBefore(';')?.trim()=="application/json");check(connection.getHeaderField("Cache-Control")?.lowercase()?.contains("no-store")==true)
             val output=java.io.ByteArrayOutputStream();val started=SystemClock.elapsedRealtime();connection.inputStream.use{input->val buffer=ByteArray(1024);while(true){val n=input.read(buffer);if(n<0)break;require(output.size()+n<=8192&&SystemClock.elapsedRealtime()-started<=10000);output.write(buffer,0,n)}};val bytes=output.toByteArray();check(current(context,session));return JSONObject(String(bytes,Charsets.UTF_8)).also{require(it.opt("ok")==true&&it.opt("schema_version")==1)}
         }finally{connection.disconnect()}
@@ -316,7 +323,7 @@ internal object BetaDiagnostics {
             require(config.opt("enabled")is Boolean)
             for((key,value)in mapOf("cooldown_seconds" to 600,"daily_reports" to 20,"maximum_report_bytes" to 3584,"maximum_events" to 80,"queue_days" to 7,"retention_days" to 14,"success_every" to 20))require(config.opt(key)==value)
             val versions=config.optJSONArray("supported_schema_versions")
-            val version=if(versions!=null&&(0 until versions.length()).any{versions.optInt(it)==4})4 else 3
+            val version=if(versions!=null&&(0 until versions.length()).any{versions.optInt(it)==5})5 else if(versions!=null&&(0 until versions.length()).any{versions.optInt(it)==4})4 else 3
             val epoch=if(config.has("quota_reset_ms")){
                 val value=config.opt("quota_reset_ms");require(value is Int||value is Long)
                 (value as Number).toLong().also{require(it in 0..4102444800000L)}
@@ -340,6 +347,7 @@ internal object BetaDiagnostics {
         if(!saved.optBoolean("serverEnabled",true))return true
         saved=state();deferredUntil=saved.optLong("uploadNotBefore")
         if(deferredUntil>System.currentTimeMillis()){schedule(context,deferredUntil);return true}
+        if(saved.optInt("wireVersion",3)>=5)AppUsageDiagnostics.sample(context)?.let{raw("device","app_usage_sample",it)}
         flushRawState(context,session.account+":"+session.fingerprint)
         repeat(4){
             if(!current(context,session))return true;saved=state();val queue=saved.getJSONArray("queue");if(queue.length()==0)return true
@@ -354,7 +362,11 @@ internal object BetaDiagnostics {
                     synchronized(MemberVault.accessLock){
                         if(!current(context,session))return true
                         val updated=state();BetaDiagnosticQueue.discard(updated,report.getString("id"))
-                        if(enabled)BetaRawJournal.markGap(updated,3,rawRecord("recording_gap",listOf(3)))
+                        if(enabled){
+                            BetaRawJournal.markGap(updated,3,rawRecord("recording_gap",listOf(3)))
+                            val rejection=listOf(failure.status,failure.errorCode,report.getInt("schema_version"),report.getJSONArray("events").length(),report.toString().toByteArray(Charsets.UTF_8).size)
+                            BetaRawJournal.append(updated,rawRecord("upload_rejected",rejection),System.currentTimeMillis()){rawRecord("recording_gap",listOf(it))}
+                        }
                         MemberVault(context).writeDocument(DOCUMENT,updated.toString())
                     }
                     return@repeat

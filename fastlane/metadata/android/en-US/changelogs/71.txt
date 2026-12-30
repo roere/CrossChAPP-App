@@ -1,0 +1,1 @@
+LAN connections refresh stale service endpoints. Beta diagnostics record upload rejection reasons and available Android app resource counters.

@@ -16,6 +16,7 @@ internal class LanRadioTransport(private val context:Context,private val exchang
     private var discovery:LocalNsdDiscovery?=null
     private var links:SocketRadioLinks?=null
     private val known=ConcurrentHashMap<String,NsdServiceInfo>()
+    private val refreshRequired=ConcurrentHashMap<String,NsdServiceInfo>()
     private val retryAt=ConcurrentHashMap<String,Long>()
     private val connecting=ConcurrentHashMap<String,Int>()
     @Volatile private var generation=0
@@ -33,8 +34,8 @@ internal class LanRadioTransport(private val context:Context,private val exchang
                 RadioDiagnostics.event("lan","listener_ready")
                 val active=SocketRadioLinks("lan",ownId,exchange);links=active;val run=generation
                 MemberSearchRuntime.lanStatus="starting"
-                discovery=LocalNsdDiscovery(context,ownId,listener.localPort,{id,info->if(known.size<100 || known.containsKey(id)){known[id]=info;connect(id,info)}},
-                    {id->known.remove(id);retryAt.remove(id)}, {MemberSearchRuntime.lanStatus=it})
+                discovery=LocalNsdDiscovery(context,ownId,listener.localPort,{id,info->if(known.size<100 || known.containsKey(id)){known[id]=info;refreshRequired.remove(id);connect(id,info)}},
+                    {id->known.remove(id);refreshRequired.remove(id);retryAt.remove(id)}, {MemberSearchRuntime.lanStatus=it})
                 Thread({
                     while(run==generation && !listener.isClosed)try {active.attach(listener.accept(),false,null)}catch(_:SocketTimeoutException){}catch(_:Exception){break}
                 },"crosschapp-lan-server").start()
@@ -48,6 +49,10 @@ internal class LanRadioTransport(private val context:Context,private val exchang
         if(ownId>=id || exchange.credentials==null || exchange.inProgress("lan",id) || !exchange.wants("lan",id))return
         val now=android.os.SystemClock.elapsedRealtime()
         val current=network?:return;val active=links?:return;val run=generation
+        if(refreshRequired[id]===info){
+            if(now>=(retryAt[id]?:0)){retryAt[id]=now+exchange.retryMillis("lan",id);discovery?.refresh(id,info)}
+            return
+        }
         if(now<(retryAt[id]?:0) || connecting.putIfAbsent(id,run)!=null)return;retryAt[id]=now+exchange.retryMillis("lan",id)
         Thread({
             try {
@@ -71,6 +76,7 @@ internal class LanRadioTransport(private val context:Context,private val exchang
                 if(attached)return@Thread
             }catch(error:Exception){failure=error}
             if(run==generation){
+                if(LanConnectionDiagnostic.needsFreshEndpoint(phase,failure) && known[id]===info)refreshRequired[id]=info
                 exchange.attemptFailed("lan",id)
                 retryAt[id]=android.os.SystemClock.elapsedRealtime()+exchange.retryMillis("lan",id)
                 val errno=generateSequence<Throwable>(failure){it.cause}.take(5)
@@ -82,6 +88,6 @@ internal class LanRadioTransport(private val context:Context,private val exchang
             }finally{connecting.remove(id,run)}
         },"crosschapp-lan-connect").start()
     }
-    private fun stop(intentional:Boolean=false){generation++;discovery?.close();discovery=null;runCatching{server?.close()};server=null;if(intentional)links?.close() else links?.lost();links=null;known.clear();retryAt.clear();connecting.clear();network=null;address=null}
+    private fun stop(intentional:Boolean=false){generation++;discovery?.close();discovery=null;runCatching{server?.close()};server=null;if(intentional)links?.close() else links?.lost();links=null;known.clear();refreshRequired.clear();retryAt.clear();connecting.clear();network=null;address=null}
     override fun close(){stop(true);MemberSearchRuntime.lanStatus="off"}
 }

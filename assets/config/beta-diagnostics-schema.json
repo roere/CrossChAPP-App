@@ -95,7 +95,10 @@
     "retry_decision",
     "coverage_started",
     "coverage_stopped",
-    "recording_gap"
+    "recording_gap",
+    "upload_rejected",
+    "endpoint_refreshed",
+    "app_usage_sample"
   ],
   "reasons": [
     "none",
@@ -171,7 +174,8 @@
     1,
     2,
     3,
-    4
+    4,
+    5
   ],
   "eventFieldsV2": [
     "relative_ms",
@@ -528,6 +532,93 @@
         100,
         100
       ]
+    },
+    "upload_rejected": {
+      "fields": [
+        "httpStatus",
+        "uploadErrorCode",
+        "reportSchema",
+        "reportEvents",
+        "reportBytes"
+      ],
+      "minimum": [
+        0,
+        0,
+        1,
+        1,
+        1
+      ],
+      "maximum": [
+        599,
+        8,
+        5,
+        80,
+        3584
+      ]
+    },
+    "endpoint_refreshed": {
+      "fields": [
+        "portChanged",
+        "addressChanged",
+        "addressCount",
+        "resolveDurationMs"
+      ],
+      "minimum": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "maximum": [
+        1,
+        1,
+        100,
+        120000
+      ]
+    },
+    "app_usage_sample": {
+      "fields": [
+        "uidStatsStatus",
+        "elapsedRealtimeMs",
+        "processCpuMs",
+        "uidBatteryRealtimeMs",
+        "uidBatteryUptimeMs",
+        "uidCpuUserMs",
+        "uidCpuSystemMs",
+        "uidWifiRunningMs",
+        "uidWifiScanMs",
+        "uidBluetoothPowerMaMs",
+        "uidWifiPowerMaMs",
+        "uidMobilePowerMaMs"
+      ],
+      "minimum": [
+        0,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "maximum": [
+        3,
+        9007199254740991,
+        9007199254740991,
+        9007199254740991,
+        9007199254740991,
+        9007199254740991,
+        9007199254740991,
+        9007199254740991,
+        9007199254740991,
+        9007199254740991,
+        9007199254740991,
+        9007199254740991
+      ]
     }
   },
   "rawStateEvents": [
@@ -642,6 +733,23 @@
       "io",
       "interrupted",
       "other"
+    ],
+    "uploadErrorCode": [
+      "unknown",
+      "app_invalid_parameters",
+      "app_request_too_large",
+      "app_invalid_json",
+      "app_unsupported_media_type",
+      "client_log_conflict",
+      "diagnostic_schema",
+      "diagnostic_raw",
+      "diagnostic_context"
+    ],
+    "uidStatsStatus": [
+      "available",
+      "service_unavailable",
+      "permission_denied",
+      "read_failed"
     ]
   }
 }

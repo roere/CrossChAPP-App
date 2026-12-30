@@ -1,0 +1,1 @@
+Las conexiones LAN actualizan los servicios obsoletos. El diagnóstico beta registra rechazos de envío y contadores de recursos de la aplicación disponibles en Android.

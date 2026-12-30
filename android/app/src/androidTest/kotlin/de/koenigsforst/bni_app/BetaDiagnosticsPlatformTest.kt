@@ -74,7 +74,7 @@ class BetaDiagnosticsPlatformTest {
  }
  private fun config(epoch:Long):JSONObject {
   val limits=JSONObject(context.assets.open("flutter_assets/assets/config/beta-diagnostics-schema.json").bufferedReader().use{it.readText()}).getJSONObject("limits")
-  val response=JSONObject().put("ok",true).put("schema_version",1).put("enabled",true).put("quota_reset_ms",epoch).put("supported_schema_versions",JSONArray(listOf(1,2,3,4)))
+  val response=JSONObject().put("ok",true).put("schema_version",1).put("enabled",true).put("quota_reset_ms",epoch).put("supported_schema_versions",JSONArray(listOf(1,2,3,4,5)))
   for(key in limits.keys())response.put(key,limits.get(key))
   return response
  }
@@ -90,7 +90,7 @@ class BetaDiagnosticsPlatformTest {
    if(path=="diagnostics-config"){configurations++;config(epoch)}else{
     val value=requireNotNull(body)
     if(value.getString("id")==old.getString("id")){assertEquals(frozen,value.toString());originalSent=true}
-    if(value.getInt("schema_version")==4)rawSent=true
+    if(value.getInt("schema_version")==5)rawSent=true
     JSONObject().put("ok",true).put("schema_version",1).put("accepted",true).put("id",value.getString("id"))
    }
   })
@@ -112,18 +112,20 @@ class BetaDiagnosticsPlatformTest {
   state.getJSONArray("queue").put(rejected).put(accepted);vault().writeDocument("beta-diagnostics.bin",state.toString());var requests=0
   assertTrue(BetaDiagnostics.upload(context){_,_,body->
    requests++;val value=requireNotNull(body)
-   if(value.getString("id")==rejected.getString("id"))throw BetaUploadFailure(422,null)
+   if(value.getString("id")==rejected.getString("id"))throw BetaUploadFailure(422,null,7)
    JSONObject().put("ok",true).put("schema_version",1).put("accepted",true).put("id",value.getString("id"))
   })
   val saved=stored();assertEquals(2,requests);assertEquals(0,saved.getJSONArray("queue").length())
   assertFalse(BetaDiagnosticQueue.confirmed(saved,rejected,1));assertTrue(BetaDiagnosticQueue.confirmed(saved,accepted,2))
   assertTrue(saved.getJSONObject("rawGaps").has("3"))
+  val raw=saved.getJSONArray("rawJournal");val rejection=(0 until raw.length()).map{raw.getJSONArray(it).getJSONArray(3)}.first{it.getInt(2)==BetaDiagnosticWire.events.indexOf("upload_rejected")}
+  assertEquals(422,rejection.getJSONArray(11).getInt(0));assertEquals(7,rejection.getJSONArray(11).getInt(1))
  }
- @Test fun typedRawTransitionsAndPowerReadingsAreEncryptedAndUploadedInBoundedV4(){
-  val state=seed().put("wireVersion",4);vault().writeDocument("beta-diagnostics.bin",state.toString())
+ @Test fun typedRawTransitionsAndPowerReadingsAreEncryptedAndUploadedInBoundedV5(){
+  val state=seed().put("wireVersion",5);vault().writeDocument("beta-diagnostics.bin",state.toString())
   BetaDiagnostics.reconcile(context,true)
   val reading=listOf(1,1,2,0,1);BetaDiagnostics.raw("bluetooth","scan_state",reading)
-  BetaDiagnostics.samplePower(true);BetaDiagnostics.flushRaw()
+  BetaDiagnostics.samplePower(true);BetaDiagnostics.raw("device","app_usage_sample",AppUsageDiagnostics.read(context));BetaDiagnostics.flushRaw()
   val deadline=android.os.SystemClock.elapsedRealtime()+5000
   fun hasRaw():Boolean=runCatching{stored().optJSONArray("rawJournal")?.let{rows->(0 until rows.length()).any{
    rows.getJSONArray(it).getJSONArray(3).getInt(2)==BetaDiagnosticWire.events.indexOf("scan_state")
@@ -133,7 +135,7 @@ class BetaDiagnosticsPlatformTest {
   val encrypted=File(context.noBackupFilesDir,"members-v1/beta-diagnostics.bin").readBytes().toString(Charsets.UTF_8)
   assertFalse(encrypted.contains("rawJournal"));assertFalse(encrypted.contains(account));var seen=false;var power=false
   assertTrue(BetaDiagnostics.upload(context){_,path,body->
-   assertEquals("diagnostics",path);val value=requireNotNull(body);assertEquals(4,value.getInt("schema_version"))
+   assertEquals("diagnostics",path);val value=requireNotNull(body);assertEquals(5,value.getInt("schema_version"))
    assertTrue(value.toString().toByteArray(Charsets.UTF_8).size<=3584);val rows=value.getJSONArray("events");assertTrue(rows.length()<=80)
    for(i in 0 until rows.length()){
     val row=rows.getJSONArray(i);assertEquals(12,row.length())
@@ -146,6 +148,11 @@ class BetaDiagnosticsPlatformTest {
    JSONObject().put("ok",true).put("schema_version",1).put("accepted",true).put("id",value.getString("id"))
   })
   assertTrue(seen);assertTrue(power)
+ }
+ @Test fun ownUidCountersAreBoundedWithoutAdditionalPermissions(){
+  val values=AppUsageDiagnostics.read(context);assertEquals(12,values.size)
+  assertTrue(BetaRawWire.valid("app_usage_sample",values));assertTrue(values[1]>=0);assertTrue(values[2]>=0)
+  assertEquals(android.content.pm.PackageManager.PERMISSION_DENIED,context.checkSelfPermission("android.permission.BATTERY_STATS"))
  }
  @Test fun concurrentWorkersNeverTransmitTheSamePendingReportTwice(){
   val state=seed();state.getJSONArray("queue").put(report("f".repeat(32)));vault().writeDocument("beta-diagnostics.bin",state.toString())

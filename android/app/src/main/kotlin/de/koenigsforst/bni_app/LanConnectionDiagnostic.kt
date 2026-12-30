@@ -24,6 +24,8 @@ internal object LanConnectionDiagnostic {
         error!=null -> 12
         else -> 0
     }
+    fun needsFreshEndpoint(phase:Int,error:Exception?):Boolean = phase==2 &&
+        (error is ConnectException || error is NoRouteToHostException || error is SocketTimeoutException || error is SocketException)
     fun reason(error:Exception?):String = when(error) {
         is SecurityException -> "SecurityException"
         is IllegalStateException -> "IllegalStateException"

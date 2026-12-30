@@ -8,7 +8,7 @@ import org.json.JSONObject
 
 /** Protocol scheduling and quota accounting, never local usage statistics. */
 internal object BetaUploadPolicy {
-    const val CONFIG_VERSION=4
+    const val CONFIG_VERSION=5
     const val STATE_REPORTS=4
     const val MAX_DEFER_MS=7*86400000L
     fun retryAfterMillis(value:String?,now:Long):Long? {
@@ -54,4 +54,4 @@ internal object BetaUploadPolicy {
 }
 
 /** Only status and prescribed delay survive; no response body or exception text. */
-internal class BetaUploadFailure(val status:Int,val retryAfterMillis:Long?):java.io.IOException()
+internal class BetaUploadFailure(val status:Int,val retryAfterMillis:Long?,val errorCode:Int=0):java.io.IOException()

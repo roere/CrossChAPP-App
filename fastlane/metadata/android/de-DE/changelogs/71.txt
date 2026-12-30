@@ -1,0 +1,1 @@
+LAN-Verbindungen erneuern veraltete Dienstadressen. Betatest protokolliert Upload-Ablehnungen und verfügbare Android-Messwerte zur App-Auslastung.
