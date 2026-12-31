@@ -7,6 +7,27 @@ connection start, successful authentication and the first failure of a stream.
 They use the existing bounded beta-test uploads and central AppBase log storage.
 Exception messages, stack traces and packet contents are not part of this snapshot.
 
+From 0.1.67, fixed numeric raw fields also describe radio/listener/service state
+changes, requested location intervals, fix age and accuracy, acceptance decisions,
+original Android scan/advertisement error codes, first matching BLE signal strength,
+and retry decisions. Power snapshots contain the operating system's battery
+percentage, charging/plug state, power-save/idle state and battery-optimization
+exemption. These are device-wide readings, not an app-specific energy measurement.
+Coordinates, radio addresses, speed, contact fields and free-form error messages
+are excluded. The app does not calculate usage statistics; analysis is central.
+
+Raw state transitions use the existing encrypted diagnostic vault, bounded to
+256 events and seven days, with explicit gap markers. Local writes batch raw
+events for five seconds and do not start a network request per event. The existing
+six-hour worker and ordinary upload opportunities send these records. Four of the
+normal twenty daily reports are reserved for state records, with sixteen for
+failure/success samples. Each report remains bounded to 80 events / 3,584 bytes.
+An explicit operator quota reset grants a fresh budget and is consumed once by
+compatible clients, preserving queued reports and the diagnostic pseudonym.
+Prescribed server retry delays survive process restarts. Opt-out cancels delayed
+jobs and clears the diagnostic vault; already transmitted requests cannot be recalled.
+See [connection diagnostics](connection-diagnostics.md) for coverage limitations.
+
 The availability choice in My Account is stored in the application's private
 support directory, separately for each canonical account ID. Only a schema
 version, account ID and status ID are saved. The option list is currently bundled;
@@ -56,7 +77,7 @@ downloads retain the previous complete catalog or bundled fallback.
 The F-Droid edition contains no Google Nearby SDK and performs no Cloud APK
 update checks or downloads. Software updates are handled by F-Droid. Technical
 diagnostic exports are shared explicitly. Separately, the optional Betatest setting
-(currently enabled by default unless a choice was already saved) controls bounded
+(enabled only by a deliberate saved choice after notice acknowledgement) controls bounded
 technical diagnostic uploads as described below.
 There is no analytics or advertising SDK intentionally included.
 
@@ -120,8 +141,10 @@ restricted encounter timeline and are not uploaded to AppBase.
 
 ## Optional beta diagnostics (Android)
 
-Admin → Development → Betatest is currently enabled by default where no beta
-setting has been saved. A saved disabled setting stays disabled across updates.
+Admin → Development → Betatest starts disabled. From Build 72, only deliberate
+activation with the current notice acknowledgement enables collection. Legacy
+automatic true values are not migrated as consent. Saved current-version choices
+survive updates.
 The setting is stored per account on this installation and can be disabled at any
 time. When enabled it permits technical event
 categories, relative timings, app/build/Android version, manufacturer/model and
@@ -134,7 +157,8 @@ per-connection operation IDs allow comparison only where both phones have beta d
 The report and configuration use the same AppBase app-session authentication;
 no common upload secret is included in the APK.
 
-At most 20 compact reports per account/device and UTC day are queued. Repeated
+The normal budget is 20 compact reports per account/device and UTC day; an
+explicit operator reset grants a fresh budget as described above. Repeated
 failure categories are suppressed for ten minutes. Successful selected-profile
 flows are sampled, rather than uploading all observations. Each report is at
 most 3584 bytes and 80 enumerated events. Up to 64 reports are kept for at most
@@ -145,8 +169,32 @@ pending local reports. A request already transmitted cannot be recalled.
 
 The server retains reports for at most 14 days, with hourly physical cleanup.
 Only administrators granted crosschapp.diagnostics.read can view/copy the
-bounded plain-text summary in Chapter Manager → CrossChAPP. Server operators
+central paged log table and entry details in Chapter Manager → CrossChAPP. Server operators
 can remove a device's reports explicitly; per-day quota counters are retained
 until expiry to prevent deletion from bypassing the upload limit. There is no
 public report endpoint. System → Webservices can disable intake centrally.
 The publisher and contact above handle requests about retained reports.
+
+
+## Privacy notice and choices (from Build 72)
+
+The full user notice is maintained in the central AppBase translator for German,
+English and Spanish and bundled in every release. See PRIVACY-NOTICE-de.md,
+PRIVACY-NOTICE-en.md and PRIVACY-NOTICE-es.md. The login checkbox is initially
+unchecked and independent of saved credentials. Enter-key submission has the
+same guard. Reading the notice never accepts it. Acknowledgement is recorded
+against the authenticated account, approved document hash, language and server
+time before the new session becomes visible to member/discovery listeners.
+
+The notice acknowledgement itself never enables beta diagnostics. A later
+deliberate saved beta checkbox records that choice under the same notice. There
+is no second beta consent window. Existing sessions without acknowledgement can
+confirm the same general notice from My Account or when first selecting beta.
+Native background entry points require the current-version acknowledgement and
+explicit beta marker. Server intake separately requires both account records.
+Opt-out stops local diagnostics immediately, including when offline; a failed
+server update is reported and can be retried by saving the disabled choice again.
+No new diagnostic events, upload quotas, radio permissions or network polling
+were added for consent records. Evidence contains no IP, device ID or token.
+The approved public texts are archived by hash, and account deletion cascades
+to its latest per-purpose acknowledgement/choice records.

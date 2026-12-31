@@ -1,3 +1,5 @@
+import 'package:bni_app/privacy/privacy_service.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -370,6 +372,7 @@ void main() {
                   builder: (_) => AccountPage(
                     controller: account,
                     loginStore: MemoryLoginStore(),
+                    privacyService: MemoryPrivacyService(),
                     onOpenChapter: () {},
                   ),
                 ),
@@ -390,6 +393,9 @@ void main() {
         find.byKey(const ValueKey('loginPassword')),
         'unused',
       );
+      await tester.ensureVisible(find.byKey(const ValueKey('privacyAccept')));
+      await tester.tap(find.byKey(const ValueKey('privacyAccept')));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const ValueKey('login')));
       await tester.tap(find.byKey(const ValueKey('login')));
       await tester.pumpAndSettle();

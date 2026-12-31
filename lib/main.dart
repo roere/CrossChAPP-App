@@ -1,3 +1,4 @@
+import 'privacy/privacy_service.dart';
 import 'members/own_contact_qr.dart';
 import 'encounters/encounter_controller.dart';
 import 'encounters/encounter_store.dart';
@@ -62,6 +63,7 @@ class BniApp extends StatefulWidget {
     this.nearbyApi,
     this.memberStore,
     this.loginStore,
+    this.privacyService,
     this.chapterSource,
     this.chapters = const [],
     this.memberSearchService,
@@ -81,6 +83,7 @@ class BniApp extends StatefulWidget {
   final NearbyApi? nearbyApi;
   final MemberStore? memberStore;
   final LoginStore? loginStore;
+  final PrivacyService? privacyService;
   final ChapterSource? chapterSource;
   final List<ChapterMeeting> chapters;
   final MemberSearchService? memberSearchService;
@@ -174,6 +177,7 @@ class _BniAppState extends State<BniApp> with WidgetsBindingObserver {
         nearbyApi: widget.nearbyApi,
         memberStore: widget.memberStore,
         loginStore: widget.loginStore,
+        privacyService: widget.privacyService,
         chapterSource: widget.chapterSource,
         chapters: widget.chapters,
         memberSearchService: widget.memberSearchService,
@@ -198,6 +202,7 @@ class BniHomePage extends StatefulWidget {
     this.nearbyApi,
     this.memberStore,
     this.loginStore,
+    this.privacyService,
     this.chapterSource,
     this.chapters = const [],
     this.memberSearchService,
@@ -215,6 +220,7 @@ class BniHomePage extends StatefulWidget {
   final NearbyApi? nearbyApi;
   final MemberStore? memberStore;
   final LoginStore? loginStore;
+  final PrivacyService? privacyService;
   final ChapterSource? chapterSource;
   final List<ChapterMeeting> chapters;
   final MemberSearchService? memberSearchService;
@@ -369,6 +375,7 @@ class _BniHomePageState extends State<BniHomePage> with WidgetsBindingObserver {
           updates: _updates,
           memberSearch: _search,
           profileController: _members,
+          privacyService: widget.privacyService,
           onUpdateChanged: (update) {
             if (mounted) setState(() => _availableUpdate = update);
           },
@@ -412,6 +419,7 @@ class _BniHomePageState extends State<BniHomePage> with WidgetsBindingObserver {
       builder: (_) => AccountPage(
         controller: _members,
         loginStore: widget.loginStore ?? AndroidLoginStore(),
+        privacyService: widget.privacyService,
         onOpenChapter: () => _openChapter(replace: true),
         loadOwnProfile: () => _members.loadOwnProfile(AppBaseSelfProfile()),
         statusStore: _accountStatus,

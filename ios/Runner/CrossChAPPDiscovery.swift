@@ -76,8 +76,21 @@ final class CrossChAPPDiscovery {
   private func choices(_ id: String) throws -> [String: Any] {
     let root = try read("settings.json")
     let accounts = root["accounts"] as? [String: [String: Any]] ?? [:]
-    return accounts[id] ?? ["available": true, "server": false, "wifi": false, "bluetooth": false,
+    var value = accounts[id] ?? ["available": true, "server": false, "wifi": false, "bluetooth": false,
       "lan": false, "aware": false, "mesh": false, "google": false, "notifications": false, "betaTest": false, "strategy": "automatic"]
+    let acknowledged = (root["privacyAcknowledgements"] as? [String: [String: Any]])?[id]
+    if !validPrivacy(id, acknowledged) || value["betaConsentVersion"] as? String != privacyPolicyId {
+      value["betaTest"] = false; value["betaConsentVersion"] = ""
+    }
+    return value
+  }
+  private let privacyPolicyId = "crosschapp-privacy-2026-12-31-v1"
+  private func validPrivacy(_ id: String, _ receipt: [String: Any]?) -> Bool {
+    guard let r = receipt else { return false }
+    return r["account_id"] as? String == id && r["policy_id"] as? String == privacyPolicyId &&
+      r["purpose"] as? String == "notice" && r["enabled"] as? Bool == true &&
+      (r["document_sha256"] as? String)?.range(of: "^[a-f0-9]{64}$", options: .regularExpression) != nil &&
+      (r["confirmed_at"] as? String)?.hasSuffix("Z") == true && r["language"] is String
   }
   private func cancel() {
     center.removePendingNotificationRequests(withIdentifiers: [identifier])
@@ -101,6 +114,18 @@ final class CrossChAPPDiscovery {
     do {
       let args = call.arguments as? [String: Any] ?? [:]
       switch call.method {
+      case "privacyAcknowledged":
+        guard let id = args["accountId"] as? String, args["policyId"] as? String == privacyPolicyId else { throw CrossChAPPError.invalid }
+        let root = try read("settings.json")
+        result(validPrivacy(id, (root["privacyAcknowledgements"] as? [String: [String: Any]])?[id]))
+      case "acknowledgePrivacy":
+        guard let id = args["accountId"] as? String, id.range(of: "^[A-Za-z0-9_-]{1,128}$", options: .regularExpression) != nil,
+          let receipt = args["receipt"] as? [String: Any], receipt.count == 7, validPrivacy(id, receipt) else { throw CrossChAPPError.invalid }
+        var root = try read("settings.json")
+        var receipts = root["privacyAcknowledgements"] as? [String: [String: Any]] ?? [:]
+        guard receipts[id] != nil || receipts.count < 100 else { throw CrossChAPPError.invalid }
+        receipts[id] = receipt; root["privacyAcknowledgements"] = receipts
+        try write(root, name: "settings.json"); result(nil)
       case "load":
         guard let id = args["accountId"] as? String, id.range(of: "^[A-Za-z0-9_-]{1,128}$", options: .regularExpression) != nil else { throw CrossChAPPError.invalid }
         result(try choices(id))
@@ -111,6 +136,11 @@ final class CrossChAPPDiscovery {
         for field in ["wifi", "bluetooth", "lan", "aware", "mesh", "google"] { saved[field] = false }
         saved["strategy"] = args["strategy"] as? String == "automatic" ? "automatic" : "parallel"
         var root = try read("settings.json")
+        saved["betaConsentVersion"] = args["betaConsentVersion"] as? String ?? ""
+        if saved["betaTest"] as? Bool == true {
+          guard saved["betaConsentVersion"] as? String == privacyPolicyId,
+            validPrivacy(id, (root["privacyAcknowledgements"] as? [String: [String: Any]])?[id]) else { throw CrossChAPPError.invalid }
+        }
         var accounts = root["accounts"] as? [String: [String: Any]] ?? [:]
         guard accounts[id] != nil || accounts.count < 100 else { throw CrossChAPPError.invalid }
         accounts[id] = saved; root["accounts"] = accounts

@@ -1,3 +1,5 @@
+import 'package:bni_app/privacy/privacy_service.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -168,6 +170,7 @@ void main() {
           initialLocale: const Locale('de'),
           chapterSource: source,
           profileApi: profiles,
+          privacyService: MemoryPrivacyService(),
           memberStore: MemoryMemberStore(),
           loginStore: MemoryLoginStore(),
           nearbyApi: FixtureNearbyApi(),

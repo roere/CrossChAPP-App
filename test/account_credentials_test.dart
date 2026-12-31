@@ -1,3 +1,4 @@
+import 'package:bni_app/privacy/privacy_service.dart';
 import 'package:bni_app/l10n/app_strings.dart';
 import 'package:bni_app/members/account_page.dart';
 import 'package:bni_app/members/appbase_api.dart';
@@ -27,6 +28,7 @@ Future<void> showAccount(
       home: AccountPage(
         controller: controller,
         loginStore: store,
+        privacyService: MemoryPrivacyService(),
         onOpenChapter: () {},
       ),
     ),
@@ -47,6 +49,14 @@ Future<void> submit(
     find.byKey(const ValueKey('loginPassword')),
     'synthetic-password',
   );
+  await tester.ensureVisible(find.byKey(const ValueKey('privacyAccept')));
+  if (tester
+          .widget<CheckboxListTile>(find.byKey(const ValueKey('privacyAccept')))
+          .value !=
+      true) {
+    await tester.tap(find.byKey(const ValueKey('privacyAccept')));
+  }
+  await tester.pumpAndSettle();
   if (remember) {
     await tester.ensureVisible(find.byKey(const ValueKey('rememberLogin')));
     await tester.tap(find.byKey(const ValueKey('rememberLogin')));

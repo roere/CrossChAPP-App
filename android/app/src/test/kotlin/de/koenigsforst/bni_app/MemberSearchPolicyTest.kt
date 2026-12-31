@@ -50,15 +50,16 @@ class MemberSearchPolicyTest {
             try { PresenceWire.utc(time); fail("Invalid timestamp accepted") } catch (_: Exception) { }
         }
     }
-    @Test fun missingBetaChoiceDefaultsOnWhileSavedOptOutAndMalformedValuesStayOff() {
+    @Test fun betaRequiresExplicitCurrentPolicyWhileSavedOptOutAndMalformedValuesStayOff() {
         assertFalse(SearchChoices.parse(JSONObject()).any)
-        assertTrue(SearchChoices().betaTest)
-        assertTrue(SearchChoices.fresh().betaTest)
-        assertTrue(SearchChoices.parse(JSONObject()).betaTest)
+        assertFalse(SearchChoices().betaTest)
+        assertFalse(SearchChoices.fresh().betaTest)
+        assertFalse(SearchChoices.parse(JSONObject()).betaTest)
+        assertFalse(SearchChoices.parse(JSONObject().put("betaTest",true)).betaTest)
         assertFalse(SearchChoices.parse(JSONObject().put("betaTest",false)).betaTest)
         assertFalse(SearchChoices.forAccount(null,"1001").betaTest)
         assertFalse(SearchChoices.parse(JSONObject().put("betaTest","true")).betaTest)
-        val beta = SearchChoices(betaTest=true)
+        val beta = SearchChoices(betaTest=true,betaConsentVersion=PrivacyAcknowledgement.POLICY_ID)
         assertEquals(beta,SearchChoices.parse(beta.json()))
         assertFalse(beta.any)
         assertFalse(SearchChoices.parse(JSONObject().put("server","true")).any)

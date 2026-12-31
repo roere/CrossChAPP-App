@@ -345,4 +345,12 @@ const translationParameters = {
   "crosschapp.development.beta_test_help": [],
   "crosschapp.discovery.strategy_info": [],
   "crosschapp.discovery.strategy_details": [],
+  "crosschapp.privacy.title": [],
+  "crosschapp.privacy.accept": [],
+  "crosschapp.privacy.open": [],
+  "crosschapp.privacy.required": [],
+  "crosschapp.privacy.save_failed": [],
+  "crosschapp.privacy.update_pending": [],
+  "crosschapp.privacy.confirm": [],
+  "crosschapp.privacy.v1.body": [],
 };

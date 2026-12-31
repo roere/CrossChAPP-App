@@ -8,6 +8,8 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_strings.dart';
+import '../privacy/privacy_notice.dart';
+import '../privacy/privacy_service.dart';
 import '../distribution.dart';
 import '../branding/crosschapp_wordmark.dart';
 import '../updates/app_updates.dart';
@@ -27,6 +29,7 @@ class AdminPage extends StatefulWidget {
     this.installedRelease,
     this.memberSearch,
     this.profileController,
+    this.privacyService,
   });
 
   final AppSettingsStore settings;
@@ -35,6 +38,7 @@ class AdminPage extends StatefulWidget {
   final InstalledReleaseService? installedRelease;
   final MemberSearchController? memberSearch;
   final MembersController? profileController;
+  final PrivacyService? privacyService;
 
   @override
   State<AdminPage> createState() => _AdminPageState();
@@ -60,6 +64,9 @@ class _AdminPageState extends State<AdminPage> {
   String? _draftAccount;
   SearchChoices _draft = const SearchChoices();
   bool _searchLoaded = false;
+  bool _betaChanging = false, _betaTouched = false;
+  bool _searchSaving = false;
+  late final _privacy = widget.privacyService ?? AppBasePrivacyService();
 
   bool get _addressChanged => _address.text.trim() != _savedAddress;
   bool get _isIos => defaultTargetPlatform == TargetPlatform.iOS;
@@ -79,6 +86,7 @@ class _AdminPageState extends State<AdminPage> {
     if (search == null) return;
     if (_draftAccount != search.accountId || !_searchLoaded && search.loaded) {
       _draftAccount = search.accountId;
+      _betaTouched = false;
       _draft = search.choices;
       if (!_draft.available) {
         _draft = _draft.copyWith(
@@ -101,15 +109,52 @@ class _AdminPageState extends State<AdminPage> {
 
   Future<void> _saveSearch() async {
     final search = widget.memberSearch;
-    if (search == null || !search.authenticated || search.saving) return;
+    if (search == null ||
+        !search.authenticated ||
+        search.saving ||
+        _searchSaving) {
+      return;
+    }
+    setState(() => _searchSaving = true);
     try {
-      await search.save(_draft.copyWith(available: true));
+      final session = search.members.session!;
+      final draft = _draft.copyWith(available: true);
+      final betaChanged =
+          _betaTouched || draft.betaTest != search.choices.betaTest;
+      final notice = PrivacyNotice.localized(AppLocalizations.of(context));
+      if (draft.betaTest && betaChanged) {
+        if (!await _privacy.acknowledged(session.accountId)) {
+          throw StateError('privacy_required');
+        }
+        await _privacy.betaDecision(session, notice, true);
+        if (!mounted ||
+            search.members.session != session ||
+            search.accountId != _draftAccount) {
+          return;
+        }
+      }
+      await search.save(draft);
+      bool pending = false;
+      // Saving a disabled choice also retries a previously offline withdrawal.
+      // This is a user-triggered write, never a new polling loop.
+      if (!draft.betaTest) {
+        try {
+          await _privacy.betaDecision(session, notice, false);
+        } catch (_) {
+          pending = true;
+        }
+      }
+      _betaTouched = pending;
       if (mounted &&
           search.authenticated &&
           search.accountId == _draftAccount) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(AppLocalizations.of(context).memberSearchSaved),
+            content: Text(
+              pending
+                  ? AppLocalizations.of(context).privacyUpdatePending
+                  : AppLocalizations.of(context).memberSearchSaved,
+            ),
           ),
         );
       }
@@ -121,6 +166,55 @@ class _AdminPageState extends State<AdminPage> {
           ),
         );
       }
+    } finally {
+      if (mounted) setState(() => _searchSaving = false);
+    }
+  }
+
+  Future<void> _changeBeta(bool enabled) async {
+    final search = widget.memberSearch;
+    final session = search?.members.session;
+    if (_betaChanging || session == null || search!.saving) return;
+    if (!enabled) {
+      setState(() {
+        _draft = _draft.copyWith(betaTest: false, betaConsentVersion: '');
+        _betaTouched = true;
+      });
+      return;
+    }
+    setState(() => _betaChanging = true);
+    try {
+      final acknowledged = await _privacy.acknowledged(session.accountId);
+      if (!mounted || search.members.session != session) return;
+      if (!acknowledged) {
+        // Existing sessions from older APKs can confirm the same general notice
+        // here. There is deliberately no beta-specific confirmation window.
+        if (!await showPrivacyNotice(context, acknowledgement: true)) return;
+        if (!mounted || search.members.session != session) return;
+        await _privacy.acknowledge(
+          session,
+          PrivacyNotice.localized(AppLocalizations.of(context)),
+        );
+      }
+      if (mounted && search.members.session == session) {
+        setState(() {
+          _draft = _draft.copyWith(
+            betaTest: true,
+            betaConsentVersion: PrivacyNotice.policyId,
+          );
+          _betaTouched = true;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(context).privacySaveFailed),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _betaChanging = false);
     }
   }
 
@@ -128,7 +222,11 @@ class _AdminPageState extends State<AdminPage> {
     final search = widget.memberSearch;
     if (search == null || !search.authenticated) return const [];
     final enabled =
-        search.loaded && !search.saving && !search.requestingPermissions;
+        search.loaded &&
+        !search.saving &&
+        !search.requestingPermissions &&
+        !_betaChanging &&
+        !_searchSaving;
     bool supported(String channel) {
       final channels = search.runtime['supportedChannels'];
       if (channels is List) return channels.contains(channel);
@@ -335,11 +433,18 @@ class _AdminPageState extends State<AdminPage> {
       Row(
         children: [
           Expanded(
-            child: choice(
-              'memberSearchBetaTest',
-              s.betaTest,
-              _draft.betaTest,
-              (v) => _draft.copyWith(betaTest: v),
+            child: CheckboxListTile(
+              key: const ValueKey('memberSearchBetaTest'),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              dense: true,
+              minTileHeight: 48,
+              visualDensity: VisualDensity.compact,
+              title: Text(s.betaTest),
+              value: _draft.betaTest,
+              onChanged: enabled
+                  ? (value) => unawaited(_changeBeta(value == true))
+                  : null,
             ),
           ),
           Tooltip(

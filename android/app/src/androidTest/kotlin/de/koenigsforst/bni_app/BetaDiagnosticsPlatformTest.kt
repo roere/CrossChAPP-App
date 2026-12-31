@@ -13,7 +13,10 @@ class BetaDiagnosticsPlatformTest {
  private fun vault()=MemberVault(context)
  private fun seed():JSONObject {
   val state=JSONObject().put("version",1).put("server","https://it.roederstein.de").put("session",JSONObject().put("account_id",account).put("name","Synthetic").put("token",token))
-  vault().write(state.toString(),emptyList());MemberSearchPrefs(context).save(account,SearchChoices(betaTest=true))
+  vault().write(state.toString(),emptyList())
+  val prefs=MemberSearchPrefs(context)
+  prefs.acknowledgePrivacy(account,JSONObject().put("account_id",account).put("policy_id",PrivacyAcknowledgement.POLICY_ID).put("language","de").put("document_sha256","a".repeat(64)).put("purpose","notice").put("enabled",true).put("confirmed_at","2026-12-31T07:00:00Z"))
+  prefs.save(account,SearchChoices(betaTest=true,betaConsentVersion=PrivacyAcknowledgement.POLICY_ID))
   return BetaDiagnosticQueue.fresh(account,requireNotNull(SearchSession.read(context)).fingerprint,System.currentTimeMillis()).put("configAt",System.currentTimeMillis())
  }
  @Before fun empty(){assertNull("Only an empty isolated test installation is allowed",SearchSession.read(context))}

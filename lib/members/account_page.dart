@@ -5,6 +5,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_strings.dart';
+import '../privacy/privacy_notice.dart';
+import '../privacy/privacy_service.dart';
 import 'account_status.dart';
 import 'account_status_selector.dart';
 import 'members_controller.dart';
@@ -24,6 +26,7 @@ class AccountPage extends StatefulWidget {
     this.loadOwnProfile,
     this.statusSource = const LocalAccountStatusSource(),
     this.statusStore,
+    this.privacyService,
   });
   final MembersController controller;
   final LoginStore loginStore;
@@ -31,6 +34,7 @@ class AccountPage extends StatefulWidget {
   final Future<void> Function()? loadOwnProfile;
   final AccountStatusSource statusSource;
   final AccountStatusStore? statusStore;
+  final PrivacyService? privacyService;
 
   @override
   State<AccountPage> createState() => _AccountPageState();
@@ -43,6 +47,9 @@ class _AccountPageState extends State<AccountPage> {
   bool _rememberLogin = false;
   bool _loginStorageBusy = false;
   bool _loginStorageError = false;
+  bool _privacyAccepted = false, _privacySaveError = false;
+  String? _privacyDigest;
+  late final _privacy = widget.privacyService ?? AppBasePrivacyService();
   late bool _wasAuthenticated;
   String? _ownProfileRequestedFor;
   bool _ownProfileScheduled = false;
@@ -59,6 +66,7 @@ class _AccountPageState extends State<AccountPage> {
   void _sessionChanged() {
     final authenticated = widget.controller.authenticated;
     if (_wasAuthenticated && !authenticated) {
+      _privacyAccepted = false;
       _ownProfileRequestedFor = null;
       _identifier.clear();
       _password.clear();
@@ -66,6 +74,42 @@ class _AccountPageState extends State<AccountPage> {
     }
     _wasAuthenticated = authenticated;
     _scheduleOwnProfile();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final digest = PrivacyNotice.localized(AppLocalizations.of(context)).digest;
+    if (_privacyDigest != digest) _privacyAccepted = false;
+    _privacyDigest = digest;
+  }
+
+  Future<void> _showOwnPrivacy() async {
+    final session = widget.controller.session;
+    if (session == null) return;
+    try {
+      final acknowledged = await _privacy.acknowledged(session.accountId);
+      if (!mounted || widget.controller.session != session) return;
+      final confirmed = await showPrivacyNotice(
+        context,
+        acknowledgement: !acknowledged,
+      );
+      if (confirmed && widget.controller.session == session) {
+        if (!mounted) return;
+        await _privacy.acknowledge(
+          session,
+          PrivacyNotice.localized(AppLocalizations.of(context)),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(context).privacySaveFailed),
+          ),
+        );
+      }
+    }
   }
 
   void _scheduleOwnProfile() {
@@ -125,21 +169,34 @@ class _AccountPageState extends State<AccountPage> {
   }
 
   Future<void> _login() async {
-    if (_loginStorageBusy || widget.controller.busy) return;
+    if (_loginStorageBusy || widget.controller.busy || !_privacyAccepted) {
+      return;
+    }
     if (!(_form.currentState?.validate() ?? false)) return;
     final identifier = _identifier.text;
     final password = _password.text;
     final remember = _rememberLogin;
+    final notice = PrivacyNotice.localized(AppLocalizations.of(context));
     _password.clear();
     setState(() {
       _loginStorageBusy = true;
       _loginStorageError = false;
+      _privacySaveError = false;
     });
     try {
       await widget.controller.login(
         identifier,
         password,
         loadMembers: false,
+        beforeActivation: (session) async {
+          try {
+            await _privacy.acknowledge(session, notice);
+          } catch (_) {
+            _privacySaveError = true;
+            // The controller revokes the not-yet-activated session on failure.
+            throw StateError('privacy_acknowledgement_failed');
+          }
+        },
         onReplacement: (attempt) async {
           if (!mounted) return false;
           return await showDialog<bool>(
@@ -189,6 +246,10 @@ class _AccountPageState extends State<AccountPage> {
         appBar: AppBar(
           title: Text(strings.myAccount),
           actions: [
+            if (controller.authenticated)
+              PrivacyNoticeAction(
+                onPressed: () => unawaited(_showOwnPrivacy()),
+              ),
             OwnContactQrAction(
               controller: controller,
               loadProfile: widget.loadOwnProfile,
@@ -342,6 +403,28 @@ class _AccountPageState extends State<AccountPage> {
                                   ? strings.fieldRequired
                                   : null,
                             ),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: CheckboxListTile(
+                                    key: const ValueKey('privacyAccept'),
+                                    value: _privacyAccepted,
+                                    onChanged:
+                                        controller.busy || _loginStorageBusy
+                                        ? null
+                                        : (value) => setState(
+                                            () => _privacyAccepted =
+                                                value == true,
+                                          ),
+                                    title: Text(strings.privacyAccept),
+                                    controlAffinity:
+                                        ListTileControlAffinity.leading,
+                                    contentPadding: EdgeInsets.zero,
+                                  ),
+                                ),
+                                const PrivacyNoticeAction(),
+                              ],
+                            ),
                             CheckboxListTile(
                               key: const ValueKey('rememberLogin'),
                               value: _rememberLogin,
@@ -356,7 +439,10 @@ class _AccountPageState extends State<AccountPage> {
                             const SizedBox(height: 24),
                             FilledButton(
                               key: const ValueKey('login'),
-                              onPressed: controller.busy || _loginStorageBusy
+                              onPressed:
+                                  controller.busy ||
+                                      _loginStorageBusy ||
+                                      !_privacyAccepted
                                   ? null
                                   : () => unawaited(_login()),
                               child: Text(
@@ -372,13 +458,18 @@ class _AccountPageState extends State<AccountPage> {
                       const SizedBox(height: 16),
                       const LinearProgressIndicator(),
                     ],
-                    if (controller.error case final error?) ...[
+                    if (controller.error case final error?
+                        when !_privacySaveError) ...[
                       const SizedBox(height: 16),
                       ProfileFailureMessage(error),
                     ],
                     if (_loginStorageError) ...[
                       const SizedBox(height: 16),
                       Text(strings.loginStorageFailed),
+                    ],
+                    if (_privacySaveError) ...[
+                      const SizedBox(height: 16),
+                      Text(strings.privacySaveFailed),
                     ],
                   ],
                 ),

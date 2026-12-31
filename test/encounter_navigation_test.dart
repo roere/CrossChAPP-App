@@ -1,3 +1,5 @@
+import 'package:bni_app/privacy/privacy_service.dart';
+
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -78,6 +80,7 @@ void main() {
             child: BniApp(
               initialLocale: const Locale('de'),
               profileApi: api,
+              privacyService: MemoryPrivacyService(),
               memberStore: storage,
               loginStore: MemoryLoginStore(),
               chapterDirectoryApi: directory,
@@ -134,6 +137,7 @@ void main() {
       BniApp(
         initialLocale: const Locale('de'),
         profileApi: FixtureProfiles(),
+        privacyService: MemoryPrivacyService(),
         memberStore: storage,
         chapterDirectoryApi: FixtureDirectory()..allowed = false,
         encounterStore: MemoryEncounterStore(),

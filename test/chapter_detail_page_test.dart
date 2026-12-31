@@ -1,3 +1,5 @@
+import 'package:bni_app/privacy/privacy_service.dart';
+
 import 'dart:convert';
 
 import 'package:bni_app/l10n/app_strings.dart';
@@ -82,6 +84,7 @@ Future<void> _showSignedMap(
     BniApp(
       initialLocale: const Locale('de'),
       profileApi: profiles,
+      privacyService: MemoryPrivacyService(),
       chapterDirectoryApi: directory,
       memberStore: MemoryMemberStore(),
       loginStore: MemoryLoginStore(),
@@ -275,6 +278,7 @@ void main() {
         BniApp(
           initialLocale: const Locale('de'),
           profileApi: profiles,
+          privacyService: MemoryPrivacyService(),
           chapterDirectoryApi: directory,
           memberStore: store,
           loginStore: MemoryLoginStore(),
@@ -428,6 +432,7 @@ void main() {
         BniApp(
           initialLocale: const Locale('de'),
           profileApi: profiles,
+          privacyService: MemoryPrivacyService(),
           chapterDirectoryApi: api,
           memberStore: MemoryMemberStore(),
           loginStore: MemoryLoginStore(),

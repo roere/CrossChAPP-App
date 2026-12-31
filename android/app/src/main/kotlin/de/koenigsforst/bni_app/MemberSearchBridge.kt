@@ -32,10 +32,19 @@ internal class MemberSearchBridge(private val activity: Activity, messenger: Bin
                 catch(_:Exception){result.success(false)}
                 return@setMethodCallHandler
             }
-            if (call.method !in setOf("load","save","requestPermissions","reconcile","suspend","radius","profile","profileDetails","availability","photo","diagnostics","foundPeople","betaEvent")) { result.notImplemented(); return@setMethodCallHandler }
+            if (call.method !in setOf("load","save","requestPermissions","reconcile","suspend","radius","profile","profileDetails","availability","photo","diagnostics","foundPeople","betaEvent","privacyAcknowledged","acknowledgePrivacy")) { result.notImplemented(); return@setMethodCallHandler }
             executor.execute {
                 try {
                     when (call.method) {
+                        "privacyAcknowledged" -> {
+                            require(call.argument<String>("policyId")==PrivacyAcknowledgement.POLICY_ID)
+                            val acknowledged=prefs.privacyAcknowledged(requireNotNull(call.argument<String>("accountId")))
+                            handler.post{result.success(acknowledged)}
+                        }
+                        "acknowledgePrivacy" -> {
+                            prefs.acknowledgePrivacy(requireNotNull(call.argument<String>("accountId")),JSONObject(requireNotNull(call.argument<Map<String,Any>>("receipt"))))
+                            handler.post{result.success(null)}
+                        }
                         "betaEvent" -> {
                             val session=SearchSession.read(activity)
                             if(session!=null && session.account==call.argument<String>("accountId") && prefs.choices(session.account).betaTest){

@@ -1,3 +1,4 @@
+import 'package:bni_app/privacy/privacy_service.dart';
 import 'package:bni_app/main.dart';
 import 'package:bni_app/members/member_store.dart';
 import 'package:bni_app/members/login_store.dart';
@@ -29,6 +30,7 @@ Future<void> openAccount(
     BniApp(
       initialLocale: Locale(language),
       profileApi: api,
+      privacyService: MemoryPrivacyService(),
       memberStore: MemoryMemberStore(),
       loginStore: MemoryLoginStore(),
       nearbyApi: FixtureNearbyApi(),
@@ -51,6 +53,14 @@ Future<void> signIn(WidgetTester tester) async {
     find.byKey(const ValueKey('loginPassword')),
     'testpasswort',
   );
+  await tester.ensureVisible(find.byKey(const ValueKey('privacyAccept')));
+  if (tester
+          .widget<CheckboxListTile>(find.byKey(const ValueKey('privacyAccept')))
+          .value !=
+      true) {
+    await tester.tap(find.byKey(const ValueKey('privacyAccept')));
+  }
+  await tester.pumpAndSettle();
   await tester.ensureVisible(find.byKey(const ValueKey('login')));
   await tester.tap(find.byKey(const ValueKey('login')));
   await tester.pumpAndSettle();
@@ -86,6 +96,7 @@ void main() {
       BniApp(
         initialLocale: const Locale('de'),
         profileApi: api,
+        privacyService: MemoryPrivacyService(),
         memberStore: MemoryMemberStore(),
         loginStore: MemoryLoginStore(),
         nearbyApi: FixtureNearbyApi(),
@@ -107,6 +118,17 @@ void main() {
       find.byKey(const ValueKey('loginPassword')),
       'testpasswort',
     );
+    await tester.ensureVisible(find.byKey(const ValueKey('privacyAccept')));
+    if (tester
+            .widget<CheckboxListTile>(
+              find.byKey(const ValueKey('privacyAccept')),
+            )
+            .value !=
+        true) {
+      await tester.tap(find.byKey(const ValueKey('privacyAccept')));
+    }
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('login')));
     await tester.tap(find.byKey(const ValueKey('login')));
     await tester.pumpAndSettle();
     expect(find.text('Mein Konto'), findsOneWidget);

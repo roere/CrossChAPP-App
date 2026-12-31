@@ -4,6 +4,7 @@ import 'dart:convert';
 import '../local_connect/local_card.dart';
 import '../nearby/nearby_clock.dart';
 import '../members/member_profiles.dart';
+import '../privacy/privacy_notice.dart';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
@@ -22,7 +23,8 @@ class SearchChoices {
     this.mesh = false,
     this.google = false,
     this.notifications = false,
-    this.betaTest = true,
+    this.betaTest = false,
+    this.betaConsentVersion = '',
     this.available = true,
     this.strategy = 'parallel',
   });
@@ -37,6 +39,7 @@ class SearchChoices {
       notifications,
       betaTest;
   final String strategy;
+  final String betaConsentVersion;
 
   /// NAN and P2P can compete for the same radio. Existing conflicts keep Aware.
   SearchChoices withoutWifiConflict() =>
@@ -65,6 +68,7 @@ class SearchChoices {
     'google': google,
     'notifications': notifications,
     'betaTest': betaTest,
+    'betaConsentVersion': betaConsentVersion,
     'available': available,
     'strategy': strategy,
   };
@@ -77,7 +81,12 @@ class SearchChoices {
     mesh: value['mesh'] == true,
     google: value['google'] == true,
     notifications: value['notifications'] == true,
-    betaTest: !value.containsKey('betaTest') || value['betaTest'] == true,
+    betaTest:
+        value['betaTest'] == true &&
+        value['betaConsentVersion'] == PrivacyNotice.policyId,
+    betaConsentVersion: value['betaConsentVersion'] == PrivacyNotice.policyId
+        ? PrivacyNotice.policyId
+        : '',
     available: !value.containsKey('available') || value['available'] == true,
     strategy: value['strategy'] == 'automatic' ? 'automatic' : 'parallel',
   ).withoutWifiConflict();
@@ -92,6 +101,7 @@ class SearchChoices {
     bool? google,
     bool? notifications,
     bool? betaTest,
+    String? betaConsentVersion,
     bool? available,
     String? strategy,
   }) => SearchChoices(
@@ -104,6 +114,7 @@ class SearchChoices {
     google: google ?? this.google,
     notifications: notifications ?? this.notifications,
     betaTest: betaTest ?? this.betaTest,
+    betaConsentVersion: betaConsentVersion ?? this.betaConsentVersion,
     available: available ?? this.available,
     strategy: strategy ?? this.strategy,
   );

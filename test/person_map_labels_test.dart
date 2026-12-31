@@ -1,3 +1,4 @@
+import 'package:bni_app/privacy/privacy_service.dart';
 import 'package:bni_app/main.dart';
 import 'package:bni_app/map/chapter_meetings.dart';
 import 'package:bni_app/map/device_location.dart';
@@ -31,6 +32,7 @@ void main() {
         BniApp(
           initialLocale: const Locale('de'),
           profileApi: FixtureProfiles(),
+          privacyService: MemoryPrivacyService(),
           memberStore: store,
           locationService: location,
           mapTileProvider: FixtureTiles(),

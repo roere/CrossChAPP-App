@@ -10,6 +10,11 @@ The maintainer closed the request on 25 December 2026 because the app does not y
 
 Connection failures use fixed reason codes and bounded state snapshots, including attempt IDs available before authentication. [Connection diagnostics](docs/connection-diagnostics.md) describes the metadata and limits.
 
+Beta diagnostics also provide bounded raw radio, location-listener and power-state
+readings for central analysis. The app batches raw events without calculating usage
+statistics, respects server retry delays and supports an explicit operator quota
+reset without deleting pending reports. No extra Android permissions are required.
+
 CrossChAPP displays BNI chapter meetings on an OpenStreetMap map and lets
 authorized members find and exchange released contact profiles with nearby
 members. Meeting filters combine weekday, early/late time and online format.
@@ -90,3 +95,10 @@ encounter is confirmed in encrypted local storage. Discovery for new people
 continues independently of existing contacts. See the [complete connection
 strategy](docs/verbindungsstrategie.md), also available via the information icon
 beside Connection strategy in the app's Admin menu.
+
+The login requires an unchecked privacy-notice acknowledgement before sign-in.
+The complete German, English and Spanish notices are in the central AppBase
+translator and bundled for offline reading. Acknowledgement does not enable beta
+diagnostics: a later deliberate saved beta checkbox makes that optional choice,
+without another beta consent dialog. Older automatic beta defaults are inactive.
+See [privacy notice](docs/PRIVACY-NOTICE-en.md).

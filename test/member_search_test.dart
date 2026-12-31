@@ -1,3 +1,5 @@
+import 'package:bni_app/privacy/privacy_service.dart';
+import 'package:bni_app/privacy/privacy_notice.dart';
 import 'package:bni_app/l10n/app_strings.dart';
 import 'package:bni_app/main.dart';
 import 'package:bni_app/map/device_location.dart';
@@ -53,8 +55,8 @@ void main() {
       });
       expect(legacy.strategy, 'parallel');
       expect(legacy.available, isTrue);
-      expect(const SearchChoices().betaTest, isTrue);
-      expect(legacy.betaTest, isTrue);
+      expect(const SearchChoices().betaTest, isFalse);
+      expect(legacy.betaTest, isFalse);
       expect(SearchChoices.fromMap({'betaTest': false}).betaTest, isFalse);
       expect(
         legacy.lan || legacy.aware || legacy.mesh || legacy.google,
@@ -68,6 +70,7 @@ void main() {
         google: true,
         notifications: true,
         betaTest: true,
+        betaConsentVersion: PrivacyNotice.policyId,
         strategy: 'automatic',
       );
       expect(SearchChoices.fromMap(all.toMap()).toMap(), all.toMap());
@@ -365,6 +368,10 @@ void main() {
             settings: MemorySettings(),
             updates: AndroidAppUpdates(),
             memberSearch: search,
+            privacyService: MemoryPrivacyService()
+              ..notices['1001'] = PrivacyNotice.localized(
+                AppLocalizations(const Locale('de')),
+              ),
           ),
         ),
       );
@@ -514,6 +521,10 @@ void main() {
           settings: MemorySettings(),
           updates: AndroidAppUpdates(),
           memberSearch: search,
+          privacyService: MemoryPrivacyService()
+            ..notices['1001'] = PrivacyNotice.localized(
+              AppLocalizations(const Locale('de')),
+            ),
         ),
       );
       CheckboxListTile tile(String key) =>
@@ -586,6 +597,7 @@ void main() {
         BniApp(
           initialLocale: const Locale('de'),
           profileApi: FixtureProfiles(),
+          privacyService: MemoryPrivacyService(),
           memberStore: store,
           nearbyApi: nearby,
           memberSearchService: service,
@@ -618,6 +630,7 @@ void main() {
         BniApp(
           initialLocale: const Locale('de'),
           profileApi: FixtureProfiles(),
+          privacyService: MemoryPrivacyService(),
           memberStore: MemoryMemberStore(),
           nearbyApi: FixtureNearbyApi(),
           memberSearchService: MemorySearchService(),

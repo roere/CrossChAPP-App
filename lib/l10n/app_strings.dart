@@ -544,6 +544,14 @@ class AppLocalizations {
       _text("crosschapp.discovery.strategy_info");
   String get memberSearchStrategyDetails =>
       _text("crosschapp.discovery.strategy_details");
+  String get privacyPolicyTitle => _text("crosschapp.privacy.title");
+  String get privacyAccept => _text("crosschapp.privacy.accept");
+  String get privacyInfo => _text("crosschapp.privacy.open");
+  String get privacyRequired => _text("crosschapp.privacy.required");
+  String get privacySaveFailed => _text("crosschapp.privacy.save_failed");
+  String get privacyUpdatePending => _text("crosschapp.privacy.update_pending");
+  String get privacyConfirm => _text("crosschapp.privacy.confirm");
+  String get privacyPolicyBody => _text("crosschapp.privacy.v1.body");
   String weekdayShort(int day) => [
     weekdayMondayShort,
     weekdayTuesdayShort,

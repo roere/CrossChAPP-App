@@ -302,6 +302,7 @@ class MembersController extends ChangeNotifier {
     String password, {
     bool loadMembers = true,
     Future<bool> Function(AppLoginAttempt)? onReplacement,
+    Future<void> Function(AppBaseSession)? beforeActivation,
   }) async {
     await restore();
     if (busy || _disposed || authenticated) return;
@@ -334,6 +335,15 @@ class MembersController extends ChangeNotifier {
       if (!_current(generation)) {
         await _revoke(issued.token);
         return;
+      }
+      // Complete required account-bound acknowledgement before any listener can
+      // start member discovery or diagnostics with the newly issued session.
+      if (beforeActivation != null) {
+        await beforeActivation(issued);
+        if (!_current(generation)) {
+          await _revoke(issued.token);
+          return;
+        }
       }
       await _queue(_store.clear);
       if (!_current(generation)) {

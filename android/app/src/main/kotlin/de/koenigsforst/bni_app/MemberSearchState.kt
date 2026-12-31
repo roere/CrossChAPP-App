@@ -10,7 +10,7 @@ import java.security.MessageDigest
 internal data class SearchChoices(val server: Boolean = false, val wifi: Boolean = false, val bluetooth: Boolean = false,
     val lan:Boolean=false, val aware:Boolean=false, val mesh:Boolean=false, val google:Boolean=false,
     val available:Boolean=true, val strategy:String="parallel", val notifications:Boolean=false,
-    val betaTest:Boolean=true) {
+    val betaTest:Boolean=false, val betaConsentVersion:String="") {
     /** NAN and P2P may share one radio; existing conflicts keep Aware. */
     fun withoutWifiConflict() = if(wifi && aware)copy(wifi=false) else this
     val local get() = wifi || bluetooth || lan || aware || google
@@ -20,7 +20,7 @@ internal data class SearchChoices(val server: Boolean = false, val wifi: Boolean
         "wifi"->wifi;"bluetooth"->bluetooth;"lan"->lan;"aware"->aware;"google"->google;"mesh"->mesh && local;else->false
     }
     fun map(): Map<String, Any> = mapOf("server" to server, "wifi" to wifi, "bluetooth" to bluetooth,
-        "lan" to lan,"aware" to aware,"mesh" to mesh,"google" to google,"available" to available,"strategy" to strategy,"notifications" to notifications,"betaTest" to betaTest)
+        "lan" to lan,"aware" to aware,"mesh" to mesh,"google" to google,"available" to available,"strategy" to strategy,"notifications" to notifications,"betaTest" to betaTest,"betaConsentVersion" to betaConsentVersion)
     fun json() = JSONObject(map())
     companion object {
         /** Only accounts without a saved choice receive the new defaults. */
@@ -38,7 +38,8 @@ internal data class SearchChoices(val server: Boolean = false, val wifi: Boolean
             json.opt("lan")==true,json.opt("aware")==true,json.opt("mesh")==true,json.opt("google")==true,
             if(json.has("available"))json.opt("available")==true else true,
             if(json.opt("strategy")=="automatic")"automatic" else "parallel",json.opt("notifications")==true,
-            (!json.has("betaTest") || json.opt("betaTest")==true)).withoutWifiConflict()
+            json.opt("betaTest")==true && json.optString("betaConsentVersion")==PrivacyAcknowledgement.POLICY_ID,
+            json.optString("betaConsentVersion").takeIf{it==PrivacyAcknowledgement.POLICY_ID}?:"").withoutWifiConflict()
     }
 }
 
@@ -85,16 +86,31 @@ internal class MemberSearchPrefs(context: Context) {
             // Even a full/unwritable disk must not reactivate the conflicting mode.
             runCatching{write(requireNotNull(root))}
         }
-        choices
+        if(choices.betaTest && !PrivacyAcknowledgement.valid(account,root?.optJSONObject("privacyAcknowledgements")?.optJSONObject(account)))
+            choices.copy(betaTest=false,betaConsentVersion="") else choices
     }
     fun save(account: String, choices: SearchChoices) = synchronized(lock) {
         require(SearchSession.validAccount(account))
         val json = read()
+        require(!choices.betaTest || choices.betaConsentVersion==PrivacyAcknowledgement.POLICY_ID &&
+            PrivacyAcknowledgement.valid(account,json.optJSONObject("privacyAcknowledgements")?.optJSONObject(account)))
         val accounts = json.optJSONObject("accounts") ?: JSONObject()
         require(accounts.has(account) || accounts.length() < 100)
         accounts.put(account, choices.withoutWifiConflict().json())
         json.put("accounts", accounts)
         write(json)
+    }
+    fun privacyAcknowledged(account:String):Boolean = synchronized(lock) {
+        require(SearchSession.validAccount(account))
+        PrivacyAcknowledgement.valid(account,readOrNull()?.optJSONObject("privacyAcknowledgements")?.optJSONObject(account))
+    }
+    fun acknowledgePrivacy(account:String,receipt:JSONObject) = synchronized(lock) {
+        require(SearchSession.validAccount(account) && PrivacyAcknowledgement.valid(account,receipt))
+        require(receipt.length()==7)
+        val json=requireNotNull(readOrNull())
+        val acknowledgements=json.optJSONObject("privacyAcknowledgements")?:JSONObject()
+        require(acknowledgements.has(account)||acknowledgements.length()<100)
+        acknowledgements.put(account,receipt);json.put("privacyAcknowledgements",acknowledgements);write(json)
     }
     fun radius(): Int = synchronized(lock) { read().optInt("radius", 1000).takeIf { it in setOf(500,1000,5000) } ?: 1000 }
     fun radius(value: Int) = synchronized(lock) { require(value in setOf(500,1000,5000)); write(read().put("radius", value)) }
