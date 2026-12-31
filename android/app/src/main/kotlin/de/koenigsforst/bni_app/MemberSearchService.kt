@@ -170,7 +170,7 @@ class MemberSearchService : Service(), LocationListener {
                     BetaDiagnostics.raw("gps","location_listener",listOf(if(provider==LocationManager.GPS_PROVIDER)1 else 2,1,interval.toInt(),1,0))
                     registered = true
                     val fix = locationManager.getLastKnownLocation(provider)
-                    if (fix != null && (location == null || fix.elapsedRealtimeNanos > location!!.elapsedRealtimeNanos)) location = fix
+                    if (fix != null) receiveLocation(fix,updateTracking=false)
                 } catch (_: Exception) { }
             }
             if(registered){tracking=true;trackingInterval=interval}
@@ -181,22 +181,22 @@ class MemberSearchService : Service(), LocationListener {
             tracking = false;trackingInterval=0;locationPower.clear();location = null
         }
     }
-    override fun onLocationChanged(value: Location) {
+    override fun onLocationChanged(value: Location) = receiveLocation(value)
+    private fun receiveLocation(value:Location,source:Int=0,updateTracking:Boolean=true) {
         val now=SystemClock.elapsedRealtimeNanos();val previous=location
-        val valid=PresenceWire.freshFix(value.latitude,value.longitude,value.accuracy.toDouble(),now-value.elapsedRealtimeNanos)
-        val oldValid=previous?.let { PresenceWire.freshFix(it.latitude,it.longitude,it.accuracy.toDouble(),now-it.elapsedRealtimeNanos) }?:false
-        val accepted=(previous==null || value.elapsedRealtimeNanos>previous.elapsedRealtimeNanos) && (valid || !oldValid)
+        val valid=LocationFixSelection.usable(value,now)
+        val accepted=LocationFixSelection.accepts(previous,value,now)
         if(accepted) {
             location=Location(value);exchange.location=Location(value)
             locationPower.observe(value.elapsedRealtimeNanos/1000000,valid && value.accuracy<=25f,
                 value.speed.toDouble().takeIf{value.hasSpeed()},
                 if(Build.VERSION.SDK_INT>=26 && value.hasSpeedAccuracy())value.speedAccuracyMetersPerSecond.toDouble()else null)
-            if(tracking)updateLocationTracking(true)
+            if(tracking && updateTracking)updateLocationTracking(true)
         }
         val provider=when(value.provider){LocationManager.GPS_PROVIDER->1;LocationManager.NETWORK_PROVIDER->2;else->0}
         val age=((now-value.elapsedRealtimeNanos)/1000000L).coerceIn(0,120000).toInt()
         val accuracy=if(value.hasAccuracy()&&value.accuracy.isFinite())(value.accuracy.toDouble()*100).coerceIn(0.0,10000000.0).toInt()else -1
-        RadioDiagnostics.event("gps",if(valid)"fix_usable" else "fix_inaccurate",raw=listOf(provider,age,accuracy,if(accepted)1 else 0,0))
+        RadioDiagnostics.event("gps",if(valid)"fix_usable" else "fix_inaccurate",raw=listOf(provider,age,accuracy,if(accepted)1 else 0,source))
     }
     private fun notifyLocalPeople() {
         if (closed) return
@@ -247,6 +247,12 @@ class MemberSearchService : Service(), LocationListener {
         fun localProfile(peerId:String):String = requireNotNull(instance).exchange.profile(peerId)
         fun localProfileDetails(peerId:String):Map<String,Any?> = requireNotNull(instance).exchange.profileDetails(peerId).map()
         fun reconcileIfRunning() { instance?.let { service -> service.handler.post { service.refresh() } } }
+        fun offerMapLocation(value:Location) {
+            val fix=Location(value)
+            instance?.let{service->service.handler.post{
+                if(!service.closed && service.tracking && locationPermission(service))service.receiveLocation(fix,source=1)
+            }}
+        }
         fun ensure(context: Context) {
             instance?.let { it.handler.post { it.refresh() }; return }
             val session = SearchSession.read(context) ?: return

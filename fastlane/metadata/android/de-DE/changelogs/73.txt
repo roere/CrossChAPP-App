@@ -1,0 +1,1 @@
+Korrigiert verschwindende Personenpins: ungenaue zwischengespeicherte Messungen verdrängen keine gültigen Standorte. Karte und lokaler Funkdienst teilen echte Messungen. Personen bleiben auch direkt am eigenen Standort sichtbar und auswählbar.

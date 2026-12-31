@@ -26,6 +26,7 @@ class LocationBridge(private val activity: Activity, messenger: BinaryMessenger)
     private var sink: EventChannel.EventSink? = null
     private var permissionResult: MethodChannel.Result? = null
     private val registeredProviders=linkedSetOf<String>()
+    private var selectedLocation:Location?=null
 
     init {
         events.setStreamHandler(this)
@@ -101,7 +102,9 @@ class LocationBridge(private val activity: Activity, messenger: BinaryMessenger)
                 try { manager.getLastKnownLocation(it) } catch (_: SecurityException) { null }
             }
                 .filter { SystemClock.elapsedRealtimeNanos() - it.elapsedRealtimeNanos in 0..120_000_000_000L }
-                .maxByOrNull { it.elapsedRealtimeNanos }
+                .fold<Location,Location?>(null){previous,candidate->
+                    if(LocationFixSelection.accepts(previous,candidate,SystemClock.elapsedRealtimeNanos()))candidate else previous
+                }
             recent?.let { onLocationChanged(it) }
             var registered = 0
             // Register available providers even if currently disabled, so enabling GPS
@@ -131,6 +134,11 @@ class LocationBridge(private val activity: Activity, messenger: BinaryMessenger)
 
     override fun onLocationChanged(location: Location) {
         if (!location.latitude.isFinite() || !location.longitude.isFinite()) return
+        if(!LocationFixSelection.accepts(selectedLocation,location,SystemClock.elapsedRealtimeNanos()))return
+        selectedLocation=Location(location)
+        // Share the actual provider fix with the running local exchange. The map
+        // never supplies coordinates from another person or refreshes a timestamp.
+        MemberSearchService.offerMapLocation(location)
         sink?.success(mapOf("latitude" to location.latitude, "longitude" to location.longitude,
             "accuracy" to location.accuracy.toDouble(), "timestamp" to location.time,
             "elapsedRealtimeNanos" to location.elapsedRealtimeNanos))
@@ -150,6 +158,7 @@ class LocationBridge(private val activity: Activity, messenger: BinaryMessenger)
         manager.removeUpdates(this)
         for(provider in registeredProviders)BetaDiagnostics.raw("gps","location_listener",listOf(if(provider==LocationManager.GPS_PROVIDER)1 else 2,0,2000,9,1))
         registeredProviders.clear()
+        selectedLocation=null
     }
 
     fun close() {

@@ -1,0 +1,1 @@
+Fixes disappearing person pins: coarse cached readings no longer replace usable locations. The map shares actual location fixes with the local radio service. Person pins remain visible and selectable at the current location.

@@ -1,0 +1,1 @@
+Corrige los marcadores de personas que desaparecían: las lecturas imprecisas almacenadas ya no sustituyen ubicaciones válidas. El mapa comparte mediciones reales con el servicio local. Los marcadores siguen visibles y se pueden seleccionar en la ubicación actual.
